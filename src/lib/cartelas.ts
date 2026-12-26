@@ -149,14 +149,19 @@ export async function melhoresCartelas(): Promise<Map<number, number>> {
   return new Map(rows.map((r) => [r.id, r.parte]));
 }
 
-/** Tudo o que está marcado, do mais antigo ao mais novo, para a cópia em planilha. */
-export async function historico(): Promise<{ quem: string; valor: number; numero: number; meta: number; dia: string; hora: string }[]> {
-  const { rows } = await banco().query(
-    `select u.nome as quem, b.valor, c.numero, c.meta,
-            to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as dia,
-            to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'HH24:MI') as hora
-       from bolinhas b join cartelas c on c.id = b.cartela_id join usuarios u on u.id = c.usuario_id
-      where b.marcada_em is not null order by b.marcada_em, b.id`,
-  );
-  return rows;
+/** Tudo o que está marcado, do mais antigo ao mais novo, e as cartelas: a base da planilha e do PDF. */
+export async function historico() {
+  const [registros, cartelas] = await Promise.all([
+    banco().query<Marca & { hora: string; numero: number }>(
+      `select c.usuario_id as "usuarioId", b.valor, c.numero,
+              to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia,
+              to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'HH24:MI') as hora
+         from bolinhas b join cartelas c on c.id = b.cartela_id
+        where b.marcada_em is not null order by b.marcada_em, b.id`,
+    ),
+    banco().query<{ usuarioId: number; numero: number; meta: number }>(
+      `select usuario_id as "usuarioId", numero, meta from cartelas order by usuario_id, numero`,
+    ),
+  ]);
+  return { registros: registros.rows, cartelas: cartelas.rows };
 }

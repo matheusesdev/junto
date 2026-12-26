@@ -204,6 +204,7 @@ button.cf-bola:active { transform: scale(.88); }
 .cf-foto-escolher, .cf-baixar { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 1px solid var(--ct-linha); border-radius: 999px; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; }
 .cf-foto-escolher:focus-within { outline: 2px solid var(--ct-acento); outline-offset: 2px; }
 .cf-foto-escolher svg, .cf-baixar svg { width: 20px; height: 20px; color: var(--ct-acento); }
+.cf-baixar-dois { display: flex; flex-wrap: wrap; gap: 10px; }
 button.cf-link { padding: 0; border: 0; background: none; cursor: pointer; }
 .cf-previsao { margin-top: 12px; font-size: 15px; }
 

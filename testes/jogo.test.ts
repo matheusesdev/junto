@@ -115,7 +115,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   it("cópia traz só o que está marcado e a melhor cartela conta por valor", async () => {
     await encher(1, 100);
     await criarCartela(2, 100);
-    expect((await historico()).reduce((a, h) => a + h.valor, 0)).toBe(100);
+    expect((await historico()).registros.reduce((a, h) => a + h.valor, 0)).toBe(100);
     expect([...(await melhoresCartelas())].sort()).toEqual([[1, 1], [2, 0]]);
   });
 });

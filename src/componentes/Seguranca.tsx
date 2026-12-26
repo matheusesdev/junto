@@ -1,13 +1,13 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { FileText, Table2 } from "lucide-react";
 import { useState } from "react";
 import { criarCodigo } from "@/app/acoes";
 import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
 import { useEnvio } from "./useEnvio";
 
-/** Código para trocar a senha esquecida e cópia de tudo em planilha. */
+/** Código para trocar a senha esquecida e o relatório dos dois em planilha ou PDF. */
 export function Seguranca({ temCodigo }: { temCodigo: boolean }) {
   const [aberta, setAberta] = useState(false);
   const [senha, setSenha] = useState("");
@@ -21,9 +21,12 @@ export function Seguranca({ temCodigo }: { temCodigo: boolean }) {
       <p>{temCodigo || codigo ? "Você já tem um código de recuperação. Se perdeu, crie outro: o anterior para de valer." : "Crie um código de recuperação agora e guarde fora do Cofrinho. É ele que troca a sua senha se você esquecer."}</p>
       <PressButton size="lg" variant={temCodigo ? "outline" : "primary"} onClick={abrir}>{temCodigo ? "Criar outro código" : "Criar meu código"}</PressButton>
       <hr className="cf-corte" />
-      <h2 className="ct-h2">Cópia de segurança</h2>
-      <p>Uma planilha com tudo o que vocês dois guardaram: dia, hora, quem e quanto.</p>
-      <a className="cf-baixar" href="/copia" download><Download aria-hidden /> Baixar planilha</a>
+      <h2 className="ct-h2">Relatório de vocês</h2>
+      <p>Painel com gráficos, placar, conquistas e tudo o que já foi guardado. Serve também de cópia de segurança.</p>
+      <div className="cf-baixar-dois">
+        <a className="cf-baixar" href="/copia/pdf" download><FileText aria-hidden /> Baixar PDF</a>
+        <a className="cf-baixar" href="/copia" download><Table2 aria-hidden /> Baixar planilha</a>
+      </div>
       <SettleModal open={aberta} onClose={() => setAberta(false)} title={codigo ? "Guarde este código" : "Código de recuperação"}
         description={codigo ? "Ele não aparece de novo. Tire um print ou anote num lugar seguro." : "Digite a sua senha para confirmar que é você."}>
         {codigo ? (

@@ -1,0 +1,91 @@
+import type { Aposta, Objetivo } from "./jogo";
+import { calcularPlacar, conquistasDe, fraseDaPrevisao, hojeAqui, prever, VALORES, type Conquista, type Marca, type Placar } from "./regras";
+
+export type Registro = Marca & { hora: string; numero: number };
+export type Dados = {
+  nomes: [string, string];
+  registros: Registro[]; // do mais antigo ao mais novo
+  cartelas: { usuarioId: number; numero: number; meta: number }[];
+  objetivo: Pick<Objetivo, "nome" | "valor" | "base"> | null;
+  apostas: Map<string, Pick<Aposta, "premio">>;
+};
+export type Mes = { mes: string; valores: [number, number]; total: number; acumulado: number; bolinhas: number; placar: Placar; encerrado: boolean; premio: string | null };
+export type Relatorio = ReturnType<typeof montarRelatorio>;
+
+export const IDS: [number, number] = [1, 2];
+export const DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const somar = (m: { valor: number }[]) => m.reduce((a, x) => a + x.valor, 0);
+const doisLados = <T>(f: (id: number) => T) => IDS.map(f) as [T, T];
+/** 0 é segunda-feira. */
+const diaDaSemana = (dia: string) => (new Date(`${dia}T00:00:00Z`).getUTCDay() + 6) % 7;
+
+function mesesEntre(de: string, ate: string) {
+  const lista: string[] = [];
+  for (let [ano, m] = de.split("-").map(Number); ; m === 12 ? (ano++, m = 1) : m++) {
+    const mes = `${ano}-${String(m).padStart(2, "0")}`;
+    lista.push(mes);
+    if (mes >= ate) return lista;
+  }
+}
+
+/** "Dez/26" */
+export const mesCurto = (mes: string) => {
+  const nomes = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+  return `${nomes[Number(mes.slice(5, 7)) - 1]}/${mes.slice(2, 4)}`;
+};
+export const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(0, 4)}`;
+
+/** Todos os números da planilha e do PDF saem daqui, para os dois nunca discordarem. */
+export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas }: Dados, agora = new Date()) {
+  const hoje = hojeAqui(agora);
+  const mesAtual = hoje.slice(0, 7);
+  const total = somar(registros);
+  const pessoas = doisLados((id) => {
+    const meus = registros.filter((r) => r.usuarioId === id);
+    return { id, nome: nomes[id - 1], total: somar(meus), bolinhas: meus.length };
+  });
+
+  let acumulado = 0;
+  const meses: Mes[] = mesesEntre(registros[0]?.dia.slice(0, 7) ?? mesAtual, mesAtual).map((mes) => {
+    const doMes = registros.filter((r) => r.dia.startsWith(mes));
+    const soma = somar(doMes);
+    acumulado += soma;
+    return {
+      mes, total: soma, acumulado, bolinhas: doMes.length, encerrado: mes < mesAtual,
+      valores: doisLados((id) => somar(doMes.filter((r) => r.usuarioId === id))),
+      placar: calcularPlacar(doMes, IDS), premio: apostas.get(mes)?.premio ?? null,
+    };
+  });
+
+  const porDia = new Map<string, number>();
+  for (const r of registros) porDia.set(r.dia, (porDia.get(r.dia) ?? 0) + r.valor);
+  const maiorDia = [...porDia].reduce<{ dia: string; valor: number } | null>((a, [dia, valor]) => (!a || valor > a.valor ? { dia, valor } : a), null);
+
+  const minhasCartelas = cartelas.map((c) => {
+    const guardado = somar(registros.filter((r) => r.usuarioId === c.usuarioId && r.numero === c.numero));
+    return { ...c, nome: nomes[c.usuarioId - 1], guardado };
+  });
+  const conquistas = doisLados((id) =>
+    conquistasDe(registros, id, Math.max(0, ...minhasCartelas.filter((c) => c.usuarioId === id).map((c) => c.guardado / c.meta))),
+  ) as [Conquista[], Conquista[]];
+
+  const guardado = objetivo ? Math.max(0, total - objetivo.base) : 0;
+  const falta = objetivo ? Math.max(0, objetivo.valor - guardado) : 0;
+  return {
+    hoje, total, pessoas, meses, maiorDia, conquistas,
+    hora: new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(agora),
+    registros: registros.map((r) => ({ ...r, nome: nomes[r.usuarioId - 1] })),
+    cartelas: minhasCartelas,
+    diasGuardando: porDia.size,
+    esteMes: meses[meses.length - 1],
+    mesPassado: meses[meses.length - 2]?.total ?? 0,
+    melhorMes: meses.reduce((a, m) => (m.total > a.total ? m : a)),
+    semana: DIAS.map((dia, i) => ({ dia, valores: doisLados((id) => somar(registros.filter((r) => r.usuarioId === id && diaDaSemana(r.dia) === i))) })),
+    valores: VALORES.map((valor) => ({ valor, quantas: doisLados((id) => registros.filter((r) => r.usuarioId === id && r.valor === valor).length) })),
+    placar: calcularPlacar(registros, IDS),
+    objetivo: objetivo && {
+      ...objetivo, guardado, falta,
+      frase: falta ? fraseDaPrevisao(prever(registros, falta, hoje), hoje, "vocês chegam lá") : "Objetivo alcançado!",
+    },
+  };
+}

@@ -27,6 +27,7 @@ As duas pessoas criam a conta em `/criar-conta` com o `CODIGO_CONVITE`. Depois d
 - Avisos no celular usam Web Push (`src/lib/avisos.ts`, `public/sw.js`). Saem 8 s depois da última marcação, juntando toques seguidos. No iPhone, só com o site na tela de início.
 - Lembretes: a Vercel chama `/lembretes` de hora em hora, das 8h às 22h de São Paulo (`vercel.json`), com o `CRON_SECRET`. Repetir a chamada não repete o aviso.
 - A notificação de uma provocação nunca traz a frase; ela só aparece dentro do Cofrinho.
+- Relatório: `/copia` (Excel) e `/copia/pdf` usam os mesmos números, de `src/lib/relatorio.ts`. A planilha é escrita por `src/lib/xlsx.ts`, com fórmulas que somam a folha Registros.
 - Trocar as chaves `VAPID_*` desliga os avisos de todos os aparelhos.
 
 ## Testes

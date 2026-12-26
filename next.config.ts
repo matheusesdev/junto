@@ -2,6 +2,10 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // O PDF lê as letras do disco; sem isto elas ficariam fora do que vai para a Vercel.
+  outputFileTracingIncludes: {
+    "/copia/pdf": ["./src/pdf/letras/*.ttf"],
+  },
   headers: async () => [
     {
       source: "/:path*",
