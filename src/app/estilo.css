@@ -540,3 +540,30 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 .cf-time-barra svg { position: absolute; right: 14px; top: 10px; width: 24px; height: 24px; color: var(--ct-apagado); }
 .cf-time.is-feito .cf-time-barra svg { color: var(--ct-papel-2); }
 .cf-time-pe { display: flex; justify-content: space-between; gap: 12px; }
+
+/* Hoje: um cartão baixo entre o pote e a cartela, que abre no que há para fazer */
+.cf-hoje summary { display: grid; grid-template-columns: 40px minmax(0, 1fr) 22px; align-items: center; gap: 14px; min-height: 68px; padding: 12px 18px; list-style: none; cursor: pointer; }
+.cf-hoje summary::-webkit-details-marker { display: none; }
+.cf-hoje summary > svg { width: 22px; height: 22px; color: var(--ct-acento); transition: transform .2s cubic-bezier(.23, 1, .32, 1); }
+.cf-hoje[open] summary > svg { transform: rotate(180deg); }
+.cf-hoje-icone { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ct-acento-suave); color: var(--ct-acento); }
+.cf-hoje-icone svg { width: 20px; height: 20px; }
+.cf-hoje-texto b, .cf-hoje-texto small { display: block; overflow-wrap: anywhere; }
+.cf-hoje-texto b { font-weight: 600; line-height: 1.3; }
+.cf-hoje-texto small { font-size: 14px; line-height: 1.4; color: var(--ct-apagado); }
+/* Aberto, o assunto do dia já está no primeiro cartão da lista */
+.cf-hoje:not([open]) .cf-hoje-aberto, .cf-hoje[open] .cf-hoje-fechado { display: none; }
+.cf-hoje-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+.cf-passos { width: 100%; }
+.cf-passos li { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.cf-passos li + li { border-top: 1px solid var(--ct-linha); }
+.cf-passos i { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border: 2px dashed var(--ct-linha); border-radius: 50%; }
+.cf-passos .is-feito { color: var(--ct-apagado); }
+.cf-passos .is-feito i { border: 0; background: var(--ct-acento); color: var(--ct-papel-2); }
+.cf-passos svg { width: 14px; height: 14px; stroke-width: 3; }
+.cf-rumo small { font-size: 14px; line-height: 1.4; color: var(--ct-apagado); }
+.cf-plano { width: 100%; padding: 12px 16px; border-radius: 16px; background: var(--ct-celula); }
+.cf-plano.is-adiantado, .cf-plano.is-ritmo { background: var(--ct-acento-suave); }
+.cf-entrada input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
+.cf-entrada input::-webkit-date-and-time-value { text-align: left; }
+.ct-campo .cf-link { justify-self: start; font: 600 15px var(--ct-texto); letter-spacing: 0; text-transform: none; }

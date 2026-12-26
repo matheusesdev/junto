@@ -17,6 +17,7 @@ import { duplas } from "@/lib/dupla";
 import { andamentoDaDupla } from "@/lib/duplas";
 import { MAXIMO } from "@/lib/fisica";
 import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual, trofeusErguidos } from "@/lib/jogo";
+import { andamentoDoPrazo, fraseDoPrazo } from "@/lib/prazo";
 import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { campeoes, hojeAqui, mesAnterior, nomeDoMes, reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
@@ -76,6 +77,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const parte = objetivo && chegaramA(guardadoParaEle!, objetivo.valor);
   if (objetivo && parte && ordemDo(objetivo.base, parte) > marcoJaVisto)
     surpresas.push({ tipo: "marco", qual: String(ordemDo(objetivo.base, parte)), texto: objetivo.nome, parte, temFoto: fotos.some((f) => f.base === objetivo.base && f.parte === parte) });
+  const fraseDaData = objetivo?.prazo && fraseDoPrazo(andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle!, hoje), objetivo.prazo.ate);
   // Um bilhete só aparece depois que chegaram ao ponto dele.
   if (par) for (const c of cartas) if (c.de !== eu.id && c.chegou && !c.lido) surpresas.push({ tipo: "bilhete", qual: c.id, texto: c.texto!, parte: c.parte, quando: c.dia.split("-").reverse().join("/") });
   return (
@@ -111,6 +113,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
               <>
                 <span><b>{objetivo.nome}</b> <em>{Math.floor(Math.min(1, rumo!) * 100)}%</em></span>
                 <span className="cf-barra" aria-hidden><i style={{ width: `${Math.min(1, rumo!) * 100}%` }} /></span>
+                {fraseDaData && <small>{fraseDaData}</small>}
               </>
             ) : "Escolher o objetivo de vocês"}
           </Link>

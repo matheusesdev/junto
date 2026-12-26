@@ -2,12 +2,15 @@ import { ChevronDown } from "lucide-react";
 import { Cartela } from "@/componentes/Cartela";
 import { RocketPartyPopper } from "@/componentes/easyui/RocketPartyPopper";
 import { Meta } from "@/componentes/Meta";
-import Link from "next/link";
+import { Hoje, LembrarDeConferir, PrimeirosPassos, type ItemDeHoje } from "@/componentes/Hoje";
 import { Retrospectiva } from "@/componentes/retrospectiva/Retrospectiva";
 import { DesafioDaSemana } from "@/componentes/DesafioDaSemana";
 import { cartelaAtual, todasAsMarcas } from "@/lib/cartelas";
 import { desafios } from "@/lib/desafios";
 import { retrospectivas } from "@/lib/anos";
+import { assuntosDeHoje, primeirosPassos, type Assunto } from "@/lib/hoje";
+import { objetivoAtual } from "@/lib/jogo";
+import { sobrePassos } from "@/lib/passos";
 import { PlacarDaDupla } from "@/componentes/PlacarDaDupla";
 import { conferencias, rendimentos, retiradas } from "@/lib/dinheiro";
 import { duplas } from "@/lib/dupla";
@@ -19,7 +22,7 @@ import { casal } from "@/lib/sessao";
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartela, marcas, contadas, saidas, rendeu, emDupla] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(), conferencias(), retiradas(), rendimentos(), duplas()]);
+  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(), conferencias(), retiradas(), rendimentos(), duplas(), objetivoAtual(), sobrePassos(eu.id)]);
 
   if (!cartela)
     return (
@@ -44,6 +47,28 @@ export default async function Pagina() {
   const anos = await retrospectivas(anosComRetrospectiva(marcas, hoje).filter((a) => a === destaque), hoje, marcas, movimentos(saidas, rendeu), par !== null);
   const dupla = par && emDupla.get(hoje.slice(0, 7));
   const faltaConferir = marcas.length > 0 && !contadas.at(-1)?.dia.startsWith(hoje.slice(0, 7));
+  const passos = primeirosPassos({ bolinha: minhas.length > 0, objetivo: objetivo !== null, bilhete: sobre.bilhete, avisos: sobre.avisos }, par?.nome ?? null);
+  const feitos = passos.filter((p) => p.feito).length;
+  const nomes: [string, string] = [pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"];
+  const andou = dupla && andamentoDaDupla(marcas, dupla);
+  const { atual, faltamDias } = desafio;
+  const itens: Record<Assunto, () => Omit<ItemDeHoje, "assunto">> = {
+    passos: () => ({ titulo: passos.find((p) => !p.feito)!.texto, nota: `Primeiros passos, ${feitos} de ${passos.length}`, cartao: <PrimeirosPassos passos={passos} /> }),
+    desafio: () => ({
+      titulo: atual.titulo, nota: atual.cumprido ? "Desafio da semana cumprido" : (quemFalta ?? `Desafio da semana, ${faltamDias === 0 ? "acaba hoje" : faltamDias === 1 ? "acaba amanhã" : `faltam ${faltamDias} dias`}`),
+      cartao: <DesafioDaSemana dados={desafio} quemFalta={quemFalta} />,
+    }),
+    conferir: () => ({ titulo: "Conferir o dinheiro", nota: "Ainda não foi feito este mês", cartao: <LembrarDeConferir texto="Vejam se o que está na conta bate com o Cofrinho. Neste mês ainda não conferiram." /> }),
+    dupla: () => ({
+      titulo: andou!.bateu ? "Vocês bateram a meta do mês!" : `Faltam ${reais(andou!.falta)} para os dois`, nota: `${nomeDoMes(dupla!.mes).split(" ")[0]} em dupla`,
+      cartao: <PlacarDaDupla nome={nomeDoMes(dupla!.mes).split(" ")[0]} meta={dupla!.meta} dados={andou!} nomes={nomes} resta={faltaDoMes(hoje)} />,
+    }),
+    retrospectiva: () => ({ titulo: `A retrospectiva de ${destaque}`, nota: "Como foi o ano de vocês", cartao: <Retrospectiva convite anos={anos} nomes={nomes} temPar={par !== null} /> }),
+  };
+  const lista = assuntosDeHoje({
+    passos: !sobre.fechados && feitos < passos.length, dupla: Boolean(dupla), retrospectiva: anos.length > 0, conferir: faltaConferir,
+    desafio: par && { cumprido: atual.cumprido, faltamDias }, dia: Number(hoje.slice(8)),
+  }).map((assunto) => ({ assunto, ...itens[assunto]() }));
   return (
     <>
       {marcadas === cartela.bolinhas.length && (
@@ -54,11 +79,8 @@ export default async function Pagina() {
           <Meta key="proxima" botao="Começar nova cartela" />
         </section>
       )}
-      <Retrospectiva convite anos={anos} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} temPar={par !== null} />
-      {dupla && <PlacarDaDupla nome={nomeDoMes(dupla.mes).split(" ")[0]} meta={dupla.meta} dados={andamentoDaDupla(marcas, dupla)} nomes={[pessoas[0]!.nome, pessoas[1]!.nome]} resta={faltaDoMes(hoje)} />}
-      {par && <DesafioDaSemana dados={desafio} quemFalta={quemFalta} />}
+      <Hoje itens={lista} />
       <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} />
-      {faltaConferir && <Link className="cf-link" href="/nos-dois#dinheiro">Conferir o dinheiro deste mês</Link>}
       {marcadas === 0 && (
         <details className="ct-cartao is-claro cf-trocar" key={`trocar-${cartela.id}`}>
           <summary><span className="ct-h2">Mudar a meta</span><ChevronDown aria-hidden /></summary>

@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
 import { autenticar, criarConta, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
+import { esconderPassos } from "@/lib/passos";
 import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
 import { avisarMarco, guardarMarco, tirarMarco, verMarco } from "@/lib/caminho";
 import { abrirBilhete, avisarBilhete, escreverBilhete, rasgarBilhete } from "@/lib/bilhetes";
@@ -78,6 +79,7 @@ export async function ligarAvisos(dados: unknown, testar: boolean): Promise<bool
   const inscricao = lerInscricao(dados);
   if (!inscricao) return false;
   await guardarAparelho((await tokenAtual())!, inscricao);
+  if (testar === true) revalidatePath("/", "layout");
   return testar !== true || enviar([inscricao], { titulo: "Avisos ligados", corpo: "É assim que o Cofrinho vai avisar você." });
 }
 
@@ -107,10 +109,17 @@ export async function salvarObjetivo(dados: FormData): Promise<string | null> {
     nome: texto(dados, "nome"),
     valor: Number(texto(dados, "valor") || NaN),
     novo: texto(dados, "novo") === "sim",
+    prazo: texto(dados, "prazo") || null,
     foto: foto instanceof File ? Buffer.from(await foto.arrayBuffer()) : foto === "tirar" ? null : undefined,
   });
   if (!r.ok) return r.erro;
   revalidatePath("/", "layout");
+  return null;
+}
+
+export async function fecharPassos(): Promise<string | null> {
+  await esconderPassos((await exigirUsuario()).id);
+  revalidatePath("/");
   return null;
 }
 

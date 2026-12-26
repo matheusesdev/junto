@@ -5,6 +5,7 @@ import { parceiroDe, type Resultado } from "./contas";
 import { PARA_OBJETIVO, rendimentos, retiradas } from "./dinheiro";
 import { duplas } from "./dupla";
 import { movimentos } from "./pote";
+import { prazoValido, type Prazo } from "./prazo";
 import { hojeAqui, linhaUnica, PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
 import { CHAVES, trofeusDe } from "./trofeus";
 
@@ -12,11 +13,12 @@ const AQUI = "at time zone 'America/Sao_Paulo'";
 
 /* ---------- Objetivo dos dois ---------- */
 /** `foto` é a versão da imagem, ou null se não há. */
-export type Objetivo = { nome: string; valor: number; base: number; foto: string | null };
+export type Objetivo = { nome: string; valor: number; base: number; foto: string | null; prazo: Prazo | null };
 
 export async function objetivoAtual(): Promise<Objetivo | null> {
   const { rows } = await banco().query<Objetivo>(
-    "select nome, valor, base, case when foto is not null then md5(foto) end as foto from objetivo",
+    `select nome, valor, base, case when foto is not null then md5(foto) end as foto,
+            case when prazo is not null then json_build_object('ate', prazo, 'desde', prazo_desde, 'de', prazo_de) end as prazo from objetivo`,
   );
   return rows[0] ?? null;
 }
@@ -29,28 +31,36 @@ export async function fotoDoObjetivo(): Promise<Buffer | null> {
 /** O navegador sempre manda JPEG; o que não for, não entra. */
 export const fotoValida = (f: Buffer) => f.length <= 700_000 && f.subarray(0, 3).toString("hex") === "ffd8ff";
 
-/** `foto`: uma imagem troca, null tira, undefined mantém. `novo` só vale se o atual já foi alcançado. */
-export async function definirObjetivo(d: { nome: string; valor: number; foto?: Buffer | null; novo: boolean }): Promise<Resultado<null>> {
+/** `foto`: uma imagem troca, null tira, undefined mantém. `prazo`: 'AAAA-MM-DD' ou null para não ter data. `novo` só vale se o atual já foi alcançado. */
+export async function definirObjetivo(d: { nome: string; valor: number; foto?: Buffer | null; prazo?: string | null; novo: boolean }, hoje = hojeAqui()): Promise<Resultado<null>> {
   const nome = linhaUnica(d.nome);
   if (nome.length < 1 || nome.length > 40) return { ok: false, erro: "Dê um nome ao objetivo, com até 40 letras." };
   if (!Number.isInteger(d.valor) || d.valor < 100 || d.valor > 999_999)
     return { ok: false, erro: `Escolha um valor entre ${reais(100)} e ${reais(999_999)}.` };
   if (d.foto && !fotoValida(d.foto))
     return { ok: false, erro: "Não consegui usar essa foto. Tente outra." };
+  const prazo = d.prazo ?? null;
   return transacao(async (c) => {
     await c.query("lock table objetivo in share row exclusive mode");
-    const { rows } = await c.query<{ base: number; valor: number; total: number }>(
-      `select base, valor, ${PARA_OBJETIVO} as total from objetivo`,
+    const { rows } = await c.query<{ base: number; valor: number; total: number; prazo: string | null }>(
+      `select base, valor, prazo::text, ${PARA_OBJETIVO} as total from objetivo`,
     );
     const atual = rows[0];
     const proximo = d.novo && atual && atual.total - atual.base >= atual.valor;
     const base = (atual?.base ?? 0) + (proximo ? atual.valor : 0);
+    // Manter uma data que já passou é permitido: quem só troca a foto não precisa resolver isso agora.
+    const mudouPrazo = proximo || prazo !== (atual?.prazo ?? null);
+    if (mudouPrazo && prazo !== null && !prazoValido(prazo, hoje)) return { ok: false, erro: "Escolha uma data depois de hoje." };
     await c.query(
       `insert into objetivo (nome, valor, base, foto) values ($1, $2, $3, $4)
        on conflict (id) do update set nome = $1, valor = $2, base = $3, mudado_em = clock_timestamp(),
          foto = case when $5 then $4 else objetivo.foto end`,
       [nome, d.valor, base, d.foto ?? null, proximo || d.foto !== undefined],
     );
+    // Mudar a data recomeça a conta do ritmo de hoje.
+    if (mudouPrazo)
+      await c.query(`update objetivo set prazo = $1::date, prazo_desde = case when $1 is not null then $2::date end,
+                       prazo_de = case when $1 is not null then greatest(0, ${PARA_OBJETIVO} - base) end`, [prazo, hoje]);
     // Corrigir o nome vale também para o álbum. O de objetivos anteriores fica como estava.
     for (const t of ["marcos", "bilhetes"]) await c.query(`update ${t} set objetivo = $2 where base = $1 and objetivo <> $2`, [base, nome]);
     return { ok: true, valor: null };

@@ -1,5 +1,6 @@
 import type { Aposta, Objetivo } from "./jogo";
 import { andamentoDaDupla, type MesEmDupla } from "./duplas";
+import { andamentoDoPrazo, fraseDoPrazo, fraseDoRitmo } from "./prazo";
 import { comparar, movimentos, paraObjetivo, saldo, type Conferencia, type Rendimento, type Retirada } from "./pote";
 import { calcularPlacar, fraseDaPrevisao, hojeAqui, prever, VALORES, type Placar } from "./regras";
 import { trofeusDe, type MarcaCompleta } from "./trofeus";
@@ -8,7 +9,7 @@ export type Dados = {
   nomes: [string, string];
   registros: MarcaCompleta[]; // do mais antigo ao mais novo
   cartelas: { usuarioId: number; numero: number; meta: number }[];
-  objetivo: Pick<Objetivo, "nome" | "valor" | "base"> | null;
+  objetivo: Pick<Objetivo, "nome" | "valor" | "base" | "prazo"> | null;
   apostas: Map<string, Pick<Aposta, "premio">>;
   retiradas: Retirada[];
   conferencias: Conferencia[];
@@ -84,6 +85,7 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
   });
 
   const guardado = objetivo ? paraObjetivo(total, objetivo.base, mexeu) : 0;
+  const plano = objetivo?.prazo && andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardado, hoje);
   const falta = objetivo ? Math.max(0, objetivo.valor - guardado) : 0;
   return {
     hoje, total, saldo: saldo(total, mexeu), rendeu: somar(rendimentos), pessoas, meses, maiorDia, trofeus,
@@ -106,7 +108,7 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
     placar: calcularPlacar(registros, IDS),
     objetivo: objetivo && {
       ...objetivo, guardado, falta,
-      frase: falta ? fraseDaPrevisao(prever(registros, falta, hoje), hoje, "vocês chegam lá") : "Objetivo alcançado!",
+      frase: falta ? fraseDaPrevisao(prever(registros, falta, hoje), hoje, "vocês chegam lá") + (plano ? ` ${fraseDoPrazo(plano, objetivo.prazo!.ate)} ${fraseDoRitmo(plano) ?? ""}`.trimEnd() : "") : "Objetivo alcançado!",
     },
   };
 }

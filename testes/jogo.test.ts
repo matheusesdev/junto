@@ -8,6 +8,7 @@ import * as d from "@/lib/dinheiro";
 import * as j from "@/lib/jogo";
 import * as b from "@/lib/bilhetes";
 import { copiarSeFalta, lacradoDe, TABELAS } from "@/lib/copias";
+import { esconderPassos, sobrePassos } from "@/lib/passos";
 import { combinar, descombinar, duplas } from "@/lib/dupla";
 import { restaurar } from "../scripts/restaurar.mjs";
 import { strFromU8, unzipSync } from "fflate";
@@ -21,7 +22,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     await banco().query("truncate usuarios, sessoes, cartelas, bolinhas, objetivo, copias, bilhetes restart identity cascade");
@@ -64,6 +65,30 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect((await j.objetivoAtual())!.base).toBe(250);
     await d.desfazerRendimento("1");
     expect(await d.rendimentos()).toEqual([]);
+  });
+  it("objetivo com data: guarda de onde partiu, recomeça ao mudar a data e some no próximo", async () => {
+    await encher(1, 200);
+    const por = (prazo: string | null, hoje: string, valor = 500, novo = false) => j.definirObjetivo({ nome: "Praia", valor, prazo, novo }, hoje);
+    for (const ruim of ["2026-12-01", "2026-11-30", "2027-02-30", "2099-01-01", "ontem"]) expect((await por(ruim, "2026-12-01")).ok).toBe(false);
+    expect((await j.objetivoAtual())).toBeNull();
+    expect((await por("2027-03-01", "2026-12-01")).ok).toBe(true);
+    expect((await j.objetivoAtual())!.prazo).toEqual({ ate: "2027-03-01", desde: "2026-12-01", de: 200 });
+    await por("2027-03-01", "2027-01-10", 600); // só o valor: a conta continua de onde partiu
+    expect((await j.objetivoAtual())!.prazo!.desde).toBe("2026-12-01");
+    expect((await por("2027-03-01", "2027-04-01", 600)).ok).toBe(true); // passou, mas não impede mudar o resto
+    await por("2027-06-01", "2027-04-01", 200);
+    expect((await j.objetivoAtual())!.prazo!.desde).toBe("2027-04-01");
+    await por("2027-06-01", "2027-04-02", 300, true); // próximo objetivo, mesma data: parte do zero
+    expect((await j.objetivoAtual())!).toMatchObject({ base: 200, prazo: { ate: "2027-06-01", desde: "2027-04-02", de: 0 } });
+    await por(null, "2027-04-02", 300);
+    expect((await j.objetivoAtual())!.prazo).toBeNull();
+  });
+  it("primeiros passos: sabe do bilhete e de quem fechou", async () => {
+    expect(await sobrePassos(1)).toEqual({ bilhete: false, avisos: false, fechados: false });
+    await j.definirObjetivo({ nome: "Praia", valor: 400, novo: false });
+    await b.escreverBilhete({ id: 1 }, { base: 0, parte: 25, texto: "oi" });
+    await esconderPassos(1);
+    expect([await sobrePassos(1), (await sobrePassos(2)).fechados]).toEqual([{ bilhete: true, avisos: false, fechados: true }, false]);
   });
   it("bilhete: lacrado até chegar, sem vazar o texto, e só quem recebe abre", async () => {
     await j.definirObjetivo({ nome: "Praia", valor: 400, novo: false });
@@ -153,7 +178,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect(await j.fotoDoObjetivo()).toEqual(jpeg);
     await encher(1, 200);
     await j.definirObjetivo({ nome: "Sofá", valor: 500, novo: true });
-    expect(await j.objetivoAtual()).toEqual({ nome: "Sofá", valor: 500, base: 200, foto: null });
+    expect(await j.objetivoAtual()).toEqual({ nome: "Sofá", valor: 500, base: 200, foto: null, prazo: null });
   });
   it("aposta: uma por mês, sem repetir aviso, e limpa o texto", async () => {
     expect(await j.apostar({ id: 1, nome: "ana" }, "Quem perder  paga o jantar.")).toEqual({ ok: true, valor: { mudou: true, premio: "paga o jantar" } });

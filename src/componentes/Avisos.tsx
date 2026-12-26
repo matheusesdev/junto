@@ -74,7 +74,7 @@ export function Avisos({ chave, par }: { chave: string; par: string }) {
   }[estado];
 
   return (
-    <section className="ct-cartao is-claro cf-avisos">
+    <section className="ct-cartao is-claro cf-avisos" id="avisos">
       <h2 className="ct-h2">Avisos no celular</h2>
       <p>{texto}</p>
       {(estado === "lendo" || estado === "desligado" || estado === "ligado") && (

@@ -42,6 +42,6 @@ describe("relatório", () => {
 
   it("PDF sai com dados, vazio e com emoji no objetivo", async () => {
     expect(await pdf(vazio)).toBe("%PDF-");
-    expect(await pdf({ ...exemplo(8, 200), objetivo: { nome: "🏖️", valor: 5000, base: 0 } })).toBe("%PDF-");
+    expect(await pdf({ ...exemplo(8, 200), objetivo: { nome: "🏖️", valor: 5000, base: 0, prazo: null } })).toBe("%PDF-");
   });
 });

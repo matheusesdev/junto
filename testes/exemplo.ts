@@ -20,7 +20,7 @@ export function exemplo(meses: number, quantos: number): Dados {
   return {
     nomes: ["Rafael", "Juliana"], registros: completos,
     cartelas: [{ usuarioId: 1, numero: 1, meta: 10000 }, { usuarioId: 2, numero: 1, meta: 8000 }],
-    objetivo: { nome: "Viagem para a praia", valor: Math.round((total * 1.6) / 100) * 100, base: 0 },
+    objetivo: { nome: "Viagem para a praia", valor: Math.round((total * 1.6) / 100) * 100, base: 0, prazo: { ate: "2027-12-31", desde: "2026-06-01", de: 0 } },
     apostas: new Map([["2026-11", { premio: "paga o jantar" }], ["2026-12", { premio: "lava a louça por uma semana inteira" }]]),
     retiradas: total < 2000 ? [] : [
       { id: "1", usuarioId: 1, valor: 800, motivo: "Passagens", doObjetivo: true, dia: "2026-11-14", hora: "10:20" },

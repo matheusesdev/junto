@@ -19,6 +19,7 @@ import { albuns, type Bilhete, type Marco } from "@/lib/marcos";
 import { temCofre } from "@/lib/cofre";
 import { ultimaCopia } from "@/lib/copias";
 import { conferencias, rendimentos, retiradas } from "@/lib/dinheiro";
+import { andamentoDoPrazo, fraseDoPrazo, fraseDoRitmo } from "@/lib/prazo";
 import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { fraseDaPrevisao, hojeAqui, prever, reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
@@ -43,6 +44,8 @@ export default async function Pagina() {
   const mexeu = movimentos(saidas, rendeu);
   const guardadoParaEle = paraObjetivo(juntos, objetivo?.base ?? 0, mexeu);
   const noPote = saldo(juntos, mexeu);
+  const doPrazo = objetivo?.prazo && andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle, hoje);
+  const fraseDaData = doPrazo && fraseDoPrazo(doPrazo, objetivo.prazo!.ate);
   const somar = (l: { valor: number }[]) => l.reduce((a, x) => a + x.valor, 0);
   const nomeDe = (id: number) => pessoas[id - 1]?.nome ?? "Seu par";
   const dia = (d: string) => `${Number(d.slice(8))} de ${MESES[Number(d.slice(5, 7)) - 1]}${d.startsWith(hoje.slice(0, 4)) ? "" : ` de ${d.slice(0, 4)}`}`;
@@ -59,7 +62,11 @@ export default async function Pagina() {
     <>
       {!par && <p className="ct-aviso">Seu par ainda não tem conta. Passe o endereço do site e o código de convite para começar a disputa.</p>}
       <Objetivo
-        dados={objetivo && { nome: objetivo.nome, valor: objetivo.valor, foto: objetivo.foto, guardado: guardadoParaEle }}
+        dados={objetivo && { nome: objetivo.nome, valor: objetivo.valor, foto: objetivo.foto, guardado: guardadoParaEle, prazo: objetivo.prazo?.ate ?? null }}
+        plano={fraseDaData && doPrazo ? {
+          tipo: doPrazo.tipo, frase: fraseDaData, ritmo: fraseDoRitmo(doPrazo),
+          cada: par && doPrazo.porSemana && !doPrazo.acaba ? `Dividindo por igual, são ${reais(Math.ceil(doPrazo.porSemana / 2 / 5) * 5)} para cada um.` : null,
+        } : null}
         previsao={objetivo && marcas.length > 0 ? fraseDaPrevisao(prever(marcas, objetivo.valor - guardadoParaEle, hoje), hoje, "vocês chegam lá") : null}
       />
       {objetivo && (

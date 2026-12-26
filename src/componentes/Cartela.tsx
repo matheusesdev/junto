@@ -118,7 +118,7 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
   }
 
   return (
-    <section className="ct-cartao is-claro">
+    <section className="ct-cartao is-claro" id="cartela">
       <h2 className="ct-h2">Cartela{dados.numero > 1 && ` nº ${dados.numero}`}</h2>
       <p className="cf-andamento ct-num">
         <span><b className="ct-acento">{reais(guardado)}</b> de {reais(dados.meta)}</span>
