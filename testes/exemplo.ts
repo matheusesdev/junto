@@ -14,9 +14,11 @@ export function exemplo(meses: number, quantos: number): Dados {
       hora: `${String(8 + Math.floor(sorte() * 14)).padStart(2, "0")}:${String(Math.floor(sorte() * 60)).padStart(2, "0")}`,
     };
   }).sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? -1 : 1));
+  const metas = [10000, 8000], soma = [0, 0];
+  const completos = registros.map((r) => ({ ...r, parte: (soma[r.usuarioId - 1] += r.valor) / metas[r.usuarioId - 1] }));
   const total = registros.reduce((a, r) => a + r.valor, 0);
   return {
-    nomes: ["Rafael", "Juliana"], registros,
+    nomes: ["Rafael", "Juliana"], registros: completos,
     cartelas: [{ usuarioId: 1, numero: 1, meta: 10000 }, { usuarioId: 2, numero: 1, meta: 8000 }],
     objetivo: { nome: "Viagem para a praia", valor: Math.round((total * 1.6) / 100) * 100, base: 0 },
     apostas: new Map([["2026-11", { premio: "paga o jantar" }], ["2026-12", { premio: "lava a louça por uma semana inteira" }]]),

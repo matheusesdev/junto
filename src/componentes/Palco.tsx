@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
-const ORDEM = ["/", "/nos-dois", "/nos-dois/cartela", "/ranking"];
+const ORDEM = ["/", "/nos-dois", "/nos-dois/cartela", "/ranking", "/trofeus"];
 
 /** Troca de tela: entra pelo lado em que a aba fica no menu. */
 export function Palco({ children }: { children: ReactNode }) {

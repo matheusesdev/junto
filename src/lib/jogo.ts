@@ -1,7 +1,9 @@
 import { aparelhosDe, enviar } from "./avisos";
 import { banco, transacao } from "./banco";
+import { todasAsMarcas } from "./cartelas";
 import { parceiroDe, type Resultado } from "./contas";
-import { PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
+import { hojeAqui, PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
+import { CHAVES, trofeusDe } from "./trofeus";
 
 const linhaUnica = (t: string) => t.replace(/\s+/g, " ").trim();
 const AQUI = "at time zone 'America/Sao_Paulo'";
@@ -199,4 +201,22 @@ export async function enviarLembretes(): Promise<number> {
     ),
   );
   return quem.length;
+}
+
+/* ---------- Troféus ---------- */
+/** Os já comemorados pela pessoa. */
+export async function trofeusErguidos(usuarioId: number): Promise<Set<string>> {
+  const { rows } = await banco().query<{ chave: string }>("select chave from trofeus where usuario_id = $1", [usuarioId]);
+  return new Set(rows.map((r) => r.chave));
+}
+export async function erguerTrofeus(usuarioId: number, chaves: string[]): Promise<void> {
+  await banco().query("insert into trofeus (usuario_id, chave) select $1, unnest($2::text[]) on conflict do nothing", [usuarioId, CHAVES.filter((c) => chaves.includes(c))]);
+}
+/** Quando uma bolinha é desmarcada, o troféu que deixou de valer volta a ter cerimônia se for ganho de novo. */
+export async function devolverTrofeus(): Promise<void> {
+  const [marcas, objetivo] = await Promise.all([todasAsMarcas(), objetivoAtual()]);
+  await Promise.all([1, 2].map((id) => {
+    const valem = trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7)).filter((t) => t.ganhou).map((t) => t.chave);
+    return banco().query("delete from trofeus where usuario_id = $1 and chave <> all($2::text[])", [id, valem]);
+  }));
 }

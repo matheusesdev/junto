@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import { Prateleira, type NaEstante } from "@/componentes/Estante";
+import { Tacinha } from "@/componentes/trofeu/Tacinha";
+import { todasAsMarcas } from "@/lib/cartelas";
+import { objetivoAtual } from "@/lib/jogo";
+import { hojeAqui } from "@/lib/regras";
+import { casal } from "@/lib/sessao";
+import { esconder, GRUPOS, trofeusDe } from "@/lib/trofeus";
+
+export const metadata: Metadata = { title: "Troféus" };
+
+export default async function Pagina() {
+  const { eu, par } = await casal();
+  const [marcas, objetivo] = await Promise.all([todasAsMarcas(), objetivoAtual()]);
+  const de = (id: number) => trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7));
+  const dela = par ? de(par.id) : null;
+  const meus: NaEstante[] = de(eu.id).map((t, i) => esconder({ ...t, par: dela?.[i].ganhou ?? false }));
+  const conta = meus.filter((t) => t.ganhou).length;
+  const placar = [{ ...eu, n: conta }, ...(par ? [{ ...par, n: dela!.filter((t) => t.ganhou).length }] : [])];
+  const quase = meus.filter((t) => !t.ganhou && t.andamento && t.parte > 0 && t.grupo !== "Secretos").sort((a, b) => b.parte - a.parte).slice(0, 3);
+  const cores: [string, string] = [`p${eu.id}`, `p${3 - eu.id}`];
+
+  return (
+    <>
+      <section className="ct-cartao is-claro">
+        <h2 className="ct-h2">Quem tem mais</h2>
+        <div className="cf-disputas">
+          <div>
+            {placar.map((p) => (
+              <div key={p.id} className={`cf-linha p${p.id}${placar.every((o) => o.id === p.id || o.n < p.n) && p.n ? " venceu" : ""}`}>
+                <span>{p.nome}</span>
+                <span className="cf-barra" aria-hidden><i style={{ width: `${(p.n / meus.length) * 100}%` }} /></span>
+                <span className="ct-num">{p.n} de {meus.length}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {quase.length > 0 && (
+        <section className="ct-cartao">
+          <h2 className="ct-h2">Quase seus</h2>
+          <ul className="cf-quase">
+            {quase.map((t) => (
+              <li key={t.chave}>
+                <Tacinha trofeu={t} />
+                <div>
+                  <h3>{t.nome}</h3>
+                  <span className="cf-barra" aria-hidden><i style={{ width: `${t.parte * 100}%` }} /></span>
+                  <p>{t.como}. {/^1 /.test(t.falta) ? "Falta" : "Faltam"} {t.falta}.</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {GRUPOS.map((g) => (
+        <section key={g} className="ct-cartao is-claro">
+          <h2 className="ct-h2">{g}</h2>
+          <Prateleira trofeus={meus.filter((t) => t.grupo === g)} eu={eu.nome} par={par?.nome ?? null} cores={cores} />
+        </section>
+      ))}
+    </>
+  );
+}

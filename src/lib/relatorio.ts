@@ -1,10 +1,10 @@
 import type { Aposta, Objetivo } from "./jogo";
-import { calcularPlacar, conquistasDe, fraseDaPrevisao, hojeAqui, prever, VALORES, type Conquista, type Marca, type Placar } from "./regras";
+import { calcularPlacar, fraseDaPrevisao, hojeAqui, prever, VALORES, type Placar } from "./regras";
+import { trofeusDe, type MarcaCompleta } from "./trofeus";
 
-export type Registro = Marca & { hora: string; numero: number };
 export type Dados = {
   nomes: [string, string];
-  registros: Registro[]; // do mais antigo ao mais novo
+  registros: MarcaCompleta[]; // do mais antigo ao mais novo
   cartelas: { usuarioId: number; numero: number; meta: number }[];
   objetivo: Pick<Objetivo, "nome" | "valor" | "base"> | null;
   apostas: Map<string, Pick<Aposta, "premio">>;
@@ -65,14 +65,18 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas 
     const guardado = somar(registros.filter((r) => r.usuarioId === c.usuarioId && r.numero === c.numero));
     return { ...c, nome: nomes[c.usuarioId - 1], guardado };
   });
-  const conquistas = doisLados((id) =>
-    conquistasDe(registros, id, Math.max(0, ...minhasCartelas.filter((c) => c.usuarioId === id).map((c) => c.guardado / c.meta))),
-  ) as [Conquista[], Conquista[]];
+  // Um segredo aparece no relatório quando alguém já descobriu.
+  const todos = doisLados((id) => trofeusDe(registros, id, objetivo, mesAtual));
+  const trofeus = todos[0].map((t, i) => {
+    const donos = IDS.filter((_, k) => todos[k][i].ganhou);
+    const segredo = t.grupo === "Secretos" && !donos.length;
+    return { chave: t.chave, nome: segredo ? "Secreto" : t.nome, como: segredo ? "Só descobre quem consegue" : t.como, nivel: t.nivel, donos, quando: todos.map((l) => l[i].quando) };
+  });
 
   const guardado = objetivo ? Math.max(0, total - objetivo.base) : 0;
   const falta = objetivo ? Math.max(0, objetivo.valor - guardado) : 0;
   return {
-    hoje, total, pessoas, meses, maiorDia, conquistas,
+    hoje, total, pessoas, meses, maiorDia, trofeus,
     hora: new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(agora),
     registros: registros.map((r) => ({ ...r, nome: nomes[r.usuarioId - 1] })),
     cartelas: minhasCartelas,

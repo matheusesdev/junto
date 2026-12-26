@@ -62,7 +62,7 @@ export type Disputa = { chave: ChaveDisputa; valores: [number, number]; vencedor
 export type Placar = { disputas: Disputa[]; pontos: [number, number]; lider: number | null };
 
 // 1970-01-05 foi segunda-feira (dia 4 da época): semanas vão de segunda a domingo.
-const semanaDe = (dia: string) => Math.floor((Date.parse(`${dia}T00:00:00Z`) / 86_400_000 - 4) / 7);
+export const semanaDe = (dia: string) => Math.floor((Date.parse(`${dia}T00:00:00Z`) / 86_400_000 - 4) / 7);
 
 function maiorSequencia(dias: string[]): number {
   const semanas = [...new Set(dias.map(semanaDe))].sort((a, b) => a - b);
@@ -148,23 +148,6 @@ export function fraseDaPrevisao(p: Previsao, hoje: string, fim: string): string 
   if (p.tipo === "mes") return `Nesse ritmo, ${fim} ${emQueMes(p.mes, hoje)}.`;
   if (p.tipo === "longe") return `Nesse ritmo, ${fim} só daqui a mais de 10 anos.`;
   return p.tipo === "cedo" ? "A previsão aparece depois da primeira semana guardando." : "A previsão volta quando entrar uma bolinha nova.";
-}
-
-export type Conquista = { chave: string; nome: string; como: string; ganhou: boolean };
-/** `melhorCartela` é a maior parte já completa de uma cartela da pessoa, de 0 a 1. */
-export function conquistasDe(marcas: Marca[], usuarioId: number, melhorCartela: number): Conquista[] {
-  const n = numerosDe(marcas, usuarioId);
-  const cem = marcas.some((m) => m.usuarioId === usuarioId && m.valor === 100);
-  return [
-    { chave: "primeira", nome: "Primeira bolinha", como: "Marcar uma bolinha", ganhou: n.dias > 0 },
-    { chave: "cem", nome: "Nota de cem", como: "Marcar uma bolinha de 100", ganhou: cem },
-    { chave: "dia", nome: "Dia de rei", como: `Guardar ${reais(200)} num dia só`, ganhou: n.maiorDia >= 200 },
-    { chave: "semanas4", nome: "Pegou o ritmo", como: "Guardar 4 semanas seguidas", ganhou: n.semanas >= 4 },
-    { chave: "metade", nome: "Meio caminho", como: "Chegar à metade da cartela", ganhou: melhorCartela >= 0.5 },
-    { chave: "mil", nome: "Clube do mil", como: `Juntar ${reais(1000)}`, ganhou: n.total >= 1000 },
-    { chave: "semanas12", nome: "Não larga mais", como: "Guardar 12 semanas seguidas", ganhou: n.semanas >= 12 },
-    { chave: "completa", nome: "Cartela cheia", como: "Completar uma cartela", ganhou: melhorCartela >= 1 },
-  ];
 }
 
 export const PROVOCACOES = [

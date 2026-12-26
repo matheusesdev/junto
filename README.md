@@ -18,6 +18,7 @@ As duas pessoas criam a conta em `/criar-conta` com o `CODIGO_CONVITE`. Depois d
 - Estilo Carteira da skill [estilo-mongarde](https://github.com/xCONEx/estilo-mongarde), inspirado no trabalho de Matheus Mongarde (MIT). CSS original em `src/app/carteira.css`; ajustes daqui em `src/app/estilo.css`.
 - Componentes [EasyUI](https://github.com/Surajmaurya1/easyui), de Suraj Maurya (MIT), em `src/componentes/easyui/`, com textos em português.
 - Pote 3D em three.js (MIT): física em `src/lib/fisica.ts`, cena em `src/componentes/pote/`. Carrega depois da página, para de desenhar quando as bolinhas param e some se o aparelho não tiver WebGL.
+- Troféus: as 30 regras ficam em `src/lib/trofeus.ts` e são calculadas das bolinhas; a tabela `trofeus` guarda só o que já foi comemorado. A taça 3D, a cerimônia e os sons (feitos na hora, sem arquivo) estão em `src/componentes/trofeu/`. Desmarcar devolve o troféu que deixou de valer.
 - Movimento guiado pelas skills de motion da LottieFiles, de Emil Kowalski e do Impeccable. Quem pede menos movimento no aparelho recebe só trocas de cor e opacidade.
 - Licenças em `licencas/`.
 

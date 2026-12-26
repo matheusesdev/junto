@@ -79,10 +79,10 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   meses.por(`F${t}`, { f: `SUM(F5:F${fimMes})`, v: r.registros.length }, { ...total, formato: "0" });
 
   /* ---------- Detalhes ---------- */
-  detalhes.larguras = [24, 34, 16, 16, 16, 16];
+  detalhes.larguras = [24, 42, 16, 16, 16, 16];
   detalhes.umaPagina = true;
   detalhes.alturas.set(1, 32);
-  detalhes.por("A1:F1", "Detalhes", titulo).por("A2:F2", "Cartelas, conquistas e os números por trás dos gráficos do painel.", nota);
+  detalhes.por("A1:F1", "Detalhes", titulo).por("A2:F2", "Cartelas, troféus e os números por trás dos gráficos do painel.", nota);
   let l = 4;
   const tabela = (nome: string, colunas: string[], direitaDe: number) => {
     detalhes.alturas.set(l, 24).set(l + 1, 22);
@@ -106,10 +106,13 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   }
   if (r.cartelas.length) detalhes.barras.push({ faixa: `F${inicioCartelas}:F${l - 1}`, cor: "D9A066" });
   l++;
-  tabela("Conquistas", ["Conquista", "Como ganhar", ...nomes], 2);
-  r.conquistas[0].forEach((c, i) => {
+  tabela("Troféus", ["Troféu", "Como ganhar", ...nomes], 2);
+  r.trofeus.forEach((c) => {
     detalhes.por(`A${l}`, c.nome, { ...linha, negrito: true }).por(`B${l}`, c.como, { ...linha, cor: APAGADO });
-    r.conquistas.forEach((lista, k) => detalhes.por(`${"CD"[k]}${l}`, lista[i].ganhou ? "Ganhou" : "Ainda não", { ...linha, h: "right", negrito: lista[i].ganhou, cor: lista[i].ganhou ? CORES[k] : "8A8378" }));
+    [1, 2].forEach((id, k) => {
+      const tem = c.donos.includes(id);
+      detalhes.por(`${"CD"[k]}${l}`, tem ? "Ganhou" : "Ainda não", { ...linha, h: "right", negrito: tem, cor: tem ? CORES[k] : "8A8378" });
+    });
     l++;
   });
   l++;

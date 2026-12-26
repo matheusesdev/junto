@@ -1,6 +1,7 @@
 import { banco, transacao } from "./banco";
 import type { Resultado } from "./contas";
-import { gerarBolinhas, validarMeta, type Marca } from "./regras";
+import { gerarBolinhas, validarMeta } from "./regras";
+import type { MarcaCompleta } from "./trofeus";
 
 export type Bolinha = { id: string; valor: number; marcada: boolean };
 export type Cartela = { id: string; numero: number; meta: number; bolinhas: Bolinha[] };
@@ -72,12 +73,15 @@ export async function definirMarca(usuarioId: number, bolinhaId: string, marcada
   return rowCount === 1;
 }
 
-export async function todasAsMarcas(): Promise<Marca[]> {
-  const { rows } = await banco().query<Marca>(
-    `select c.usuario_id as "usuarioId", b.valor,
-            to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia
+/** Tudo o que está marcado, do mais antigo ao mais novo. */
+export async function todasAsMarcas(): Promise<MarcaCompleta[]> {
+  const { rows } = await banco().query<MarcaCompleta>(
+    `select c.usuario_id as "usuarioId", b.valor, c.numero,
+            to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia,
+            to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'HH24:MI') as hora,
+            sum(b.valor) over (partition by c.id order by b.marcada_em, b.id)::float8 / c.meta as parte
        from bolinhas b join cartelas c on c.id = b.cartela_id
-      where b.marcada_em is not null`,
+      where b.marcada_em is not null order by b.marcada_em, b.id`,
   );
   return rows;
 }
@@ -138,30 +142,13 @@ export async function situacaoDe(usuarioId: number): Promise<{ temCartela: boole
   return rows[0];
 }
 
-/** De 0 a 1, quanto da melhor cartela de cada pessoa já foi guardado. */
-export async function melhoresCartelas(): Promise<Map<number, number>> {
-  const { rows } = await banco().query<{ id: number; parte: number }>(
-    `select usuario_id as id, max(parte)::float8 as parte
-       from (select c.usuario_id, coalesce(sum(b.valor) filter (where b.marcada_em is not null), 0)::numeric / c.meta as parte
-               from cartelas c join bolinhas b on b.cartela_id = c.id group by c.id) t
-      group by usuario_id`,
-  );
-  return new Map(rows.map((r) => [r.id, r.parte]));
-}
-
-/** Tudo o que está marcado, do mais antigo ao mais novo, e as cartelas: a base da planilha e do PDF. */
+/** As marcas e as cartelas: a base da planilha e do PDF. */
 export async function historico() {
   const [registros, cartelas] = await Promise.all([
-    banco().query<Marca & { hora: string; numero: number }>(
-      `select c.usuario_id as "usuarioId", b.valor, c.numero,
-              to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia,
-              to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'HH24:MI') as hora
-         from bolinhas b join cartelas c on c.id = b.cartela_id
-        where b.marcada_em is not null order by b.marcada_em, b.id`,
-    ),
+    todasAsMarcas(),
     banco().query<{ usuarioId: number; numero: number; meta: number }>(
       `select usuario_id as "usuarioId", numero, meta from cartelas order by usuario_id, numero`,
     ),
   ]);
-  return { registros: registros.rows, cartelas: cartelas.rows };
+  return { registros, cartelas: cartelas.rows };
 }

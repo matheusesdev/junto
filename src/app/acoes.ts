@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca } from "@/lib/cartelas";
 import { autenticar, criarConta, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
-import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, provocar, verMes, verProvocacao } from "@/lib/jogo";
+import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
 import { lerLembrete } from "@/lib/regras";
 import { encerrarSessao, exigirUsuario, iniciarSessao, tokenAtual } from "@/lib/sessao";
 
@@ -54,6 +54,7 @@ export async function marcar(bolinhaId: string, marcada: boolean): Promise<boole
   const ok = await definirMarca(eu.id, String(bolinhaId), marcada === true);
   // Depois da resposta, para o toque não esperar pelo aviso.
   if (ok && marcada === true) after(() => avisarPar(eu).catch((e) => console.error("Aviso ao par falhou", e)));
+  if (ok && marcada !== true) await devolverTrofeus();
   revalidatePath("/", "layout");
   return ok;
 }
@@ -130,4 +131,11 @@ export async function salvarLembrete(dados: { tipo: string; dia: number; hora: n
   await definirLembrete(eu.id, lembrete);
   revalidatePath("/nos-dois");
   return null;
+}
+
+export async function trofeusVistos(chaves: string[]): Promise<void> {
+  const eu = await exigirUsuario();
+  if (!Array.isArray(chaves)) return;
+  await erguerTrofeus(eu.id, chaves.map(String));
+  revalidatePath("/", "layout");
 }

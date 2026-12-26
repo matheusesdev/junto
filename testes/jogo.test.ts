@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
 import { abrirSessao, autenticar, criarConta, criarRecuperacao, temRecuperacao, trocarSenha, usuarioDaSessao } from "@/lib/contas";
-import { cartelaAtual, criarCartela, definirMarca, historico, melhoresCartelas, versao } from "@/lib/cartelas";
+import { cartelaAtual, criarCartela, definirMarca, historico, todasAsMarcas, versao } from "@/lib/cartelas";
 import * as j from "@/lib/jogo";
-import { conquistasDe, emQueMes, lerLembrete, mesAnterior, prever } from "@/lib/regras";
+import { emQueMes, lerLembrete, mesAnterior, prever } from "@/lib/regras";
 
 const url = process.env.DATABASE_URL_TESTE ?? "";
 const conta = (login: string) => criarConta({ nome: login, login, senha: "senha-boa-1", codigo: "convite" });
@@ -14,7 +14,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "003_jogo"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "003_jogo", "004_trofeus"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     await banco().query("truncate usuarios, sessoes, cartelas, bolinhas, objetivo restart identity cascade");
@@ -112,15 +112,26 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect((await autenticar("ana", "outra-senha")).ok).toBe(true);
     expect((await autenticar("ana", "senha-boa-1")).ok).toBe(false);
   });
-  it("cópia traz só o que está marcado e a melhor cartela conta por valor", async () => {
+  it("troféus: ergue uma vez, e desmarcar devolve só o que deixou de valer", async () => {
+    await encher(1, 100);
+    await j.erguerTrofeus(1, ["primeira", "completa", "inventado"]);
+    await j.erguerTrofeus(1, ["primeira"]);
+    await j.devolverTrofeus();
+    expect([...(await j.trofeusErguidos(1))].sort()).toEqual(["completa", "primeira"]);
+    await definirMarca(1, (await cartelaAtual(1))!.bolinhas[0].id, false);
+    await j.devolverTrofeus();
+    expect([...(await j.trofeusErguidos(1))]).toEqual(["primeira"]);
+    expect((await j.trofeusErguidos(2)).size).toBe(0);
+  });
+  it("cópia traz só o que está marcado, com o andamento da cartela", async () => {
     await encher(1, 100);
     await criarCartela(2, 100);
     expect((await historico()).registros.reduce((a, h) => a + h.valor, 0)).toBe(100);
-    expect([...(await melhoresCartelas())].sort()).toEqual([[1, 1], [2, 0]]);
+    expect((await todasAsMarcas()).at(-1)!.parte).toBe(1);
   });
 });
 
-describe("previsão e conquistas", () => {
+describe("previsão e lembrete", () => {
   const m = (dia: string, valor = 100, usuarioId = 1) => ({ dia, valor, usuarioId });
   it("prevê pelo ritmo recente", () => {
     const hoje = "2026-12-26";
@@ -133,12 +144,6 @@ describe("previsão e conquistas", () => {
     expect(emQueMes("2027-08", "2027-02-01")).toBe("em agosto");
     expect(emQueMes("2026-12", hoje)).toBe("ainda este mês");
     expect(mesAnterior("2027-01")).toBe("2026-12");
-  });
-  it("dá as conquistas de cada um", () => {
-    const marcas = [m("2026-12-01"), m("2026-12-08"), m("2026-12-15"), m("2026-12-22"), m("2026-12-22", 50, 2)];
-    const tem = (id: number, parte: number) => conquistasDe(marcas, id, parte).filter((c) => c.ganhou).map((c) => c.chave);
-    expect(tem(1, 0.5)).toEqual(["primeira", "cem", "semanas4", "metade"]);
-    expect(tem(2, 0)).toEqual(["primeira"]);
   });
   it("só aceita lembretes que existem", () => {
     expect(lerLembrete({ tipo: "mes", dia: "5", hora: "19" })).toEqual({ tipo: "mes", dia: 5, hora: 19 });

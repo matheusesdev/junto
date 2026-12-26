@@ -243,25 +243,6 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
           </View>
         )}
 
-        <Bloco largo titulo="Conquistas">
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
-            {r.conquistas[0].map((c, i) => {
-              const donos = [0, 1].filter((k) => r.conquistas[k][i].ganhou);
-              return (
-                <View key={c.chave} style={[e.linha, { width: "48.5%", gap: 6 }]}>
-                  <Svg viewBox="0 0 16 16" style={{ width: 14, height: 14 }}>
-                    {donos.length ? <><Circle cx={8} cy={8} r={8} fill={ACENTO} /><Path d="M4.5 8.2 7 10.6 11.6 5.6" stroke="#fff" strokeWidth={1.7} fill="none" /></> : <Circle cx={8} cy={8} r={7.3} stroke="#b9b0a2" strokeWidth={1} fill="none" />}
-                  </Svg>
-                  <View style={{ flex: 1 }}><Text style={[e.forte, { fontSize: 9.5 }]}>{c.nome}</Text><Text style={[e.nota, { fontSize: 8 }]}>{limpo(c.como)}</Text></View>
-                  <View style={{ alignItems: "flex-end", maxWidth: 90 }}>
-                    {donos.length ? donos.map((k) => <Text key={k} style={[e.forte, { fontSize: 8.5, color: CORES[k] }]}>{curtos[k]}</Text>) : <Text style={[e.nota, { fontSize: 8 }]}>Ninguém ainda</Text>}
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </Bloco>
-
         {r.cartelas.length > 0 && (
           <View style={e.cartao} wrap={r.cartelas.length > 10}>
             <Text style={e.h2}>Cartelas</Text>
@@ -276,7 +257,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
         )}
 
         {passados.length > 0 && (
-          <View style={e.cartao} break={passados.length > 2}>
+          <View style={e.cartao} wrap={passados.length > 14}>
             <Text style={e.h2}>Campeões de cada mês</Text>
             {passados.map((m) => {
               const l = m.placar.lider;
@@ -291,6 +272,25 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
             })}
           </View>
         )}
+
+        <Bloco largo titulo="Troféus">
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" }}>
+            {r.trofeus.map((c) => {
+              const donos = c.donos.map((id) => id - 1);
+              return (
+                <View key={c.chave} style={[e.linha, { width: "48.5%", gap: 6 }]}>
+                  <Svg viewBox="0 0 16 16" style={{ width: 14, height: 14 }}>
+                    {donos.length ? <><Circle cx={8} cy={8} r={8} fill={ACENTO} /><Path d="M4.5 8.2 7 10.6 11.6 5.6" stroke="#fff" strokeWidth={1.7} fill="none" /></> : <Circle cx={8} cy={8} r={7.3} stroke="#b9b0a2" strokeWidth={1} fill="none" />}
+                  </Svg>
+                  <View style={{ flex: 1 }}><Text style={[e.forte, { fontSize: 9.5 }]}>{c.nome}</Text><Text style={[e.nota, { fontSize: 8 }]}>{limpo(c.como)}</Text></View>
+                  <View style={{ alignItems: "flex-end", maxWidth: 90 }}>
+                    {donos.length ? donos.map((k) => <Text key={k} style={[e.forte, { fontSize: 8.5, color: CORES[k] }]}>{curtos[k]}</Text>) : <Text style={[e.nota, { fontSize: 8 }]}>Ninguém ainda</Text>}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </Bloco>
         <Rodape />
       </Page>
 

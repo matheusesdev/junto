@@ -22,7 +22,7 @@ export function Seguranca({ temCodigo }: { temCodigo: boolean }) {
       <PressButton size="lg" variant={temCodigo ? "outline" : "primary"} onClick={abrir}>{temCodigo ? "Criar outro código" : "Criar meu código"}</PressButton>
       <hr className="cf-corte" />
       <h2 className="ct-h2">Relatório de vocês</h2>
-      <p>Painel com gráficos, placar, conquistas e tudo o que já foi guardado. Serve também de cópia de segurança.</p>
+      <p>Painel com gráficos, placar, troféus e tudo o que já foi guardado. Serve também de cópia de segurança.</p>
       <div className="cf-baixar-dois">
         <a className="cf-baixar" href="/copia/pdf" download><FileText aria-hidden /> Baixar PDF</a>
         <a className="cf-baixar" href="/copia" download><Table2 aria-hidden /> Baixar planilha</a>

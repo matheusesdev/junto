@@ -2,15 +2,17 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { RenovarAvisos } from "@/componentes/Avisos";
 import { Bota } from "@/componentes/Bota";
+import { Cerimonia } from "@/componentes/Cerimonia";
 import { Juntos } from "@/componentes/Juntos";
 import { Navegacao, Topo } from "@/componentes/Navegacao";
 import { Palco } from "@/componentes/Palco";
 import { Surpresas, type Surpresa } from "@/componentes/Surpresas";
-import { bolinhasNoPote, melhoresCartelas, situacaoDe, todasAsMarcas, totais, versao } from "@/lib/cartelas";
+import { bolinhasNoPote, situacaoDe, todasAsMarcas, totais, versao } from "@/lib/cartelas";
 import { MAXIMO } from "@/lib/fisica";
-import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual } from "@/lib/jogo";
-import { campeoes, conquistasDe, hojeAqui, mesAnterior, nomeDoMes, reais } from "@/lib/regras";
+import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual, trofeusErguidos } from "@/lib/jogo";
+import { campeoes, hojeAqui, mesAnterior, nomeDoMes, reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
+import { trofeusDe } from "@/lib/trofeus";
 
 export default async function Dentro({ children }: { children: ReactNode }) {
   const { eu, par, pessoas } = await casal();
@@ -18,13 +20,14 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const agora = await versao();
   const mesAtual = hojeAqui().slice(0, 7);
   const mesPassado = mesAnterior(mesAtual);
-  const [porPessoa, pote, situacao, marcas, melhores, objetivo, provocar, chegaram, faltaMes, premios] = await Promise.all([
-    totais(), bolinhasNoPote(MAXIMO), situacaoDe(eu.id), todasAsMarcas(), melhoresCartelas(), objetivoAtual(),
-    dadosProvocar(eu, par), naoVistas(eu.id), faltaVerMes(eu.id, mesPassado), apostas(),
+  const [porPessoa, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos] = await Promise.all([
+    totais(), bolinhasNoPote(MAXIMO), situacaoDe(eu.id), todasAsMarcas(), objetivoAtual(),
+    dadosProvocar(eu, par), naoVistas(eu.id), faltaVerMes(eu.id, mesPassado), apostas(), trofeusErguidos(eu.id),
   ]);
   const partes: [number, number] = [porPessoa.get(1) ?? 0, porPessoa.get(2) ?? 0];
   const juntos = partes[0] + partes[1];
-  const conquistas = conquistasDe(marcas, eu.id, melhores.get(eu.id) ?? 0).filter((c) => c.ganhou).map((c) => c.nome);
+  const trofeus = trofeusDe(marcas, eu.id, objetivo, mesAtual);
+  const ganhos = trofeus.filter((t) => t.ganhou);
 
   const surpresas: Surpresa[] = chegaram.map((p) => ({ tipo: "provocacao", qual: p.id, texto: p.texto }));
   const fim = faltaMes && par ? campeoes(marcas, [1, 2], mesAtual).find((c) => c.mes === mesPassado) : undefined;
@@ -76,7 +79,8 @@ export default async function Dentro({ children }: { children: ReactNode }) {
         </Juntos>
         <Palco>{children}</Palco>
       </div>
-      {situacao.temCartela && <Bota guardouHoje={situacao.guardouHoje} conquistas={conquistas} />}
+      {situacao.temCartela && <Bota guardouHoje={situacao.guardouHoje} />}
+      <Cerimonia novos={ganhos.filter((t) => !erguidos.has(t.chave))} eu={eu.nome} tem={ganhos.length} ao={trofeus.length} provocar={provocar} />
       <Surpresas lista={surpresas} provocar={provocar} />
     </div>
   );

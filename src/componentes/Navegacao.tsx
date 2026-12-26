@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { LayoutGrid, PiggyBank, SunMoon, Trophy, UsersRound } from "lucide-react";
+import { LayoutGrid, PiggyBank, SunMoon, Swords, Trophy, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -9,9 +9,10 @@ import { useEffect, useRef, useState } from "react";
 const ABAS = [
   { href: "/", nome: "Cartela", Icone: LayoutGrid },
   { href: "/nos-dois", nome: "Nós dois", Icone: UsersRound },
-  { href: "/ranking", nome: "Ranking", Icone: Trophy },
+  { href: "/ranking", nome: "Ranking", Icone: Swords },
+  { href: "/trofeus", nome: "Troféus", Icone: Trophy },
 ];
-const TITULOS: Record<string, string> = { "/": "Minha cartela", "/nos-dois": "Nós dois", "/nos-dois/cartela": "Cartela do par", "/ranking": "Ranking" };
+const TITULOS: Record<string, string> = { "/": "Minha cartela", "/nos-dois": "Nós dois", "/nos-dois/cartela": "Cartela do par", "/ranking": "Ranking", "/trofeus": "Troféus" };
 
 const em = (caminho: string, href: string) => (href === "/" ? caminho === "/" : caminho.startsWith(href));
 

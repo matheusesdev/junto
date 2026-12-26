@@ -6,7 +6,7 @@ import { Carinha } from "./Carinha";
 import { ocupado } from "./ocupado";
 import { ouvirPote } from "./pote/avisos";
 
-type Cena = "fora" | "pedindo" | "feliz" | "tirou" | "conquista";
+type Cena = "fora" | "pedindo" | "feliz" | "tirou";
 const FALAS = {
   pedindo: [
     "Ain, bota!", "Só cincão, vai…", "Bota no pote!", "Tá me olhando? Bota!", "Um dezinho, vai?",
@@ -30,7 +30,7 @@ const FALAS = {
   ],
   tirou: ["Ain, tirou?", "Bota de volta…", "Poxa, tirou…", "Eu já tinha me apegado…", "Devolve, vai!", "Assalto! É um assalto!"],
 };
-const FICA = { pedindo: 18_000, feliz: 5000, tirou: 5000, conquista: 7000 };
+const FICA = { pedindo: 18_000, feliz: 5000, tirou: 5000 };
 const TROCA = 6000; // muda de frase enquanto está na tela
 const CHEGADA = 4000; // ao abrir o Cofrinho
 const VOLTA = 20_000; // entre uma visita e outra
@@ -41,8 +41,8 @@ const embaralhar = ([primeira, ...resto]: string[]) => [
   ...resto.map((f) => [Math.random(), f] as const).sort((a, b) => a[0] - b[0]).map(([, f]) => f),
 ];
 
-/** A carinha visita todas as telas de tempos em tempos, reage a cada bolinha e anuncia as conquistas. */
-export function Bota({ guardouHoje, conquistas }: { guardouHoje: boolean; conquistas: string[] }) {
+/** A carinha visita todas as telas de tempos em tempos e reage a cada bolinha. */
+export function Bota({ guardouHoje }: { guardouHoje: boolean }) {
   const [cena, setCena] = useState<Cena>("fora");
   const [fala, setFala] = useState(-1); // a primeira visita começa pelo "Ain, bota!"
   const [vez, setVez] = useState(0); // cada chegada ou toque recomeça o tempo na tela
@@ -92,21 +92,8 @@ export function Bota({ guardouHoje, conquistas }: { guardouHoje: boolean; conqui
     setCena(r.tipo === "guardou" ? "feliz" : "tirou");
   }), []);
 
-  // Uma conquista que não estava na lista anterior acabou de ser ganha.
-  const tinha = useRef(conquistas);
-  const [conquista, setConquista] = useState("");
-  useEffect(() => {
-    const nova = conquistas.filter((c) => !tinha.current.includes(c)).pop();
-    tinha.current = conquistas;
-    if (!nova) return;
-    setConquista(nova);
-    setFala((n) => n + 1);
-    setVez((n) => n + 1);
-    setCena("conquista");
-  }, [conquistas]);
-
-  const feliz = cena === "feliz" || cena === "conquista";
-  const falas = cena === "fora" ? [] : cena === "conquista" ? [`Conquista: ${conquista}!`] : falasMisturadas[cena === "pedindo" && guardouHoje ? "mais" : cena];
+  const feliz = cena === "feliz";
+  const falas = cena === "fora" ? [] : falasMisturadas[cena === "pedindo" && guardouHoje ? "mais" : cena];
   const longe = calmo ? { opacity: 0 } : { x: 190, rotate: 200 };
   return (
     <AnimatePresence>
