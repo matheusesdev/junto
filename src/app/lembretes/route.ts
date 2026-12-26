@@ -8,5 +8,7 @@ export async function GET(pedido: Request) {
   const segredo = process.env.CRON_SECRET;
   if (!segredo || !timingSafeEqual(resumo(pedido.headers.get("authorization") ?? ""), resumo(`Bearer ${segredo}`)))
     return new Response(null, { status: 401 });
-  return Response.json({ lembrados: await enviarLembretes() });
+  const lembrados = await enviarLembretes();
+  console.log(`lembretes: ${lembrados} enviados`); // deixa rastro de que a hora marcada rodou
+  return Response.json({ lembrados });
 }
