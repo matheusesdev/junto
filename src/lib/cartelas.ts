@@ -124,13 +124,13 @@ export async function versao(): Promise<string> {
   return rows[0].v;
 }
 
-export async function diaDeHoje(usuarioId: number): Promise<{ hoje: string; guardou: boolean }> {
-  const { rows } = await banco().query<{ hoje: string; guardou: boolean }>(
-    `with d as (select (now() at time zone 'America/Sao_Paulo')::date as hoje)
-     select to_char(hoje, 'YYYY-MM-DD') as hoje,
+/** Se a pessoa já montou cartela e se já guardou hoje, para a carinha saber quando e o que pedir. */
+export async function situacaoDe(usuarioId: number): Promise<{ temCartela: boolean; guardouHoje: boolean }> {
+  const { rows } = await banco().query<{ temCartela: boolean; guardouHoje: boolean }>(
+    `select exists (select 1 from cartelas where usuario_id = $1) as "temCartela",
             exists (select 1 from bolinhas b join cartelas c on c.id = b.cartela_id
-                     where c.usuario_id = $1 and (b.marcada_em at time zone 'America/Sao_Paulo')::date = hoje) as guardou
-       from d`,
+                     where c.usuario_id = $1 and (b.marcada_em at time zone 'America/Sao_Paulo')::date
+                                               = (now() at time zone 'America/Sao_Paulo')::date) as "guardouHoje"`,
     [usuarioId],
   );
   return rows[0];

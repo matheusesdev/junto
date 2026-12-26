@@ -1,15 +1,14 @@
 import { ChevronDown } from "lucide-react";
-import { Bota } from "@/componentes/Bota";
 import { Cartela } from "@/componentes/Cartela";
 import { RocketPartyPopper } from "@/componentes/easyui/RocketPartyPopper";
 import { Meta } from "@/componentes/Meta";
-import { cartelaAtual, diaDeHoje } from "@/lib/cartelas";
+import { cartelaAtual } from "@/lib/cartelas";
 import { reais } from "@/lib/regras";
 import { exigirUsuario } from "@/lib/sessao";
 
 export default async function Pagina() {
   const eu = await exigirUsuario();
-  const [cartela, dia] = await Promise.all([cartelaAtual(eu.id), diaDeHoje(eu.id)]);
+  const cartela = await cartelaAtual(eu.id);
 
   if (!cartela)
     return (
@@ -32,7 +31,6 @@ export default async function Pagina() {
         </section>
       )}
       <Cartela key={cartela.id} dados={cartela} minha />
-      {marcadas < cartela.bolinhas.length && <Bota hoje={dia.hoje} guardouHoje={dia.guardou} />}
       {marcadas === 0 && (
         <details className="ct-cartao is-claro cf-trocar" key={`trocar-${cartela.id}`}>
           <summary><span className="ct-h2">Mudar a meta</span><ChevronDown aria-hidden /></summary>

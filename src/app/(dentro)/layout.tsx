@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import { RenovarAvisos } from "@/componentes/Avisos";
+import { Bota } from "@/componentes/Bota";
 import { Juntos } from "@/componentes/Juntos";
 import { Navegacao, Topo } from "@/componentes/Navegacao";
 import { Palco } from "@/componentes/Palco";
-import { bolinhasNoPote, totais, versao } from "@/lib/cartelas";
+import { bolinhasNoPote, situacaoDe, totais, versao } from "@/lib/cartelas";
 import { MAXIMO } from "@/lib/fisica";
 import { reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
@@ -12,7 +13,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const { eu, pessoas } = await casal();
   // Antes dos dados: se algo mudar no meio, a próxima checagem percebe.
   const agora = await versao();
-  const [porPessoa, pote] = await Promise.all([totais(), bolinhasNoPote(MAXIMO)]);
+  const [porPessoa, pote, situacao] = await Promise.all([totais(), bolinhasNoPote(MAXIMO), situacaoDe(eu.id)]);
   const partes: [number, number] = [porPessoa.get(1) ?? 0, porPessoa.get(2) ?? 0];
   const juntos = partes[0] + partes[1];
   return (
@@ -43,6 +44,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
         </Juntos>
         <Palco>{children}</Palco>
       </div>
+      {situacao.temCartela && <Bota guardouHoje={situacao.guardouHoje} />}
     </div>
   );
 }
