@@ -10,9 +10,6 @@ type Campo = {
   dica?: string;
   tipo?: "text" | "password";
   autoComplete?: string;
-  numerico?: boolean;
-  prefixo?: string;
-  inicial?: string;
 };
 
 export function Formulario({ acao, campos, botao, enviando, children }: {
@@ -29,15 +26,13 @@ export function Formulario({ acao, campos, botao, enviando, children }: {
         <div className="ct-campo" key={c.nome}>
           <label htmlFor={c.nome}>{c.rotulo}</label>
           <div className="cf-entrada">
-            {c.prefixo && <span aria-hidden>{c.prefixo}</span>}
             <input
               id={c.nome}
               name={c.nome}
               type={c.tipo ?? "text"}
-              inputMode={c.numerico ? "numeric" : undefined}
               autoComplete={c.autoComplete ?? "off"}
               autoCapitalize={c.nome === "nome" ? "words" : "none"}
-              defaultValue={estado?.campos[c.nome] ?? c.inicial}
+              defaultValue={estado?.campos[c.nome]}
               aria-describedby={c.dica ? `${c.nome}-dica` : undefined}
               required
             />

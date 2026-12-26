@@ -48,15 +48,18 @@ html[data-tema="escuro"] { color-scheme: dark; }
 .cf-app { overflow-x: clip; max-width: 1080px; padding-top: calc(24px + env(safe-area-inset-top)); }
 .cf-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--ct-acento); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .cf-pilha { display: grid; gap: 14px; justify-items: start; }
+.cf-pilha > .ct-h2 { margin: 0; }
 
 /* Total dos dois */
 .cf-juntos { display: grid; grid-template-columns: minmax(0, 1fr) 112px; column-gap: 12px; align-items: center; }
 .cf-juntos-pe, .cf-pote-dica { grid-column: 1 / -1; }
 .cf-pote-dica { text-align: center; font-size: 14px; color: var(--ct-apagado); }
+/* O total encolhe com a quantidade de algarismos, para nunca entrar atrás do pote */
+.cf-soma { container-type: inline-size; }
 .cf-novidade { position: relative; min-height: 1.5em; }
 .cf-novidade > span { display: block; }
 .cf-novidade .is-nova { font-weight: 700; color: var(--ct-acento); }
-.cf-total { margin-top: 2px; font: 400 clamp(32px, 9.4vw, 64px)/1.15 var(--ct-mono); letter-spacing: -.03em; white-space: nowrap; }
+.cf-total { margin-top: 2px; font: 400 min(clamp(32px, 9.4vw, 64px), 100cqw / (var(--letras) * .6))/1.15 var(--ct-mono); letter-spacing: -.03em; white-space: nowrap; }
 .cf-pote { position: relative; height: 142px; padding: 0; border: 0; background: none; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
 .cf-pote:active { cursor: grabbing; }
 .cf-pote::before { content: ""; position: absolute; left: 14%; right: 14%; bottom: 1%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 0 0 / .22), transparent); }
@@ -99,6 +102,8 @@ html[data-tema="escuro"] { color-scheme: dark; }
 .cf-regua .ct-fatia-rotulo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-regua .ct-fatia .ct-fatia-tracos { background: repeating-linear-gradient(90deg, var(--pessoa) 0 2px, transparent 2px 7px); }
 
+/* Nome comprido termina em reticências, em vez de sumir na borda */
+.cf-regua .ct-fatia-rotulo > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cf-regua .ct-fatia.is-zero .ct-fatia-tracos { background: none; }
 
 /* Barras de progresso */
@@ -123,7 +128,12 @@ html[data-tema="escuro"] { color-scheme: dark; }
 .cf-bola.apagada { opacity: .2; }
 button.cf-bola { cursor: pointer; touch-action: manipulation; transition: transform .16s cubic-bezier(.23, 1, .32, 1), opacity .2s, color .2s, border-color .2s; }
 button.cf-bola:active { transform: scale(.88); }
-.cf-trocar summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--ct-acento); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.cf-trocar summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; }
+.cf-trocar summary::-webkit-details-marker { display: none; }
+.cf-trocar .ct-h2 { margin: 0; }
+.cf-trocar summary svg { width: 22px; height: 22px; color: var(--ct-acento); transition: transform .2s cubic-bezier(.23, 1, .32, 1); }
+.cf-trocar[open] summary svg { transform: rotate(180deg); }
+.cf-trocar > p { margin: 6px 0 18px; }
 
 /* Formulários (16px no campo evita o zoom do iPhone) */
 .cf-form { display: grid; gap: 16px; width: 100%; max-width: 400px; text-align: left; }
@@ -136,6 +146,21 @@ button.cf-bola:active { transform: scale(.88); }
 .cf-erro:empty { display: none; }
 .cf-erro:not(:empty) { animation: cf-nega .36s ease-in-out; }
 @keyframes cf-nega { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+
+/* Meta: o valor é o destaque */
+.cf-meta .cf-entrada { min-height: 84px; gap: 0; border-radius: 20px; font-size: 34px; letter-spacing: -.03em; cursor: text; }
+.ct .cf-meta .cf-entrada input { flex: none; height: 60px; font: inherit; letter-spacing: inherit; box-sizing: content-box; }
+.cf-meta .cf-entrada > span:first-child { margin-right: .35em; }
+.cf-meta .cf-entrada > span { color: var(--ct-apagado); }
+.cf-meta .cf-entrada:has(input:placeholder-shown) .cf-centavos { opacity: .55; }
+.cf-meta .is-erro { border-color: var(--ct-desce); }
+.cf-sugestoes { display: grid; grid-template-columns: repeat(5, auto); gap: 6px; }
+.cf-sugestoes button { min-height: 48px; padding: 0 4px; border: 1px solid var(--ct-linha); border-radius: 16px; background: var(--ct-papel-2); font: 500 14px var(--ct-mono); letter-spacing: -.03em; cursor: pointer; transition: transform .14s cubic-bezier(.23, 1, .32, 1), background .2s, border-color .2s; }
+.cf-sugestoes button:active { transform: scale(.95); }
+.cf-sugestoes [aria-pressed="true"] { background: var(--ct-acento-suave); border-color: var(--ct-acento); }
+/* Altura guardada: a mensagem muda sem empurrar o botão para longe do dedo */
+.cf-meta-dica { min-height: 68px; display: grid; align-content: center; justify-items: start; }
+.cf-meta-dica .cf-dica { font-size: 15px; }
 
 /* Entrada */
 .cf-mural { --ct-clareira: ellipse 85% 62% at 50% 50% !important; }
@@ -189,7 +214,8 @@ button.cf-bola:active { transform: scale(.88); }
 }
 @media (max-width: 860px) {
   .cf-app { padding: calc(16px + env(safe-area-inset-top)) 12px calc(180px + env(safe-area-inset-bottom)); }
-  .cf-app .ct-trilho { bottom: calc(10px + env(safe-area-inset-bottom)); }
+  /* Acima de tudo que rola, abaixo do Desfazer e das janelas (50) */
+  .cf-app .ct-trilho { z-index: 40; bottom: calc(10px + env(safe-area-inset-bottom)); }
   .cf-app .ct-trilho a { flex: 1; font-size: 12px; }
 }
 

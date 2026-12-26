@@ -11,9 +11,19 @@ export function validarMeta(meta: number): string | null {
   return null;
 }
 
-export function reais(valor: number): string {
-  return `R$ ${valor.toLocaleString("pt-BR")}`;
+/** A meta válida mais próxima do que foi digitado. */
+export const ajustarMeta = (meta: number) => Math.min(META_MAXIMA, Math.max(META_MINIMA, Math.round(meta / 5) * 5));
+
+/** Lê "20000", "20.000" ou "R$ 20.000,00" colado; o que vem depois da vírgula são centavos. */
+export function lerMeta(texto: string): number | null {
+  const limpo = texto.split(",")[0].replace(/\D/g, "").slice(0, 6);
+  return limpo ? Number(limpo) : null;
 }
+
+// Pontos feitos à mão: toLocaleString pode mudar entre servidor e celular.
+export const milhar = (valor: number) => String(valor).replace(/\B(?=(\d{3})+$)/g, ".");
+/** Com espaço que não quebra, para o "R$" nunca ficar sozinho no fim da linha. */
+export const reais = (valor: number) => `R$\u00a0${milhar(valor)}`;
 
 // Quantas bolinhas de cada valor entram no máximo, e que fatia da meta elas podem ocupar.
 // O que sobra vai para as de 100, para metas altas não virarem centenas de bolinhas.

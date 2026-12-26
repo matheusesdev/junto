@@ -99,7 +99,7 @@ export const AnimatedTabs: React.FC<AnimatedTabsProps> = ({
                 }
               }}
               className={cn(
-                'relative min-h-11 text-[15px] font-medium transition-colors focus-ring select-none flex items-center gap-2 cursor-pointer',
+                'relative isolate min-h-11 text-[15px] font-medium transition-colors focus-ring select-none flex items-center gap-2 cursor-pointer',
                 isGlass
                   ? 'px-4 py-1.5 rounded-full'
                   : 'px-3.5 py-1.5 rounded-md',

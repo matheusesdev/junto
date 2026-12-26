@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularPlacar, campeoes, gerarBolinhas, validarMeta, type Marca } from "@/lib/regras";
+import { calcularPlacar, campeoes, ajustarMeta, gerarBolinhas, lerMeta, milhar, validarMeta, type Marca } from "@/lib/regras";
 
 const m = (usuarioId: number, valor: number, dia: string): Marca => ({ usuarioId, valor, dia });
 
@@ -18,6 +18,17 @@ describe("gerarBolinhas", () => {
   it("recusa metas inválidas", () => {
     for (const x of [0, 95, 103, 20005, NaN, 100.5]) expect(validarMeta(x)).not.toBeNull();
     expect(validarMeta(3000)).toBeNull();
+  });
+});
+
+describe("campo da meta", () => {
+  it("lê o que foi digitado ou colado e escreve com pontos", () => {
+    expect(["20000", "20.000", "R$ 20.000,00", " 1 500 ", "", "abc"].map(lerMeta)).toEqual([20000, 20000, 20000, 1500, null, null]);
+    expect([5, 100, 1000, 20000, 123456, 1234567].map(milhar)).toEqual(["5", "100", "1.000", "20.000", "123.456", "1.234.567"]);
+  });
+  it("sugere sempre uma meta válida", () => {
+    expect([0, 3, 1233, 1238, 999999].map(ajustarMeta)).toEqual([100, 100, 1235, 1240, 20000]);
+    for (let v = 0; v < 25000; v += 7) expect(validarMeta(ajustarMeta(v))).toBeNull();
   });
 });
 

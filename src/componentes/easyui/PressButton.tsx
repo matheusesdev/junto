@@ -81,7 +81,8 @@ export const PressButton = forwardRef<HTMLButtonElement, PressButtonProps>(
         transition={motionTransitions.springSnappy}
         whileTap={{ scale: 0.97 }}
         className={cn(
-          'relative inline-flex items-center justify-center font-medium select-none focus-ring transition-colors duration-150 cursor-pointer',
+          // isolate: o z-10 do conteúdo vale só dentro do botão, senão passa por cima do menu.
+          'relative isolate inline-flex items-center justify-center font-medium select-none focus-ring transition-colors duration-150 cursor-pointer',
           variantStyles[variant],
           variant !== 'ghost' && sizeStyles[size],
           fullWidth && 'w-full',

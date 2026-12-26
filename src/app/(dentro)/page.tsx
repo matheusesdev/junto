@@ -1,13 +1,10 @@
-import { novaCartela } from "@/app/acoes";
+import { ChevronDown } from "lucide-react";
 import { Cartela } from "@/componentes/Cartela";
 import { RocketPartyPopper } from "@/componentes/easyui/RocketPartyPopper";
-import { Formulario } from "@/componentes/Formulario";
+import { Meta } from "@/componentes/Meta";
 import { cartelaAtual } from "@/lib/cartelas";
+import { reais } from "@/lib/regras";
 import { exigirUsuario } from "@/lib/sessao";
-
-const campoMeta = (inicial?: string) => [
-  { nome: "meta", rotulo: "Sua meta", prefixo: "R$", numerico: true, inicial, dica: "De R$ 100 a R$ 20.000, terminando em 0 ou 5." },
-];
 
 export default async function Pagina() {
   const eu = await exigirUsuario();
@@ -18,7 +15,7 @@ export default async function Pagina() {
       <section className="ct-cartao is-claro cf-pilha">
         <h2 className="ct-h2">Quanto você quer guardar, {eu.nome}?</h2>
         <p>As bolinhas de 5, 10, 20, 50 e 100 da sua cartela vão somar esse valor.</p>
-        <Formulario key="primeira" acao={novaCartela} campos={campoMeta()} botao="Montar minha cartela" enviando="Montando…" />
+        <Meta key="primeira" botao="Montar minha cartela" />
       </section>
     );
 
@@ -30,14 +27,15 @@ export default async function Pagina() {
           <RocketPartyPopper />
           <h2 className="ct-h2">Cartela completa, {eu.nome}!</h2>
           <p>Você bateu a meta. O valor continua no total de vocês; escolha a meta da próxima cartela.</p>
-          <Formulario key="proxima" acao={novaCartela} campos={campoMeta()} botao="Começar nova cartela" enviando="Montando…" />
+          <Meta key="proxima" botao="Começar nova cartela" />
         </section>
       )}
       <Cartela key={cartela.id} dados={cartela} minha />
       {marcadas === 0 && (
-        <details className="cf-trocar">
-          <summary>Mudar a meta</summary>
-          <Formulario key="trocar" acao={novaCartela} campos={campoMeta(String(cartela.meta))} botao="Montar outra cartela" enviando="Montando…" />
+        <details className="ct-cartao is-claro cf-trocar" key={`trocar-${cartela.id}`}>
+          <summary><span className="ct-h2">Mudar a meta</span><ChevronDown aria-hidden /></summary>
+          <p>Hoje ela é de {reais(cartela.meta)}. Dá para trocar enquanto nenhuma bolinha estiver marcada.</p>
+          <Meta inicial={cartela.meta} botao="Montar outra cartela" />
         </details>
       )}
     </>

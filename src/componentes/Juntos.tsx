@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Maximize2, Minimize2 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { reais } from "@/lib/regras";
 import { AnimatedNumber } from "./easyui/AnimatedNumber";
 import { ouvirPote, voar } from "./pote/avisos";
@@ -160,7 +160,7 @@ export function Juntos({ eu, nomes, partes, bolinhas, quantas, children }: Props
               </motion.span>
             </AnimatePresence>
           </p>
-          <div className="cf-total"><AnimatedNumber value={total} prefix={PREFIXO} /></div>
+          <div className="cf-total" style={{ "--letras": reais(total).length } as CSSProperties}><AnimatedNumber value={total} prefix={PREFIXO} /></div>
         </div>
         <button
           ref={caixa}
