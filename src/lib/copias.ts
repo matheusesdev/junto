@@ -13,11 +13,11 @@ type Linha = Record<string, unknown>;
 
 export const lacradoDe = (arquivo: string) => arquivo.replace(/\.zip$/, "-lacrado.json");
 
-const LEIA = `Cópia de segurança do Cofrinho a dois
+const LEIA = `Cópia de segurança do Juntô
 
-cofrinho.xlsx  a planilha, para ler e guardar
+junto.xlsx     a planilha, para ler e guardar
 fotos/         a foto do objetivo e as fotos do caminho
-dados.json     tudo o que o Cofrinho sabe, para poder voltar ao que era
+dados.json     tudo o que o Juntô sabe, para poder voltar ao que era
 
 Bilhetes ainda lacrados e surpresas que ninguém abriu não aparecem aqui, para não estragar.
 Eles ficam guardados à parte, junto com as senhas embaralhadas.
@@ -34,7 +34,7 @@ export async function montarCopia(planilha: Uint8Array): Promise<{ zip: Uint8Arr
     await c.query("rollback").catch(() => {});
     c.release();
   }
-  const zip: Zippable = { "leia-me.txt": strToU8(LEIA), "cofrinho.xlsx": planilha };
+  const zip: Zippable = { "leia-me.txt": strToU8(LEIA), "junto.xlsx": planilha };
   for (const [tabela, nome] of [["objetivo", () => "objetivo"], ["marcos", (l: Linha) => `caminho-${l.base}-${l.parte}`]] as const)
     for (const l of dados[tabela]) {
       if (typeof l.foto !== "string") continue;

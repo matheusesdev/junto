@@ -24,7 +24,7 @@ const CHEGOU: Record<Parte, string> = { 25: "Um quarto do caminho!", 50: "Metade
 /** Bolinhas que saltam da carinha: valor, para que lado, até que altura e quanto giram. */
 const CHUVA = [5, 100, 20, 50, 10, 100, 5, 20, 50, 10, 20, 100].map((valor, i) => [valor, (i - 5.5) * 27, -150 - ((i * 53) % 90), (i % 2 ? 1 : -1) * (120 + i * 20)] as const);
 
-/** O que ficou esperando a pessoa abrir o Cofrinho. Primeiro o mistério; o toque revela. */
+/** O que ficou esperando a pessoa abrir o Juntô. Primeiro o mistério; o toque revela. */
 export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: DadosProvocar | null }) {
   const [atual, setAtual] = useState<Surpresa | null>(null);
   const [aberta, setAberta] = useState(false);
@@ -51,7 +51,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
     navigator.vibrate?.([20, 60, 30]);
     if (atual.tipo !== "provocacao") avisarPote({ tipo: "festa" });
     vistas.current.add(atual.tipo + atual.qual);
-    // Se falhar, ela volta da próxima vez que o Cofrinho abrir.
+    // Se falhar, ela volta da próxima vez que o Juntô abrir.
     surpresaVista(atual.tipo, atual.qual).catch(() => {});
   }
   // Fechar sem revelar não conta como vista, mas não insiste nesta visita.

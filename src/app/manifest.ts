@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Cofrinho a dois",
-    short_name: "Cofrinho",
+    name: "Juntô",
+    short_name: "Juntô",
     lang: "pt-BR",
     start_url: "/",
     display: "standalone",

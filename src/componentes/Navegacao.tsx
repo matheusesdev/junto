@@ -1,10 +1,11 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { LayoutGrid, PiggyBank, SunMoon, Swords, Trophy, UsersRound } from "lucide-react";
+import { LayoutGrid, SunMoon, Swords, Trophy, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Palavra, Pote } from "./Marca";
 
 const ABAS = [
   { href: "/", nome: "Cartela", Icone: LayoutGrid },
@@ -77,7 +78,7 @@ export function Navegacao({ versao }: { versao: string }) {
 
   return (
     <motion.nav layoutRoot className="ct-trilho" aria-label="Principal">
-      <div className="ct-marca"><span className="ct-marca-selo"><PiggyBank aria-hidden /></span>Cofrinho</div>
+      <div className="ct-marca"><span className="ct-marca-selo"><Pote /></span><Palavra /></div>
       {ABAS.map(({ href, nome, Icone }) => (
         <Link
           key={href}

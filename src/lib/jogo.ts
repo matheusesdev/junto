@@ -114,9 +114,9 @@ export async function provocar(eu: { id: number }, digitado: string): Promise<Re
 
 /** O aviso não conta o que é: a surpresa fica para quando abrir. */
 const MISTERIOS: ((nome: string) => { titulo: string; corpo: string })[] = [
-  (n) => ({ titulo: `${n} deixou uma coisa pra você 👀`, corpo: "Só dá para ver abrindo o Cofrinho." }),
-  (n) => ({ titulo: "Psiu… ei, você", corpo: `${n} falou de você no Cofrinho. Quer saber o quê?` }),
-  (n) => ({ titulo: "Tem uma surpresa no seu cofrinho 🎁", corpo: `Foi ${n} que deixou. Toque para abrir.` }),
+  (n) => ({ titulo: `${n} deixou uma coisa pra você 👀`, corpo: "Só dá para ver abrindo o Juntô." }),
+  (n) => ({ titulo: "Psiu… ei, você", corpo: `${n} falou de você no Juntô. Quer saber o quê?` }),
+  (n) => ({ titulo: "Tem uma surpresa no Juntô 🎁", corpo: `Foi ${n} que deixou. Toque para abrir.` }),
   (n) => ({ titulo: `${n} teve coragem de mandar isso`, corpo: "Toque para ver com seus próprios olhos." }),
 ];
 export async function avisarProvocacao(eu: { id: number; nome: string }): Promise<void> {

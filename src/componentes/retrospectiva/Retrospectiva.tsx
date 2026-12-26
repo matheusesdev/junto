@@ -67,7 +67,7 @@ function Final({ dados, nomes }: { dados: Dados; nomes: [string, string] }) {
       if (!vale) return;
       url = URL.createObjectURL(blob);
       setErro(false);
-      setImagem({ blob, url, file: new File([blob], `cofrinho-${dados.ano}.png`, { type: "image/png" }) });
+      setImagem({ blob, url, file: new File([blob], `junto-${dados.ano}.png`, { type: "image/png" }) });
     }, () => vale && setErro(true));
     return () => { vale = false; if (url) URL.revokeObjectURL(url); };
   }, [dados, n0, n1, comValores]);
@@ -83,7 +83,7 @@ function Final({ dados, nomes }: { dados: Dados; nomes: [string, string] }) {
           // Quem fecha a janela de compartilhar sem escolher também cai no erro: não é problema.
           <PressButton size="lg" fullWidth onClick={() => navigator.share({ files: [imagem.file] }).catch(() => {})}><Share2 aria-hidden /> Postar ou salvar</PressButton>
         ) : imagem && (
-          <a className="cf-retro-baixar" href={imagem.url} download={`cofrinho-${dados.ano}.png`}><Download aria-hidden /> Salvar a imagem</a>
+          <a className="cf-retro-baixar" href={imagem.url} download={`junto-${dados.ano}.png`}><Download aria-hidden /> Salvar a imagem</a>
         )}
         <button type="button" className="cf-link" aria-pressed={!comValores} onClick={() => setComValores(!comValores)}>{comValores ? "Esconder os valores" : "Mostrar os valores"}</button>
       </div>

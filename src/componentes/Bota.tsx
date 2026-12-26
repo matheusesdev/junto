@@ -32,7 +32,7 @@ const FALAS = {
 };
 const FICA = { pedindo: 18_000, feliz: 5000, tirou: 5000 };
 const TROCA = 6000; // muda de frase enquanto está na tela
-const CHEGADA = 4000; // ao abrir o Cofrinho
+const CHEGADA = 4000; // ao abrir o Juntô
 const VOLTA = 20_000; // entre uma visita e outra
 
 /** Embaralha para as frases não virem sempre na mesma ordem; a primeira da lista continua abrindo. */
@@ -77,7 +77,7 @@ export function Bota({ guardouHoje }: { guardouHoje: boolean }) {
     return () => clearTimeout(t);
   }, [cena, fala]);
 
-  // Voltou para o Cofrinho: conta como uma nova chegada.
+  // Voltou para o Juntô: conta como uma nova chegada.
   useEffect(() => {
     const saiu = () => { if (document.hidden) { jaVeio.current = false; setCena("fora"); setVez((n) => n + 1); } };
     document.addEventListener("visibilitychange", saiu);

@@ -8,10 +8,10 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "./estilo.css";
 
 export const metadata: Metadata = {
-  title: { default: "Cofrinho a dois", template: "%s | Cofrinho a dois" },
+  title: { default: "Juntô", template: "%s | Juntô" },
   description: "Guardem dinheiro juntos e vejam quem está na frente.",
   robots: { index: false, follow: false },
-  appleWebApp: { capable: true, title: "Cofrinho", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Juntô", statusBarStyle: "default" },
 };
 export const viewport: Viewport = { themeColor: "#ece8e1", viewportFit: "cover" };
 

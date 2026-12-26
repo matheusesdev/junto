@@ -11,7 +11,7 @@ export async function GET() {
   return new Response(arquivo.stream, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="cofrinho-copia-${copia!.dia}.zip"`,
+      "Content-Disposition": `attachment; filename="junto-copia-${copia!.dia}.zip"`,
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
     },

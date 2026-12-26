@@ -58,7 +58,7 @@ export default async function Pagina() {
       titulo: atual.titulo, nota: atual.cumprido ? "Desafio da semana cumprido" : (quemFalta ?? `Desafio da semana, ${faltamDias === 0 ? "acaba hoje" : faltamDias === 1 ? "acaba amanhã" : `faltam ${faltamDias} dias`}`),
       cartao: <DesafioDaSemana dados={desafio} quemFalta={quemFalta} />,
     }),
-    conferir: () => ({ titulo: "Conferir o dinheiro", nota: "Ainda não foi feito este mês", cartao: <LembrarDeConferir texto="Vejam se o que está na conta bate com o Cofrinho. Neste mês ainda não conferiram." /> }),
+    conferir: () => ({ titulo: "Conferir o dinheiro", nota: "Ainda não foi feito este mês", cartao: <LembrarDeConferir texto="Vejam se o que está na conta bate com o Juntô. Neste mês ainda não conferiram." /> }),
     dupla: () => ({
       titulo: andou!.bateu ? "Vocês bateram a meta do mês!" : `Faltam ${reais(andou!.falta)} para os dois`, nota: `${nomeDoMes(dupla!.mes).split(" ")[0]} em dupla`,
       cartao: <PlacarDaDupla nome={nomeDoMes(dupla!.mes).split(" ")[0]} meta={dupla!.meta} dados={andou!} nomes={nomes} resta={faltaDoMes(hoje)} />,

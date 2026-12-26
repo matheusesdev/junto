@@ -193,7 +193,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   const faixa: Estilo = { fundo: TINTA };
   p.pintar("A1:M4", faixa);
   p.alturas.set(1, 10).set(2, 34).set(3, 20).set(4, 10);
-  p.por("B2:I2", "Cofrinho a dois", { ...faixa, tam: 24, negrito: true, cor: BRANCO });
+  p.por("B2:I2", "Juntô", { ...faixa, tam: 24, negrito: true, cor: BRANCO });
   p.por("B3:I3", `${nomes[0]} e ${nomes[1]}`, { ...faixa, tam: 12, cor: "F2C48D" });
   p.por("J2:L2", "Atualizado em", { ...faixa, tam: 10, cor: "C9C1B4", h: "right", v: "bottom" });
   p.por("J3:L3", `${diaCurto(r.hoje)}, ${r.hora}`, { ...faixa, tam: 11, cor: BRANCO, h: "right" });
@@ -245,7 +245,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
       tipo: "barra", empilhado: true, semEixos: true, maximo: o.valor, de: "B16", ate: "M17", descricao: `Objetivo ${o.nome}: ${Math.round(Math.min(1, o.guardado / o.valor) * 100)}% guardado`,
       series: [{ nome: "'Painel'!$B$15", cats: "'Painel'!$B$14", vals: "'Painel'!$C$15", cor: ACENTO }, { nome: "'Painel'!$E$15", cats: "'Painel'!$B$14", vals: "'Painel'!$F$15", cor: "E8E1D6" }],
     });
-  } else p.por("B15:L15", "Escolham um objetivo em Nós dois, no Cofrinho, para acompanhar aqui.", nota);
+  } else p.por("B15:L15", "Escolham um objetivo em Nós dois, no Juntô, para acompanhar aqui.", nota);
 
   const doze = Math.max(5, fimMes - 11);
   const catMes = mes(`$A$${doze}:$A$${fimMes}`);
@@ -257,7 +257,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
     { tipo: "coluna", empilhado: true, legenda: true, formato: REAIS, de: "B20", ate: "G33", descricao: "Quanto cada um guardou em cada mês", series: doDois("Por mês", 4, "BC", catMes, doze, fimMes) },
     { tipo: "rosca", legenda: true, rotulos: true, de: "H20", ate: "M33", descricao: "Parte de cada um no total", series: [{ nome: "'Painel'!$B$6", cats: "'Por mês'!$B$4:$C$4", vals: `'Por mês'!$B$${t}:$C$${t}`, cor: ACENTO, cores: CORES }] },
   );
-  bloco(34, "O cofrinho crescendo", "Dia da semana em que mais entra");
+  bloco(34, "O pote crescendo", "Dia da semana em que mais entra");
   p.graficos.push(
     { tipo: "area", formato: REAIS, de: "B35", ate: "G48", descricao: "Total acumulado dos dois ao fim de cada mês", series: [{ nome: "'Por mês'!$E$4", cats: catMes, vals: mes(`$E$${doze}:$E$${fimMes}`), cor: "D9A066" }] },
     { tipo: "coluna", empilhado: true, legenda: true, formato: REAIS, de: "H35", ate: "M48", descricao: "Quanto cada um guardou em cada dia da semana", series: doDois("Detalhes", semana - 1, "CD", `'Detalhes'!$A$${semana}:$A$${semana + 6}`, semana, semana + 6) },
@@ -285,5 +285,5 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
     for (const c of ["B20:F20", "H20:L20", "B35:F35", "H35:L35", "H50:L50"]) p.por(c, "Aparece com a primeira bolinha.", nota);
   }
 
-  return escreverXlsx([painel, meses, detalhes, registros, retiradas], "Cofrinho a dois", agora);
+  return escreverXlsx([painel, meses, detalhes, registros, retiradas], "Juntô", agora);
 }

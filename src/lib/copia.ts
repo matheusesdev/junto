@@ -20,7 +20,7 @@ export const baixar = (bytes: Uint8Array, tipo: string, extensao: string, agora:
   new Response(bytes as Uint8Array<ArrayBuffer>, {
     headers: {
       "Content-Type": tipo,
-      "Content-Disposition": `attachment; filename="cofrinho-${hojeAqui(agora)}.${extensao}"`,
+      "Content-Disposition": `attachment; filename="junto-${hojeAqui(agora)}.${extensao}"`,
       "Cache-Control": "no-store",
     },
   });

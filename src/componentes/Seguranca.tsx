@@ -18,7 +18,7 @@ export function Seguranca({ temCodigo, copia }: { temCodigo: boolean; copia: { u
   return (
     <section className="ct-cartao is-claro cf-avisos">
       <h2 className="ct-h2">Se esquecer a senha</h2>
-      <p>{temCodigo || codigo ? "Você já tem um código de recuperação. Se perdeu, crie outro: o anterior para de valer." : "Crie um código de recuperação agora e guarde fora do Cofrinho. É ele que troca a sua senha se você esquecer."}</p>
+      <p>{temCodigo || codigo ? "Você já tem um código de recuperação. Se perdeu, crie outro: o anterior para de valer." : "Crie um código de recuperação agora e guarde fora do Juntô. É ele que troca a sua senha se você esquecer."}</p>
       <PressButton size="lg" variant={temCodigo ? "outline" : "primary"} onClick={abrir}>{temCodigo ? "Criar outro código" : "Criar meu código"}</PressButton>
       <hr className="cf-corte" />
       <h2 className="ct-h2">Relatório de vocês</h2>
@@ -31,7 +31,7 @@ export function Seguranca({ temCodigo, copia }: { temCodigo: boolean; copia: { u
         <>
           <hr className="cf-corte" />
           <h2 className="ct-h2">Cópia de segurança</h2>
-          <p>Uma vez por mês o Cofrinho guarda sozinho uma cópia de tudo, com as fotos do caminho, em outro lugar. {copia.ultima ? `A última é de ${copia.ultima}.` : "A primeira sai na próxima hora cheia, entre 8h e 22h."}</p>
+          <p>Uma vez por mês o Juntô guarda sozinho uma cópia de tudo, com as fotos do caminho, em outro lugar. {copia.ultima ? `A última é de ${copia.ultima}.` : "A primeira sai na próxima hora cheia, entre 8h e 22h."}</p>
           {copia.ultima && <a className="cf-baixar" href="/copia/completa" download><Archive aria-hidden /> Baixar a última cópia</a>}
         </>
       )}

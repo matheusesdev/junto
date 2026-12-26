@@ -1,6 +1,7 @@
 import path from "node:path";
 import { Circle, Defs, Document, Font, G, Image, Line, LinearGradient, Page, Path, RadialGradient, Rect, Stop, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
+import { PALAVRA } from "@/lib/marca";
 import { milhar, mostrarPorcento, nomeDoMes } from "@/lib/regras";
 import { diaCurto, mesCurto, type Relatorio as Dados } from "@/lib/relatorio";
 
@@ -21,7 +22,6 @@ const e = StyleSheet.create({
   pagina: { padding: 32, paddingBottom: 44, fontFamily: "Jakarta", fontSize: 10, color: TINTA, backgroundColor: "#ffffff" },
   lado: { flexDirection: "row", gap: 12 },
   cartao: { backgroundColor: PAPEL, borderRadius: 12, padding: 14 },
-  h1: { fontFamily: "Oswald", fontWeight: 600, fontSize: 27, lineHeight: 1.5 },
   h2: { fontFamily: "Oswald", fontWeight: 600, fontSize: 14, lineHeight: 1.45, marginBottom: 6 },
   nota: { color: APAGADO, fontSize: 9 },
   forte: { fontWeight: 700 },
@@ -31,7 +31,7 @@ const e = StyleSheet.create({
 
 const Rodape = () => (
   <View style={e.rodape} fixed>
-    <Text>Cofrinho a dois</Text>
+    <Text>Juntô</Text>
     <Text render={({ pageNumber, totalPages }) => `Página ${pageNumber} de ${totalPages}`} />
   </View>
 );
@@ -53,6 +53,13 @@ function Carinha() {
     </Svg>
   );
 }
+
+const Palavra = () => (
+  <Svg viewBox={PALAVRA.caixa.join(" ")} style={{ width: 105, height: 40, marginBottom: 3 }}>
+    {PALAVRA.tracos.map((t) => <Path key={t.d} d={t.d} fill="none" stroke={t.tom === "tinta" ? TINTA : ACENTO} strokeWidth={t.peso} strokeLinejoin="round" />)}
+    {PALAVRA.bolas.map((b) => <Circle key={b.x} cx={b.x} cy={b.y} r={b.r} fill={b.tom === "tinta" ? TINTA : ACENTO} />)}
+  </Svg>
+);
 
 const Barra = ({ partes, altura = 10 }: { partes: { parte: number; cor: string }[]; altura?: number }) => (
   <View style={{ flexDirection: "row", height: altura, borderRadius: altura / 2, backgroundColor: "#e4dccf", overflow: "hidden" }}>
@@ -145,12 +152,12 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
   const data = `${Number(r.hoje.slice(8))} de ${nomeDoMes(r.hoje.slice(0, 7)).toLowerCase()}`;
 
   return (
-    <Document title="Cofrinho a dois" author="Cofrinho a dois" language="pt-BR">
+    <Document title="Juntô" author="Juntô" language="pt-BR">
       <Page size="A4" style={[e.pagina, { gap: 10 }]}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
           <Carinha />
           <View style={{ flex: 1 }}>
-            <Text style={e.h1}>COFRINHO A DOIS</Text>
+            <Palavra />
             <Text style={{ color: APAGADO, fontSize: 11, maxLines: 1, textOverflow: "ellipsis" }}>{nomes[0]} e {nomes[1]}, {data}</Text>
           </View>
         </View>
@@ -196,7 +203,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
         <Bloco largo titulo={r.meses.length > 12 ? "Mês a mês, nos últimos 12" : "Mês a mês"}>
           {r.total ? <><Colunas altura={o ? 66 : 120} itens={doze.map((m) => ({ nome: mesCurto(m.mes), valores: m.valores }))} /><Legenda nomes={curtos} /></> : <Text style={e.nota}>Aparece com a primeira bolinha.</Text>}
         </Bloco>
-        {r.total > 0 && <Bloco largo titulo="O cofrinho crescendo"><Crescendo meses={r.meses} /></Bloco>}
+        {r.total > 0 && <Bloco largo titulo="O pote crescendo"><Crescendo meses={r.meses} /></Bloco>}
         <Rodape />
       </Page>
 

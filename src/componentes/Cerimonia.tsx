@@ -53,7 +53,7 @@ export function Cerimonia({ novos, eu, tem, ao, provocar }: { novos: Novo[]; eu:
     setErguida(true);
     const chaves = atual!.map((t) => t.chave);
     for (const c of chaves) feitos.current.add(c);
-    // Se falhar, volta na próxima vez que o Cofrinho abrir.
+    // Se falhar, volta na próxima vez que o Juntô abrir.
     trofeusVistos(chaves).catch(() => {});
   }
   // Fechar sem erguer não conta, mas não insiste nesta visita.

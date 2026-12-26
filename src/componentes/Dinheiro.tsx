@@ -136,7 +136,7 @@ export function Dinheiro({ saldo, guardado, retirado, retiradas, quantas, rendeu
   return (
     <section className="ct-cartao is-claro cf-pilha cf-dinheiro" id="dinheiro">
       <h2 className="ct-h2">O dinheiro de verdade</h2>
-      <p>Pelo Cofrinho, vocês têm que ter <b className="ct-acento">{reais(saldo)}</b> na conta ou no pote.{retirado + rendeu > 0 && ` São ${reais(guardado)} guardados${rendeu > 0 ? ` mais ${reais(rendeu)} de rendimento` : ""}${retirado > 0 ? ` menos ${reais(retirado)} retirados` : ""}.`}</p>
+      <p>Pelo Juntô, vocês têm que ter <b className="ct-acento">{reais(saldo)}</b> na conta ou no pote.{retirado + rendeu > 0 && ` São ${reais(guardado)} guardados${rendeu > 0 ? ` mais ${reais(rendeu)} de rendimento` : ""}${retirado > 0 ? ` menos ${reais(retirado)} retirados` : ""}.`}</p>
       {ultima && r && (
         <p className={`cf-conferido is-${r.tipo}`}>
           <b>{r.frase}.</b> {ultima.quem} contou {reais(ultima.valor)} em {ultima.quando}.

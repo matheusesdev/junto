@@ -1,4 +1,4 @@
-// Recebe os avisos com o Cofrinho fechado. Não guarda páginas: o site sempre vem da internet.
+// Recebe os avisos com o Juntô fechado. Não guarda páginas: o site sempre vem da internet.
 self.addEventListener("push", (e) => {
   const { titulo, corpo, url } = e.data.json();
   e.waitUntil(self.registration.showNotification(titulo, { body: corpo, icon: "/icone-192.png", lang: "pt-BR", data: { url } }));

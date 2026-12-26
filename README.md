@@ -1,18 +1,20 @@
-<p align="center"><img src="docs/imagens/capa.jpg" alt="Cofrinho a dois: a tela inicial, o pote de bolinhas em 3D e um troféu de ouro" width="100%"></p>
+<p align="center"><img src="docs/imagens/capa.jpg" alt="Juntô: a tela inicial, o pote de bolinhas em 3D e um troféu de ouro" width="100%"></p>
 
-# Cofrinho a dois
+# Juntô
 
 Site para um casal juntar dinheiro competindo. Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marcou a bolinha: ela voa para o pote dos dois, conta para o objetivo do casal e vale na disputa do mês.
 
-O Cofrinho só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
+O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
 **Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 90 testes automáticos**
 
 [![Trecho do vídeo de apresentação](docs/video/cofrinho.gif)](docs/video/cofrinho.mp4)
 
-[Ver o vídeo completo, com som (36 s)](docs/video/cofrinho.mp4)
+[Ver o vídeo completo, com som (46 s)](docs/video/cofrinho.mp4)
 
 > As pessoas, os valores e as fotos das imagens são inventados.
+
+> **A marca.** O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele é o ícone do aplicativo. O desenho fica em `src/lib/marca.ts` e aparece no site, no PDF e na imagem da retrospectiva.
 
 ## Conteúdo
 

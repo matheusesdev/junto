@@ -1,3 +1,4 @@
+import { PALAVRA } from "@/lib/marca";
 import { milhar, reais } from "@/lib/regras";
 import type { Retrospectiva } from "@/lib/retrospectiva";
 
@@ -79,6 +80,15 @@ export async function desenharCartaz(r: Retrospectiva, nomes: [string, string], 
     c.restore();
   });
   c.drawImage(await comoImagem(carinha), LARGURA / 2 - 190, Math.max(1230, ALTURA + 24 - raio * 2 - filas * passo * 0.87 - 310), 380, 380);
-  escrever("Cofrinho a dois", LARGURA / 2, 110, 40, `600 # "${TEXTO}"`, CREME);
+  // A marca no alto, com 210 de largura
+  const escala = 210 / PALAVRA.caixa[2];
+  c.save();
+  c.translate(LARGURA / 2 - 105, 62);
+  c.scale(escala, escala);
+  c.translate(-PALAVRA.caixa[0], -PALAVRA.caixa[1]);
+  c.lineJoin = "round";
+  for (const t of PALAVRA.tracos) { c.lineWidth = t.peso; c.strokeStyle = t.tom === "tinta" ? CREME : "#f2b36a"; c.stroke(new Path2D(t.d)); }
+  for (const b of PALAVRA.bolas) { c.fillStyle = b.tom === "tinta" ? CREME : "#f2b36a"; c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill(); }
+  c.restore();
   return new Promise((ok, falha) => tela.toBlob((b) => (b ? ok(b) : falha(new Error("sem imagem"))), "image/png"));
 }

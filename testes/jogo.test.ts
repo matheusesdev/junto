@@ -143,7 +143,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect([arquivo, await em("2026-12-31"), await em("2027-01-01")]).toEqual(["copias/2026-12-26.zip", null, "copias/2027-01-01.zip"]);
     const zip = cofre.get(arquivo)!, lacrado = JSON.parse(strFromU8(cofre.get(lacradoDe(arquivo))!));
     const dentro = unzipSync(zip);
-    expect(Object.keys(dentro).sort()).toEqual(["cofrinho.xlsx", "dados.json", "fotos/caminho-0-25.jpg", "fotos/objetivo.jpg", "leia-me.txt"]);
+    expect(Object.keys(dentro).sort()).toEqual(["dados.json", "fotos/caminho-0-25.jpg", "fotos/objetivo.jpg", "junto.xlsx", "leia-me.txt"]);
     expect(Buffer.from(dentro["fotos/objetivo.jpg"])).toEqual(jpeg);
     expect(strFromU8(dentro["dados.json"])).not.toMatch(/segredo grande|surpresa escondida|senha_hash|recuperacao_hash/);
 

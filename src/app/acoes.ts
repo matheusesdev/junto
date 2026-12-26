@@ -80,7 +80,7 @@ export async function ligarAvisos(dados: unknown, testar: boolean): Promise<bool
   if (!inscricao) return false;
   await guardarAparelho((await tokenAtual())!, inscricao);
   if (testar === true) revalidatePath("/", "layout");
-  return testar !== true || enviar([inscricao], { titulo: "Avisos ligados", corpo: "É assim que o Cofrinho vai avisar você." });
+  return testar !== true || enviar([inscricao], { titulo: "Avisos ligados", corpo: "É assim que o Juntô vai avisar você." });
 }
 
 export async function desligarAvisos(endpoint: string): Promise<void> {

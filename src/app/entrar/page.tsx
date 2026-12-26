@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { entrar } from "@/app/acoes";
 import { Formulario } from "@/componentes/Formulario";
 import { Porta } from "@/componentes/Porta";
+import { NOME_MARCA } from "@/lib/marca";
 import { usuarioAtual } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Entrar" };
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Entrar" };
 export default async function Pagina() {
   if (await usuarioAtual()) redirect("/");
   return (
-    <Porta titulo="Cofrinho a dois" texto="Guardou, marcou. Vejam o total crescer e quem está na frente.">
+    <Porta titulo={NOME_MARCA} texto="Guardou, marcou. Vejam o total crescer e quem está na frente.">
       <Formulario
         acao={entrar}
         botao="Entrar"

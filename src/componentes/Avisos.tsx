@@ -65,11 +65,11 @@ export function Avisos({ chave, par }: { chave: string; par: string }) {
   }
 
   const texto = {
-    lendo: `Receba uma notificação quando ${par} guardar, mesmo com o Cofrinho fechado.`,
-    desligado: `Receba uma notificação quando ${par} guardar, mesmo com o Cofrinho fechado.`,
+    lendo: `Receba uma notificação quando ${par} guardar, mesmo com o Juntô fechado.`,
+    desligado: `Receba uma notificação quando ${par} guardar, mesmo com o Juntô fechado.`,
     ligado: `Este aparelho avisa quando ${par} guardar.`,
-    bloqueado: "As notificações do Cofrinho estão bloqueadas neste aparelho. Libere nas configurações do navegador ou do celular e abra esta tela de novo.",
-    instalar: "No iPhone, os avisos só funcionam pelo ícone na tela de início. No Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o Cofrinho por lá.",
+    bloqueado: "As notificações do Juntô estão bloqueadas neste aparelho. Libere nas configurações do navegador ou do celular e abra esta tela de novo.",
+    instalar: "No iPhone, os avisos só funcionam pelo ícone na tela de início. No Safari, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o Juntô por lá.",
     sem: "Este navegador não recebe avisos. Tente pelo Chrome ou pelo Safari do celular.",
   }[estado];
 

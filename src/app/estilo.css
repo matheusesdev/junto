@@ -172,6 +172,12 @@ button.cf-bola:active { transform: scale(.88); }
 /* Entrada */
 .cf-mural { --ct-clareira: ellipse 85% 62% at 50% 50% !important; }
 .cf-porta .ct-abertura-miolo { width: 100%; max-width: 440px; gap: 18px; background: var(--ct-fundo); box-shadow: 0 0 20px 20px var(--ct-fundo); }
+.cf-palavra { margin: 4px 0 0; width: min(100%, 268px); }
+.cf-palavra svg { display: block; width: 100%; height: auto; }
+.ct-selo { --marca-acento: var(--ct-tinta); }
+.ct-marca-selo { --marca-acento: #1f1c18; }
+.ct-trilho .ct-marca > svg { width: 74px; height: 28px; }
+.ct-trilho .ct-marca-selo svg { width: 27px; height: 21px; }
 .cf-porta .ct-chamada { font-size: clamp(38px, 11vw, 56px); }
 .cf-mural .ct-mural-linha { gap: 44px; font-size: 15px; }
 

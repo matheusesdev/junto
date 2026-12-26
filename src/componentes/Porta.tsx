@@ -1,5 +1,6 @@
-import { PiggyBank } from "lucide-react";
 import type { ReactNode } from "react";
+import { Palavra, Pote } from "./Marca";
+import { NOME_MARCA } from "@/lib/marca";
 import { VALORES } from "@/lib/regras";
 
 /** Tela de fora (entrar, criar conta), com o mural de valores correndo no fundo. */
@@ -14,8 +15,12 @@ export function Porta({ titulo, texto, children }: { titulo: string; texto: stri
         ))}
       </div>
       <div className="ct-abertura-miolo">
-        <span className="ct-selo"><PiggyBank aria-hidden /></span>
-        <h1 className="ct-chamada">{titulo}</h1>
+        {titulo === NOME_MARCA ? <h1 className="cf-palavra"><Palavra /></h1> : (
+          <>
+            <span className="ct-selo"><Pote /></span>
+            <h1 className="ct-chamada">{titulo}</h1>
+          </>
+        )}
         <p className="ct-abertura-sub">{texto}</p>
         {children}
       </div>
