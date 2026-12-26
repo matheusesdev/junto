@@ -1,0 +1,84 @@
+import { strToU8, zipSync, type Zippable } from "fflate";
+import { banco } from "./banco";
+import { hojeAqui } from "./regras";
+
+/** Onde as cópias ficam, fora do banco. */
+export type Cofre = { guardar(nome: string, bytes: Uint8Array): Promise<void>; apagar(nomes: string[]): Promise<void> };
+export type Copia = { arquivo: string; dia: string; bytes: number };
+
+/** Na ordem em que voltam: primeiro quem é apontado pelos outros. Sessões e aparelhos ficam de fora: basta entrar de novo. */
+export const TABELAS = ["usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla"] as const;
+const FICAM = 12;
+type Linha = Record<string, unknown>;
+
+export const lacradoDe = (arquivo: string) => arquivo.replace(/\.zip$/, "-lacrado.json");
+
+const LEIA = `Cópia de segurança do Cofrinho a dois
+
+cofrinho.xlsx  a planilha, para ler e guardar
+fotos/         a foto do objetivo e as fotos do caminho
+dados.json     tudo o que o Cofrinho sabe, para poder voltar ao que era
+
+Bilhetes ainda lacrados e surpresas que ninguém abriu não aparecem aqui, para não estragar.
+Eles ficam guardados à parte, junto com as senhas embaralhadas.
+`;
+
+/** Tudo o que há no banco, num momento só. O que estragaria surpresa ou não deve circular vai em `lacrado`. */
+export async function montarCopia(planilha: Uint8Array): Promise<{ zip: Uint8Array; lacrado: Uint8Array }> {
+  const c = await banco().connect();
+  const dados: Record<string, Linha[]> = {};
+  try {
+    await c.query("begin isolation level repeatable read read only");
+    for (const t of TABELAS) dados[t] = (await c.query<{ l: Linha }>(`select to_jsonb(t) as l from ${t} t`)).rows.map((r) => r.l);
+  } finally {
+    await c.query("rollback").catch(() => {});
+    c.release();
+  }
+  const zip: Zippable = { "leia-me.txt": strToU8(LEIA), "cofrinho.xlsx": planilha };
+  for (const [tabela, nome] of [["objetivo", () => "objetivo"], ["marcos", (l: Linha) => `caminho-${l.base}-${l.parte}`]] as const)
+    for (const l of dados[tabela]) {
+      if (typeof l.foto !== "string") continue;
+      const arquivo = `fotos/${nome(l)}.jpg`;
+      zip[arquivo] = [Buffer.from(l.foto.slice(2), "hex"), { level: 0 }]; // JPEG já é comprimido
+      l.foto = arquivo;
+    }
+  const lacrado: Record<string, Linha[]> = {
+    usuarios: dados.usuarios.map(({ id, senha_hash, recuperacao_hash }) => ({ id, senha_hash, recuperacao_hash })),
+    bilhetes: dados.bilhetes.filter((b) => !b.aberto_em),
+    provocacoes: dados.provocacoes.filter((p) => !p.vista_em),
+  };
+  dados.usuarios = dados.usuarios.map(({ senha_hash: _s, recuperacao_hash: _r, ...u }) => u);
+  dados.bilhetes = dados.bilhetes.filter((b) => b.aberto_em);
+  dados.provocacoes = dados.provocacoes.filter((p) => p.vista_em);
+  zip["dados.json"] = strToU8(JSON.stringify(dados));
+  return { zip: zipSync(zip), lacrado: strToU8(JSON.stringify(lacrado)) };
+}
+
+export async function ultimaCopia(): Promise<Copia | null> {
+  const { rows } = await banco().query<Copia>(
+    "select arquivo, bytes, to_char(feita_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia from copias order by feita_em desc limit 1",
+  );
+  return rows[0] ?? null;
+}
+
+/** Uma por mês, na primeira chamada em que houver o que copiar. Se falhar, a próxima hora tenta de novo. Fica com as 12 últimas. */
+export async function copiarSeFalta(cofre: Cofre, planilha: () => Promise<Uint8Array>, agora = new Date()): Promise<string | null> {
+  const dia = hojeAqui(agora);
+  const { rows } = await banco().query<{ falta: boolean }>(
+    `select exists (select 1 from cartelas) and not exists (select 1 from copias where to_char(feita_em at time zone 'America/Sao_Paulo', 'YYYY-MM') = $1) as falta`,
+    [dia.slice(0, 7)],
+  );
+  if (!rows[0].falta) return null;
+  const arquivo = `copias/${dia}.zip`;
+  const { zip, lacrado } = await montarCopia(await planilha());
+  // O lacrado primeiro: só há cópia anotada quando as duas partes chegaram.
+  await cofre.guardar(lacradoDe(arquivo), lacrado);
+  await cofre.guardar(arquivo, zip);
+  await banco().query("insert into copias (arquivo, bytes, feita_em) values ($1, $2, $3) on conflict (arquivo) do update set bytes = $2, feita_em = $3", [arquivo, zip.length, agora]);
+  const velhas = (await banco().query<{ arquivo: string }>("select arquivo from copias order by feita_em desc offset $1", [FICAM])).rows.map((r) => r.arquivo);
+  if (velhas.length) {
+    await cofre.apagar(velhas.flatMap((v) => [v, lacradoDe(v)]));
+    await banco().query("delete from copias where arquivo = any($1)", [velhas]);
+  }
+  return arquivo;
+}

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Prateleira, type NaEstante } from "@/componentes/Estante";
 import { Tacinha } from "@/componentes/trofeu/Tacinha";
 import { todasAsMarcas } from "@/lib/cartelas";
-import { retiradas } from "@/lib/dinheiro";
+import { rendimentos, retiradas } from "@/lib/dinheiro";
+import { duplas } from "@/lib/dupla";
+import { movimentos } from "@/lib/pote";
 import { objetivoAtual } from "@/lib/jogo";
 import { hojeAqui } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
@@ -12,8 +14,8 @@ export const metadata: Metadata = { title: "Troféus" };
 
 export default async function Pagina() {
   const { eu, par } = await casal();
-  const [marcas, objetivo, saidas] = await Promise.all([todasAsMarcas(), objetivoAtual(), retiradas()]);
-  const de = (id: number) => trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7), saidas);
+  const [marcas, objetivo, saidas, rendeu, emDupla] = await Promise.all([todasAsMarcas(), objetivoAtual(), retiradas(), rendimentos(), duplas()]);
+  const de = (id: number) => trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7), movimentos(saidas, rendeu), emDupla);
   const dela = par ? de(par.id) : null;
   const meus: NaEstante[] = de(eu.id).map((t, i) => esconder({ ...t, par: dela?.[i].ganhou ?? false }));
   const conta = meus.filter((t) => t.ganhou).length;

@@ -1,6 +1,7 @@
 import { aparelhosDe, enviar } from "./avisos";
 import { banco, transacao } from "./banco";
 import { parceiroDe, type Resultado } from "./contas";
+import { PARA_OBJETIVO } from "./dinheiro";
 import { fotoValida } from "./jogo";
 import { FRASE_MAXIMA, NOMES, PARTES, valorDo, type Marco, type Parte } from "./marcos";
 import { linhaUnica, reais } from "./regras";
@@ -31,8 +32,7 @@ export async function guardarMarco(eu: { id: number }, d: { base: number; parte:
     await c.query("lock table objetivo in share mode");
     const { rows } = await c.query<{ nome: string; valor: number; guardado: number; tem: boolean }>(
       `select nome, valor, exists (select 1 from marcos m where m.base = o.base and m.parte = $2) as tem,
-              (select coalesce(sum(valor), 0)::int from bolinhas where marcada_em is not null)
-              - (select coalesce(sum(valor), 0)::int from retiradas where not do_objetivo) - base as guardado
+              ${PARA_OBJETIVO} - base as guardado
          from objetivo o where base = $1`,
       [d.base, parte],
     );

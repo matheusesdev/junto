@@ -30,6 +30,11 @@ export function exemplo(meses: number, quantos: number): Dados {
       { usuarioId: 1, valor: total - 920, esperado: total - 800, dia: "2026-11-30" },
       { usuarioId: 2, valor: total - 950, esperado: total - 950, dia: "2026-12-20" },
     ],
+    rendimentos: total < 2000 ? [] : [
+      { id: "1", usuarioId: 2, valor: 37, dia: "2026-11-30", hora: "09:10" },
+      { id: "2", usuarioId: 1, valor: 42, dia: "2026-12-20", hora: "20:45" },
+    ],
+    emDupla: new Map(meses > 4 ? [["2026-10", { mes: "2026-10", meta: 300 }]] : []),
   };
 }
-export const vazio: Dados = { nomes: ["Rafael", "Seu par"], registros: [], cartelas: [], objetivo: null, apostas: new Map(), retiradas: [], conferencias: [] };
+export const vazio: Dados = { nomes: ["Rafael", "Seu par"], registros: [], cartelas: [], objetivo: null, apostas: new Map(), retiradas: [], conferencias: [], rendimentos: [], emDupla: new Map() };

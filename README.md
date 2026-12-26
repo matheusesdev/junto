@@ -18,7 +18,7 @@ As duas pessoas criam a conta em `/criar-conta` com o `CODIGO_CONVITE`. Depois d
 - Estilo Carteira da skill [estilo-mongarde](https://github.com/xCONEx/estilo-mongarde), inspirado no trabalho de Matheus Mongarde (MIT). CSS original em `src/app/carteira.css`; ajustes daqui em `src/app/estilo.css`.
 - Componentes [EasyUI](https://github.com/Surajmaurya1/easyui), de Suraj Maurya (MIT), em `src/componentes/easyui/`, com textos em português.
 - Pote 3D em three.js (MIT): física em `src/lib/fisica.ts`, cena em `src/componentes/pote/`. Carrega depois da página, para de desenhar quando as bolinhas param e some se o aparelho não tiver WebGL.
-- Troféus: as 30 regras ficam em `src/lib/trofeus.ts` e são calculadas das bolinhas; a tabela `trofeus` guarda só o que já foi comemorado. A taça 3D, a cerimônia e os sons (feitos na hora, sem arquivo) estão em `src/componentes/trofeu/`. Desmarcar devolve o troféu que deixou de valer.
+- Troféus: as 31 regras ficam em `src/lib/trofeus.ts` e são calculadas das bolinhas; a tabela `trofeus` guarda só o que já foi comemorado. A taça 3D, a cerimônia e os sons (feitos na hora, sem arquivo) estão em `src/componentes/trofeu/`. Desmarcar devolve o troféu que deixou de valer.
 - Pote e retiradas: o que há no pote é a soma das bolinhas menos as retiradas (`src/lib/pote.ts`). Retirar não desmarca bolinhas nem mexe em ranking e troféus. Gasto no próprio objetivo não baixa a barra dele; em outra coisa, baixa. A conferência compara o contado com o saldo daquela hora.
 - Desafio da semana: `src/lib/desafios.ts`, um por semana em ordem fixa, calculado das bolinhas dos dois. O banco guarda só até qual semana cada um já comemorou.
 - Placar: as disputas de dinheiro comparam a parte da meta de cada um, não os reais (`calcularPlacar`). Duas casas decimais, as mesmas que aparecem na tela.
@@ -48,3 +48,9 @@ Os testes de banco **apagam tudo** no banco indicado e só rodam se o nome dele 
 - `src/lib/contas.ts`, `cartelas.ts`, `dinheiro.ts` e `avisos.ts`: acesso ao banco e envio dos avisos
 - `src/app/acoes.ts`: tudo que grava dados
 - `sql/`: tabelas
+- Dinheiro extra: `escolherBolinhas` (`src/lib/extra.ts`) acha as bolinhas em aberto que somam o valor, com o menor número delas; `definirMarcas` marca todas ou nenhuma.
+- Rendimento: tabela `rendimentos`. Entra no pote e no objetivo, nunca no placar. Só a sobra da última conferência pode ser anotada. `movimentos` (`src/lib/pote.ts`) junta rendimentos e retiradas.
+- Bilhetes: `src/lib/bilhetes.ts`. O texto de um bilhete lacrado não sai do banco para quem vai receber; quem decide se já chegaram ao ponto é o SQL.
+- Mês em dupla: tabela `meses_em_dupla`, contas em `src/lib/duplas.ts`. O mês corrente só muda até o dia 5. Mês em dupla não tem campeão nem aposta e não quebra uma sequência de vitórias.
+- Cópia de segurança: uma vez por mês, na carona de `/lembretes`, `src/lib/copias.ts` guarda no Vercel Blob privado (`BLOB_READ_WRITE_TOKEN`) um zip com planilha, fotos e dados, e à parte um `-lacrado.json` com senhas embaralhadas, bilhetes e provocações ainda fechados. Ficam as 12 últimas; `/copia/completa` baixa a mais nova, sem o lacrado. Tabela nova? Inclua em `TABELAS` e em `scripts/restaurar.mjs`.
+- Devolver uma cópia a um banco vazio: `npm run migrar` e depois `DATABASE_URL=... node scripts/restaurar.mjs copia.zip copia-lacrado.json`.

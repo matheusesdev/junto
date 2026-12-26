@@ -14,11 +14,12 @@ type Entrada = {
   marcas: Marca[];
   provocacoes: { ano: string; de: number; quantas: number }[];
   trofeus: [Trofeu[], Trofeu[] | null];
+  emDupla?: { has(mes: string): boolean };
 };
 export type Retrospectiva = NonNullable<ReturnType<typeof montarRetrospectiva>>;
 
 /** Só o que aconteceu no ano. Null se ninguém guardou nada. */
-export function montarRetrospectiva({ ano, hoje, marcas, provocacoes, trofeus }: Entrada) {
+export function montarRetrospectiva({ ano, hoje, marcas, provocacoes, trofeus, emDupla }: Entrada) {
   const doAno = marcas.filter((m) => m.dia.startsWith(ano));
   if (!doAno.length) return null;
   const partes: [number, number] = [0, 0];
@@ -35,7 +36,7 @@ export function montarRetrospectiva({ ano, hoje, marcas, provocacoes, trofeus }:
   const melhorDia = [...porDia].reduce((a, d) => (d[1] > a[1] ? d : a));
   const semanas = new Set([...porDia.keys()].map(semanaDe)).size;
 
-  const fechados = campeoes(doAno, [1, 2], hoje.slice(0, 7));
+  const fechados = campeoes(doAno, [1, 2], hoje.slice(0, 7), emDupla);
   const duelo = { vitorias: [1, 2].map((id) => fechados.filter((c) => c.lider === id).length) as [number, number], empates: fechados.filter((c) => !c.lider).length };
   const provocou = [1, 2].map((id) => provocacoes.find((p) => p.ano === ano && p.de === id)?.quantas ?? 0) as [number, number];
   // Os melhores primeiro, para as taças que aparecem.

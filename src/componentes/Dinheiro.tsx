@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { anotarRetirada, apagarRetirada, conferirDinheiro } from "@/app/acoes";
+import { anotarRendimento, anotarRetirada, apagarRendimento, apagarRetirada, conferirDinheiro } from "@/app/acoes";
 import { comparar, situacao } from "@/lib/pote";
 import { reais } from "@/lib/regras";
 import { Carinha } from "./Carinha";
@@ -12,6 +12,7 @@ import { useEnvio } from "./useEnvio";
 import { useReais } from "./useReais";
 
 type Saida = { id: string; quem: string; dono: number; valor: number; motivo: string; quando: string };
+type Rendeu = { id: string; quem: string; dono: number; valor: number; quando: string };
 type Ultima = { quem: string; valor: number; esperado: number; quando: string; desteMes: boolean };
 type Props = {
   saldo: number;
@@ -19,6 +20,9 @@ type Props = {
   retirado: number;
   retiradas: Saida[];
   quantas: number;
+  rendeu: number;
+  rendimentos: Rendeu[];
+  quantosRendimentos: number;
   ultima: Ultima | null;
   objetivo: { nome: string; tevePassados: boolean } | null;
 };
@@ -27,8 +31,18 @@ function Conferir({ pronto, retirar }: { pronto: () => void; retirar: (valor: nu
   const { valor, texto, campo, digitar } = useReais(null);
   const { enviando, erro, setErro, enviar } = useEnvio();
   const [resultado, setResultado] = useState<ReturnType<typeof comparar> | null>(null);
+  const [anotou, setAnotou] = useState(false);
   const router = useRouter();
 
+  if (anotou && resultado)
+    return (
+      <div className="cf-mandou" role="status">
+        <Carinha feliz />
+        <p className="cf-premio">{reais(resultado.quanto)} de graça!</p>
+        <p>Entrou no pote como bolinha dourada e conta para o objetivo. Ninguém ganha ponto por isso.</p>
+        <PressButton size="lg" fullWidth onClick={pronto}>Fechar</PressButton>
+      </div>
+    );
   if (resultado)
     return (
       <div className="cf-mandou" role="status">
@@ -36,9 +50,11 @@ function Conferir({ pronto, retirar }: { pronto: () => void; retirar: (valor: nu
         <p className="cf-premio">{resultado.frase}{resultado.tipo === "bateu" && "!"}</p>
         {resultado.tipo === "bateu" && <p>O que vocês marcaram está mesmo guardado.</p>}
         {resultado.tipo === "falta" && <p>Pode ser uma bolinha marcada antes de guardar o dinheiro, ou uma saída que ninguém anotou.</p>}
-        {resultado.tipo === "sobra" && <p>Pode ser rendimento da conta, ou dinheiro guardado sem marcar a bolinha.</p>}
+        {resultado.tipo === "sobra" && <p>Se foi a conta que rendeu, anote como rendimento. Se alguém guardou e esqueceu de marcar, é só marcar a bolinha.</p>}
         {resultado.tipo === "falta" && <PressButton size="lg" fullWidth onClick={() => retirar(resultado.quanto)}>Anotar uma retirada</PressButton>}
-        {resultado.tipo === "sobra" && <PressButton size="lg" fullWidth onClick={() => { pronto(); router.push("/"); }}>Ver minha cartela</PressButton>}
+        {resultado.tipo === "sobra" && <PressButton size="lg" fullWidth disabled={enviando} onClick={async () => { if (await enviar(() => anotarRendimento(resultado.quanto))) setAnotou(true); }}>{enviando ? "Anotando…" : `Anotar ${reais(resultado.quanto)} de rendimento`}</PressButton>}
+        {resultado.tipo === "sobra" && <PressButton size="lg" fullWidth variant="outline" onClick={() => { pronto(); router.push("/"); }}>Marcar bolinha</PressButton>}
+        {erro && <p className="cf-erro" role="alert">{erro}</p>}
         <PressButton size="lg" fullWidth variant={resultado.tipo === "bateu" ? "primary" : "outline"} onClick={pronto}>{resultado.tipo === "bateu" ? "Fechar" : "Resolver depois"}</PressButton>
       </div>
     );
@@ -111,16 +127,16 @@ function Retirar({ inicial, saldo, objetivo, pronto }: { inicial: number | null;
 }
 
 /** O que há no pote de verdade: conferir com a conta e anotar o que saiu. */
-export function Dinheiro({ saldo, guardado, retirado, retiradas, quantas, ultima, objetivo }: Props) {
+export function Dinheiro({ saldo, guardado, retirado, retiradas, quantas, rendeu, rendimentos, quantosRendimentos, ultima, objetivo }: Props) {
   const [janela, setJanela] = useState<{ tipo: "conferir" } | { tipo: "retirar"; valor: number | null } | null>(null);
-  const [desfazer, setDesfazer] = useState<Saida | null>(null);
+  const [desfazer, setDesfazer] = useState<{ tipo: "retirada" | "rendimento"; id: string; valor: number; texto: string } | null>(null);
   const { enviando, erro, setErro, enviar } = useEnvio();
   const fechar = () => setJanela(null);
   const r = ultima && situacao(ultima, saldo);
   return (
     <section className="ct-cartao is-claro cf-pilha cf-dinheiro" id="dinheiro">
       <h2 className="ct-h2">O dinheiro de verdade</h2>
-      <p>Pelo Cofrinho, vocês têm que ter <b className="ct-acento">{reais(saldo)}</b> na conta ou no pote.{retirado > 0 && ` São ${reais(guardado)} guardados menos ${reais(retirado)} retirados.`}</p>
+      <p>Pelo Cofrinho, vocês têm que ter <b className="ct-acento">{reais(saldo)}</b> na conta ou no pote.{retirado + rendeu > 0 && ` São ${reais(guardado)} guardados${rendeu > 0 ? ` mais ${reais(rendeu)} de rendimento` : ""}${retirado > 0 ? ` menos ${reais(retirado)} retirados` : ""}.`}</p>
       {ultima && r && (
         <p className={`cf-conferido is-${r.tipo}`}>
           <b>{r.frase}.</b> {ultima.quem} contou {reais(ultima.valor)} em {ultima.quando}.
@@ -140,11 +156,27 @@ export function Dinheiro({ saldo, guardado, retirado, retiradas, quantas, ultima
               <li key={s.id}>
                 <span><b>{s.motivo}</b><small><span className={`cf-quem p${s.dono}`}>{s.quem}</span>, {s.quando}</small></span>
                 <em>{reais(s.valor)}</em>
-                <button type="button" className="cf-link" aria-label={`Desfazer a retirada de ${reais(s.valor)}, ${s.motivo}`} onClick={() => { setErro(null); setDesfazer(s); }}>Desfazer</button>
+                <button type="button" className="cf-link" aria-label={`Desfazer a retirada de ${reais(s.valor)}, ${s.motivo}`} onClick={() => { setErro(null); setDesfazer({ tipo: "retirada", id: s.id, valor: s.valor, texto: `${reais(s.valor)}, ${s.motivo}. O valor volta para o pote.` }); }}>Desfazer</button>
               </li>
             ))}
           </ul>
           {quantas > retiradas.length && <p className="ct-kpi-pe">As outras {quantas - retiradas.length} estão no relatório.</p>}
+        </>
+      )}
+      {rendimentos.length > 0 && (
+        <>
+          <hr className="cf-corte" />
+          <h3 className="cf-subtitulo">{quantosRendimentos > rendimentos.length ? "Últimos rendimentos" : "Quanto rendeu"}</h3>
+          <ul className="cf-saidas">
+            {rendimentos.map((s) => (
+              <li key={s.id}>
+                <span><b>Rendimento</b><small><span className={`cf-quem p${s.dono}`}>{s.quem}</span>, {s.quando}</small></span>
+                <em>+{reais(s.valor)}</em>
+                <button type="button" className="cf-link" aria-label={`Desfazer o rendimento de ${reais(s.valor)}`} onClick={() => { setErro(null); setDesfazer({ tipo: "rendimento", id: s.id, valor: s.valor, texto: `${reais(s.valor)} saem do pote e do objetivo.` }); }}>Desfazer</button>
+              </li>
+            ))}
+          </ul>
+          {quantosRendimentos > rendimentos.length && <p className="ct-kpi-pe">{quantosRendimentos - rendimentos.length === 1 ? "O outro está" : `Os outros ${quantosRendimentos - rendimentos.length} estão`} no relatório.</p>}
         </>
       )}
 
@@ -154,11 +186,11 @@ export function Dinheiro({ saldo, guardado, retirado, retiradas, quantas, ultima
       <SettleModal open={janela?.tipo === "retirar"} onClose={fechar} title="Anotar retirada" description="As bolinhas continuam marcadas. O ranking e os troféus não mudam.">
         <Retirar inicial={janela?.tipo === "retirar" ? janela.valor : null} saldo={saldo} objetivo={objetivo} pronto={fechar} />
       </SettleModal>
-      <SettleModal open={desfazer !== null} onClose={() => setDesfazer(null)} title="Desfazer esta retirada?" description={desfazer ? `${reais(desfazer.valor)}, ${desfazer.motivo}. O valor volta para o pote.` : undefined}
+      <SettleModal open={desfazer !== null} onClose={() => setDesfazer(null)} title={desfazer?.tipo === "rendimento" ? "Desfazer este rendimento?" : "Desfazer esta retirada?"} description={desfazer?.texto}
         footer={
           <>
             <PressButton size="lg" variant="outline" className="px-5" onClick={() => setDesfazer(null)}>Manter</PressButton>
-            <PressButton size="lg" className="px-5" disabled={enviando} onClick={async () => { if (desfazer && (await enviar(() => apagarRetirada(desfazer.id)))) setDesfazer(null); }}>Desfazer</PressButton>
+            <PressButton size="lg" className="px-5" disabled={enviando} onClick={async () => { if (desfazer && (await enviar(() => (desfazer.tipo === "rendimento" ? apagarRendimento : apagarRetirada)(desfazer.id)))) setDesfazer(null); }}>Desfazer</PressButton>
           </>
         }>
         {erro && <p className="cf-erro" role="alert">{erro}</p>}

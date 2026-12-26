@@ -9,7 +9,7 @@ export type NoPote = { id: string; valor: number; dono: number };
 const FOLGA = 0.05; // o vidro fica um pouco para fora da parede da física
 
 /** Desenha o número dos dois lados da bolinha. */
-function rotulo(valor: number, fundo: string, tinta: string) {
+function rotulo(valor: number | string, fundo: string, tinta: string) {
   const t = document.createElement("canvas");
   t.width = 512;
   t.height = 256;
@@ -17,7 +17,7 @@ function rotulo(valor: number, fundo: string, tinta: string) {
   c.fillStyle = fundo;
   c.fillRect(0, 0, 512, 256);
   c.fillStyle = tinta;
-  c.font = `600 ${valor > 99 ? 82 : 104}px "IBM Plex Mono", monospace`;
+  c.font = `600 ${valor === "+" ? 150 : Number(valor) > 99 ? 82 : 104}px "IBM Plex Mono", monospace`;
   c.textAlign = "center";
   c.textBaseline = "middle";
   for (const x of [128, 384]) c.fillText(String(valor), x, 134);
@@ -85,6 +85,13 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
       pote.add(m);
     }
 
+  // O que o dinheiro rendeu: uma bolinha dourada, sem valor fixo.
+  const ouro = new InstancedMesh(esfera, new MeshStandardMaterial({ roughness: 0.2, metalness: 0.15, emissive: 0x6b4300, emissiveIntensity: 0.35 }), MAXIMO);
+  ouro.count = 0;
+  ouro.frustumCulled = false;
+  malhas.set("3-0", ouro);
+  pote.add(ouro);
+
   const fisica = new Fisica();
   const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(), pos = new Vector3(), esc = new Vector3();
   const fila: { b: NoPote; altura: number }[] = [];
@@ -93,7 +100,7 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
   function desenhar() {
     for (const m of malhas.values()) m.count = 0;
     for (const c of fisica.corpos) {
-      const m = malhas.get(`${c.dono}-${c.valor}`);
+      const m = malhas.get(c.dono === 3 ? "3-0" : `${c.dono}-${c.valor}`);
       if (!m) continue;
       // Gira só no plano da tela: o número continua legível enquanto rola.
       q.setFromEuler(e.set(Math.sin(Number(c.id) * 7) * 0.35, Math.sin(Number(c.id) * 13) * 0.45, c.giro, "XYZ"));
@@ -140,7 +147,7 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
       for (const [chave, m] of malhas) {
         const [dono, valor] = chave.split("-");
         m.material.map?.dispose();
-        m.material.map = rotulo(Number(valor), cor(dono === "1" ? "--ct-acento" : "--ct-tinta"), papel);
+        m.material.map = dono === "3" ? rotulo("+", "#f0b429", "#4a2f00") : rotulo(Number(valor), cor(dono === "1" ? "--ct-acento" : "--ct-tinta"), papel);
         m.material.needsUpdate = true;
       }
       parede.material.uniforms.cor.value.set(cor("--ct-tinta"));

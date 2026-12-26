@@ -1,15 +1,19 @@
 import "server-only";
 import { historico } from "./cartelas";
-import { conferencias, retiradas } from "./dinheiro";
+import { banco } from "./banco";
+import { conferencias, rendimentos, retiradas } from "./dinheiro";
+import { duplas } from "./dupla";
 import { apostas, objetivoAtual } from "./jogo";
 import { hojeAqui } from "./regras";
 import { montarRelatorio } from "./relatorio";
-import { casal } from "./sessao";
 
-/** Os dados dos dois, prontos para a planilha e para o PDF. */
-export async function relatorioDoCasal(agora: Date) {
-  const [{ pessoas }, h, objetivo, premios, saidas, contadas] = await Promise.all([casal(), historico(), objetivoAtual(), apostas(), retiradas(), conferencias()]);
-  return montarRelatorio({ ...h, nomes: [pessoas[0].nome, pessoas[1]?.nome ?? "Seu par"], objetivo, apostas: premios, retiradas: saidas, conferencias: contadas }, agora);
+/** Os dados dos dois, prontos para a planilha e para o PDF. Quem chama confere antes se a pessoa pode ver. */
+export async function relatorioDe(agora: Date) {
+  const [pessoas, h, objetivo, premios, saidas, contadas, rendeu, emDupla] = await Promise.all([
+    banco().query<{ id: number; nome: string }>("select id, nome from usuarios"), historico(), objetivoAtual(), apostas(), retiradas(), conferencias(), rendimentos(), duplas(),
+  ]);
+  const nome = (id: number) => pessoas.rows.find((p) => p.id === id)?.nome ?? "Seu par";
+  return montarRelatorio({ ...h, nomes: [nome(1), nome(2)], objetivo, apostas: premios, retiradas: saidas, conferencias: contadas, rendimentos: rendeu, emDupla }, agora);
 }
 
 export const baixar = (bytes: Uint8Array, tipo: string, extensao: string, agora: Date) =>

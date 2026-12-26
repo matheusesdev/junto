@@ -1,12 +1,15 @@
 import { aparelhosDe, enviar } from "./avisos";
 import { banco, transacao } from "./banco";
 import { parceiroDe, type Resultado } from "./contas";
-import type { Conferencia, Retirada } from "./pote";
+import type { Conferencia, Rendimento, Retirada } from "./pote";
 import { linhaUnica, reais } from "./regras";
 
 const AQUI = "at time zone 'America/Sao_Paulo'";
 const GUARDADO = "(select coalesce(sum(valor), 0)::int from bolinhas where marcada_em is not null)";
-const SALDO = `greatest(0, ${GUARDADO} - (select coalesce(sum(valor), 0)::int from retiradas))`;
+const RENDEU = "(select coalesce(sum(valor), 0)::int from rendimentos)";
+const SALDO = `greatest(0, ${GUARDADO} + ${RENDEU} - (select coalesce(sum(valor), 0)::int from retiradas))`;
+/** SQL: o que vale para o objetivo, antes de tirar a base. Usado também por quem guarda objetivo, fotos e bilhetes. */
+export const PARA_OBJETIVO = `(${GUARDADO} + ${RENDEU} - (select coalesce(sum(valor), 0)::int from retiradas where not do_objetivo))`;
 const valido = (v: number, minimo: number) => Number.isInteger(v) && v >= minimo && v <= 999_999;
 
 /** Da mais antiga à mais nova. */
@@ -47,6 +50,36 @@ export async function avisarRetirada(eu: { id: number; nome: string }, valor: nu
   if (par) await enviar(await aparelhosDe(par.id), { titulo: `${eu.nome} retirou ${reais(valor)}`, corpo: `Para: ${motivo}`, url: "/nos-dois#dinheiro" });
 }
 
+/* ---------- Rendimento ---------- */
+/** Do mais antigo ao mais novo. */
+export async function rendimentos(): Promise<Rendimento[]> {
+  const { rows } = await banco().query<Rendimento>(
+    `select id::text, usuario_id as "usuarioId", valor,
+            to_char(criado_em ${AQUI}, 'YYYY-MM-DD') as dia, to_char(criado_em ${AQUI}, 'HH24:MI') as hora
+       from rendimentos order by criado_em, id`,
+  );
+  return rows;
+}
+
+/** Só a sobra da última conferência pode virar rendimento: assim ele nunca inventa dinheiro, e um toque duplo não conta duas vezes. */
+export async function render(eu: { id: number }, valor: number): Promise<Resultado<null>> {
+  return transacao(async (c) => {
+    await c.query("lock table rendimentos in share row exclusive mode");
+    const { rows } = await c.query<{ sobra: number }>(`select valor - ${SALDO} as sobra from conferencias order by id desc limit 1`);
+    if (!valido(valor, 1) || valor > (rows[0]?.sobra ?? 0)) return { ok: false, erro: "O pote mudou desde a contagem. Confiram de novo." };
+    await c.query("insert into rendimentos (usuario_id, valor) values ($1, $2)", [eu.id, valor]);
+    return { ok: true, valor: null };
+  });
+}
+export async function desfazerRendimento(id: string): Promise<void> {
+  if (/^\d{1,18}$/.test(id)) await banco().query("delete from rendimentos where id = $1", [id]);
+}
+export async function avisarRendimento(eu: { id: number; nome: string }, valor: number): Promise<void> {
+  const par = await parceiroDe(eu.id);
+  if (par) await enviar(await aparelhosDe(par.id), { titulo: `O dinheiro de vocês rendeu ${reais(valor)}`, corpo: `${eu.nome} anotou. Tem bolinha dourada no pote.`, url: "/nos-dois#dinheiro" });
+}
+
+/* ---------- Conferência ---------- */
 /** Da mais antiga à mais nova. */
 export async function conferencias(): Promise<Conferencia[]> {
   const { rows } = await banco().query<Conferencia>(

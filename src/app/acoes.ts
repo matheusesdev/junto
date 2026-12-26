@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
-import { criarCartela, definirMarca } from "@/lib/cartelas";
+import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
 import { autenticar, criarConta, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
 import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
 import { avisarMarco, guardarMarco, tirarMarco, verMarco } from "@/lib/caminho";
-import { avisarRetirada, conferir, desfazerRetirada, retirar, verDesafio } from "@/lib/dinheiro";
+import { abrirBilhete, avisarBilhete, escreverBilhete, rasgarBilhete } from "@/lib/bilhetes";
+import { avisarRendimento, avisarRetirada, conferir, desfazerRendimento, desfazerRetirada, render, retirar, verDesafio } from "@/lib/dinheiro";
+import { avisarDupla, combinar, descombinar } from "@/lib/dupla";
 import { lerLembrete } from "@/lib/regras";
 import { encerrarSessao, exigirUsuario, iniciarSessao, tokenAtual } from "@/lib/sessao";
 
@@ -55,6 +57,16 @@ export async function marcar(bolinhaId: string, marcada: boolean): Promise<boole
   const eu = await exigirUsuario();
   const ok = await definirMarca(eu.id, String(bolinhaId), marcada === true);
   // Depois da resposta, para o toque não esperar pelo aviso.
+  if (ok && marcada === true) after(() => avisarPar(eu).catch((e) => console.error("Aviso ao par falhou", e)));
+  if (ok && marcada !== true) await devolverTrofeus();
+  revalidatePath("/", "layout");
+  return ok;
+}
+
+/** Dinheiro extra: todas de uma vez, ou nenhuma. */
+export async function marcarVarias(ids: string[], marcada: boolean): Promise<boolean> {
+  const eu = await exigirUsuario();
+  const ok = Array.isArray(ids) && (await definirMarcas(eu.id, ids.map(String), marcada === true));
   if (ok && marcada === true) after(() => avisarPar(eu).catch((e) => console.error("Aviso ao par falhou", e)));
   if (ok && marcada !== true) await devolverTrofeus();
   revalidatePath("/", "layout");
@@ -120,9 +132,9 @@ export async function mandarProvocacao(frase: string): Promise<string | null> {
   return null;
 }
 
-export async function surpresaVista(tipo: "provocacao" | "mes" | "desafio" | "marco", qual: string): Promise<void> {
+export async function surpresaVista(tipo: "provocacao" | "mes" | "desafio" | "marco" | "bilhete", qual: string): Promise<void> {
   const eu = await exigirUsuario();
-  await (tipo === "marco" ? verMarco(eu.id, Number(qual)) : tipo === "desafio" ? verDesafio(eu.id, Number(qual)) : (tipo === "mes" ? verMes : verProvocacao)(eu.id, String(qual)));
+  await (tipo === "bilhete" ? abrirBilhete(eu.id, String(qual)) : tipo === "marco" ? verMarco(eu.id, Number(qual)) : tipo === "desafio" ? verDesafio(eu.id, Number(qual)) : (tipo === "mes" ? verMes : verProvocacao)(eu.id, String(qual)));
   revalidatePath("/", "layout");
 }
 
@@ -185,6 +197,60 @@ export async function salvarMarco(dados: FormData): Promise<string | null> {
 export async function apagarMarco(id: string): Promise<string | null> {
   await exigirUsuario();
   await tirarMarco(String(id));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function anotarRendimento(valor: number): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const r = await render(eu, Number(valor));
+  if (!r.ok) return r.erro;
+  after(() => avisarRendimento(eu, Number(valor)).catch((e) => console.error("Aviso do rendimento falhou", e)));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function apagarRendimento(id: string): Promise<string | null> {
+  await exigirUsuario();
+  await desfazerRendimento(String(id));
+  await devolverTrofeus();
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function salvarBilhete(d: { base: number; parte: number; texto: string }): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const parte = Number(d?.parte);
+  const r = await escreverBilhete(eu, { base: Number(d?.base), parte, texto: String(d?.texto ?? "") });
+  if (!r.ok) return r.erro;
+  if (r.valor.novo) after(() => avisarBilhete(eu, parte).catch((e) => console.error("Aviso do bilhete falhou", e)));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function apagarBilhete(id: string): Promise<string | null> {
+  const eu = await exigirUsuario();
+  await rasgarBilhete(eu, String(id));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function combinarDupla(d: { mes: string; meta: number }): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const mes = String(d?.mes), meta = Number(d?.meta);
+  const r = await combinar(eu, { mes, meta });
+  if (!r.ok) return r.erro;
+  await devolverTrofeus();
+  if (r.valor.mudou) after(() => avisarDupla(eu, mes, meta).catch((e) => console.error("Aviso do mês em dupla falhou", e)));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function descombinarDupla(mes: string): Promise<string | null> {
+  await exigirUsuario();
+  const r = await descombinar(String(mes));
+  if (!r.ok) return r.erro;
+  await devolverTrofeus();
   revalidatePath("/", "layout");
   return null;
 }

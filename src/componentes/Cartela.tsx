@@ -1,12 +1,13 @@
 "use client";
 
 import { useOptimistic, useRef, useState, useTransition } from "react";
-import { marcar } from "@/app/acoes";
+import { marcar, marcarVarias } from "@/app/acoes";
 import type { Bolinha, Cartela as Dados } from "@/lib/cartelas";
 import { reais, VALORES } from "@/lib/regras";
 import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
 import { UndoToast } from "./easyui/UndoToast";
+import { Extra } from "./Extra";
 import { avisarPote } from "./pote/avisos";
 
 const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -44,11 +45,11 @@ function marco(antes: number, depois: number, meta: number) {
   return undefined;
 }
 
-type Aviso = { chave: number; texto: string; detalhe?: string; falhou?: boolean; desfazer?: Bolinha };
+type Aviso = { chave: number; texto: string; detalhe?: string; falhou?: boolean; desfazer?: Bolinha[] };
 
 export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boolean; previsao?: string | null }) {
-  const [bolinhas, mudar] = useOptimistic(dados.bolinhas, (lista, m: { id: string; marcada: boolean }) =>
-    lista.map((b) => (b.id === m.id ? { ...b, marcada: m.marcada } : b)),
+  const [bolinhas, mudar] = useOptimistic(dados.bolinhas, (lista, m: { ids: string[]; marcada: boolean }) =>
+    lista.map((b) => (m.ids.includes(b.id) ? { ...b, marcada: m.marcada } : b)),
   );
   const [, iniciar] = useTransition();
   const [filtro, setFiltro] = useState<number | null>(null);
@@ -62,7 +63,7 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
   function definir(b: Bolinha, marcada: boolean) {
     if (!marcada) avisarPote({ tipo: "tirou", id: b.id });
     iniciar(async () => {
-      mudar({ id: b.id, marcada });
+      mudar({ ids: [b.id], marcada });
       const ok = await marcar(b.id, marcada).catch(() => false);
       if (!ok) {
         if (marcada) avisarPote({ tipo: "tirou", id: b.id });
@@ -76,10 +77,37 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
   function tocar(b: Bolinha, el: HTMLElement) {
     if (b.marcada) return setParaDesmarcar(b);
     definir(b, true);
-    avisar({ texto: `${reais(b.valor)} guardados`, detalhe: marco(guardado, guardado + b.valor, dados.meta), desfazer: b });
+    avisar({ texto: `${reais(b.valor)} guardados`, detalhe: marco(guardado, guardado + b.valor, dados.meta), desfazer: [b] });
     avisarPote({ tipo: "guardou", id: b.id, valor: b.valor, de: el.getBoundingClientRect() });
     navigator.vibrate?.(12);
     ondular(grade.current!, el);
+  }
+
+  function definirVarias(lista: Bolinha[], marcada: boolean) {
+    const ids = lista.map((b) => b.id);
+    if (!marcada) for (const id of ids) avisarPote({ tipo: "tirou", id });
+    iniciar(async () => {
+      mudar({ ids, marcada });
+      const ok = await marcarVarias(ids, marcada).catch(() => false);
+      if (ok) {
+        if (marcada && bolinhas.every((x) => x.marcada || ids.includes(x.id))) window.scrollTo({ top: 0 });
+        return;
+      }
+      if (marcada) for (const id of ids) avisarPote({ tipo: "tirou", id });
+      avisar({ texto: marcada ? "Não foi salvo. Nenhuma bolinha foi marcada; tente de novo." : "Não foi desfeito. Verifique a internet e tente de novo.", falhou: true });
+    });
+  }
+
+  /** Dinheiro extra: as bolinhas voam em fila. As últimas saem juntas, para a fila não demorar. */
+  function guardarExtra(lista: Bolinha[]) {
+    const soma = lista.reduce((a, b) => a + b.valor, 0);
+    definirVarias(lista, true);
+    avisar({ texto: `${reais(soma)} guardados`, detalhe: marco(guardado, guardado + soma, dados.meta), desfazer: lista });
+    navigator.vibrate?.([12, 40, 12, 40, 20]);
+    lista.forEach((b, i) => {
+      const el = grade.current?.querySelector(`[data-id="${b.id}"]`);
+      if (el) setTimeout(() => avisarPote({ tipo: "guardou", id: b.id, valor: b.valor, de: el.getBoundingClientRect() }), calmo() ? 0 : 350 + Math.min(i, 24) * 70);
+    });
   }
 
   function desmarcar() {
@@ -101,6 +129,7 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
       </span>
 
       {previsao && <p className="cf-previsao">{previsao}</p>}
+      {minha && <Extra bolinhas={bolinhas} marcar={guardarExtra} />}
 
       <div className="cf-filtros" role="group" aria-label="Destacar bolinhas por valor">
         {VALORES.map((v) => {
@@ -122,7 +151,7 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
           const classe = `cf-bola${b.marcada ? " cheia" : ""}${filtro && filtro !== b.valor ? " apagada" : ""}`;
           const nome = `${b.valor} reais`;
           return minha ? (
-            <button key={b.id} className={classe} aria-pressed={b.marcada} aria-label={nome} onClick={(e) => {
+            <button key={b.id} data-id={b.id} className={classe} aria-pressed={b.marcada} aria-label={nome} onClick={(e) => {
               // A tinta se espalha a partir do ponto tocado.
               const r = e.currentTarget.getBoundingClientRect();
               if (e.detail) { e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`); }
@@ -144,7 +173,7 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
           duration={aviso.falhou ? 0 : 6000}
           showProgress={!aviso.falhou}
           restoredMessage="Desmarcado"
-          onUndo={aviso.desfazer && (() => definir(aviso.desfazer!, false))}
+          onUndo={aviso.desfazer && (() => (aviso.desfazer!.length > 1 ? definirVarias(aviso.desfazer!, false) : definir(aviso.desfazer![0], false)))}
         />
       )}
       <SettleModal

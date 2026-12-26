@@ -2,7 +2,9 @@ import { aparelhosDe, enviar } from "./avisos";
 import { banco, transacao } from "./banco";
 import { todasAsMarcas } from "./cartelas";
 import { parceiroDe, type Resultado } from "./contas";
-import { retiradas } from "./dinheiro";
+import { PARA_OBJETIVO, rendimentos, retiradas } from "./dinheiro";
+import { duplas } from "./dupla";
+import { movimentos } from "./pote";
 import { hojeAqui, linhaUnica, PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
 import { CHAVES, trofeusDe } from "./trofeus";
 
@@ -38,8 +40,7 @@ export async function definirObjetivo(d: { nome: string; valor: number; foto?: B
   return transacao(async (c) => {
     await c.query("lock table objetivo in share row exclusive mode");
     const { rows } = await c.query<{ base: number; valor: number; total: number }>(
-      `select base, valor, (select coalesce(sum(valor), 0)::int from bolinhas where marcada_em is not null)
-                         - (select coalesce(sum(valor), 0)::int from retiradas where not do_objetivo) as total from objetivo`,
+      `select base, valor, ${PARA_OBJETIVO} as total from objetivo`,
     );
     const atual = rows[0];
     const proximo = d.novo && atual && atual.total - atual.base >= atual.valor;
@@ -51,7 +52,7 @@ export async function definirObjetivo(d: { nome: string; valor: number; foto?: B
       [nome, d.valor, base, d.foto ?? null, proximo || d.foto !== undefined],
     );
     // Corrigir o nome vale também para o álbum. O de objetivos anteriores fica como estava.
-    await c.query("update marcos set objetivo = $2 where base = $1 and objetivo <> $2", [base, nome]);
+    for (const t of ["marcos", "bilhetes"]) await c.query(`update ${t} set objetivo = $2 where base = $1 and objetivo <> $2`, [base, nome]);
     return { ok: true, valor: null };
   });
 }
@@ -68,6 +69,7 @@ export async function apostas(): Promise<Map<string, Aposta>> {
 export async function apostar(eu: { id: number; nome: string }, texto: string): Promise<Resultado<{ mudou: boolean; premio: string }>> {
   const premio = linhaUnica(texto).replace(/^quem perder,?\s+/i, "").replace(/\.+$/, "");
   if (premio.length < 1 || premio.length > TEXTO_MAXIMO) return { ok: false, erro: `Escreva o que quem perder faz, com até ${TEXTO_MAXIMO} letras.` };
+  if ((await duplas()).has(hojeAqui().slice(0, 7))) return { ok: false, erro: "Este mês é em dupla: ninguém perde, então não tem aposta." };
   const { rowCount } = await banco().query(
     `insert into apostas (mes, premio, usuario_id) values (to_char(now() ${AQUI}, 'YYYY-MM'), $1, $2)
      on conflict (mes) do update set premio = $1, usuario_id = $2, mudada_em = clock_timestamp() where apostas.premio <> $1`,
@@ -227,9 +229,9 @@ export async function erguerTrofeus(usuarioId: number, chaves: string[]): Promis
 }
 /** Quando uma bolinha é desmarcada, o troféu que deixou de valer volta a ter cerimônia se for ganho de novo. */
 export async function devolverTrofeus(): Promise<void> {
-  const [marcas, objetivo, saidas] = await Promise.all([todasAsMarcas(), objetivoAtual(), retiradas()]);
+  const [marcas, objetivo, saidas, rendeu, emDupla] = await Promise.all([todasAsMarcas(), objetivoAtual(), retiradas(), rendimentos(), duplas()]);
   await Promise.all([1, 2].map((id) => {
-    const valem = trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7), saidas).filter((t) => t.ganhou).map((t) => t.chave);
+    const valem = trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7), movimentos(saidas, rendeu), emDupla).filter((t) => t.ganhou).map((t) => t.chave);
     return banco().query("delete from trofeus where usuario_id = $1 and chave <> all($2::text[])", [id, valem]);
   }));
 }

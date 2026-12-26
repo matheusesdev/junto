@@ -16,7 +16,8 @@ export type Surpresa =
   | { tipo: "provocacao"; qual: string; texto: string }
   | { tipo: "desafio"; qual: string; texto: string; passou: boolean }
   | { tipo: "marco"; qual: string; texto: string; parte: Parte; temFoto: boolean }
-  | { tipo: "mes"; qual: string; mes: string; titulo: string; placar: string; premio: string | null };
+  | { tipo: "bilhete"; qual: string; texto: string; parte: Parte; quando: string }
+  | { tipo: "mes"; dupla?: boolean; qual: string; mes: string; titulo: string; placar: string; premio: string | null };
 
 const CHEGOU: Record<Parte, string> = { 25: "Um quarto do caminho!", 50: "Metade do caminho!", 75: "Falta só um quarto!", 100: "Vocês chegaram!" };
 
@@ -62,7 +63,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
   const par = provocar?.par ?? "Seu par";
   return (
     <>
-      <AccessibleDialog open={atual !== null} onOpenChange={(a) => !a && fechar()} label={atual?.tipo === "mes" ? "Resultado do mês" : atual?.tipo === "desafio" ? "Desafio da semana" : atual?.tipo === "marco" ? "Caminho do objetivo" : `Surpresa de ${par}`} className="cf-surpresa">
+      <AccessibleDialog open={atual !== null} onOpenChange={(a) => !a && fechar()} label={atual?.tipo === "mes" ? "Resultado do mês" : atual?.tipo === "desafio" ? "Desafio da semana" : atual?.tipo === "marco" ? "Caminho do objetivo" : atual?.tipo === "bilhete" ? `Bilhete de ${par}` : `Surpresa de ${par}`} className="cf-surpresa">
         {atual && (
           <>
             <div className="cf-surpresa-fala" aria-live="polite">
@@ -73,8 +74,8 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={calmo ? { duration: 0.2 } : { type: "spring", duration: 0.55, bounce: 0.45, delay: aberta ? 0.12 : 0.5 }}
               >
-                {!aberta ? (atual.tipo === "mes" ? <>Acabou {atual.mes}. Quem será que ganhou?</> : atual.tipo === "desafio" ? <>Ei! {atual.passou ? "Semana passada vocês aprontaram" : "Olha o que vocês dois aprontaram"}…</> : atual.tipo === "marco" ? <>Parem tudo. Olhem onde vocês estão…</> : <>Psiu… {par} deixou uma coisa pra você.</>)
-                  : atual.tipo === "mes" ? <>{atual.titulo}</> : atual.tipo === "desafio" ? <>Desafio cumprido!</> : atual.tipo === "marco" ? <>{CHEGOU[atual.parte]}</> : <>“{atual.texto}”</>}
+                {!aberta ? (atual.tipo === "mes" ? <>Acabou {atual.mes}. {atual.dupla ? "Será que vocês bateram a meta?" : "Quem será que ganhou?"}</> : atual.tipo === "desafio" ? <>Ei! {atual.passou ? "Semana passada vocês aprontaram" : "Olha o que vocês dois aprontaram"}…</> : atual.tipo === "marco" ? <>Parem tudo. Olhem onde vocês estão…</> : atual.tipo === "bilhete" ? <>{par} deixou um bilhete esperando você chegar aqui…</> : <>Psiu… {par} deixou uma coisa pra você.</>)
+                  : atual.tipo === "mes" ? <>{atual.titulo}</> : atual.tipo === "desafio" ? <>Desafio cumprido!</> : atual.tipo === "marco" ? <>{CHEGOU[atual.parte]}</> : atual.tipo === "bilhete" ? <>Para você</> : <>“{atual.texto}”</>}
               </motion.div>
             </div>
             <motion.button
@@ -99,11 +100,16 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
               ))}
             </motion.button>
             {!aberta ? (
-              <PressButton size="lg" fullWidth onClick={revelar}>{atual.tipo === "mes" ? "Ver quem ganhou" : atual.tipo === "desafio" ? "O que foi?" : atual.tipo === "marco" ? "Onde a gente está?" : "Ver o que é"}</PressButton>
+              <PressButton size="lg" fullWidth onClick={revelar}>{atual.tipo === "bilhete" ? "Abrir o bilhete" : atual.tipo === "mes" ? (atual.dupla ? "Ver se deu" : "Ver quem ganhou") : atual.tipo === "desafio" ? "O que foi?" : atual.tipo === "marco" ? "Onde a gente está?" : "Ver o que é"}</PressButton>
             ) : atual.tipo === "desafio" ? (
               <>
                 <p className="cf-surpresa-nota">{atual.texto}: feito, com {par} no mesmo time.</p>
                 <PressButton size="lg" fullWidth onClick={fechar}>Que venha o próximo</PressButton>
+              </>
+            ) : atual.tipo === "bilhete" ? (
+              <>
+                <blockquote className="cf-carta"><p>{atual.texto}</p><footer>{par}, em {atual.quando}, para abrir em {atual.parte}% do caminho</footer></blockquote>
+                <PressButton size="lg" fullWidth onClick={fechar}>Guardar no caminho</PressButton>
               </>
             ) : atual.tipo === "marco" ? (
               <>

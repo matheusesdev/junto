@@ -11,10 +11,13 @@ import { bolinhasNoPote, situacaoDe, todasAsMarcas, versao } from "@/lib/cartela
 import { desafios } from "@/lib/desafios";
 import { marcos, marcoVisto } from "@/lib/caminho";
 import { chegaramA, ordemDo } from "@/lib/marcos";
-import { desafioVisto, retiradas } from "@/lib/dinheiro";
+import { bilhetes } from "@/lib/bilhetes";
+import { desafioVisto, rendimentos, retiradas } from "@/lib/dinheiro";
+import { duplas } from "@/lib/dupla";
+import { andamentoDaDupla } from "@/lib/duplas";
 import { MAXIMO } from "@/lib/fisica";
 import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual, trofeusErguidos } from "@/lib/jogo";
-import { paraObjetivo, saldo } from "@/lib/pote";
+import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { campeoes, hojeAqui, mesAnterior, nomeDoMes, reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 import { trofeusDe } from "@/lib/trofeus";
@@ -26,18 +29,21 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const hoje = hojeAqui();
   const mesAtual = hoje.slice(0, 7);
   const mesPassado = mesAnterior(mesAtual);
-  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto] = await Promise.all([
+  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto, rendeu, emDupla, cartas] = await Promise.all([
     retiradas(), desafioVisto(eu.id), bolinhasNoPote(MAXIMO), situacaoDe(eu.id), todasAsMarcas(), objetivoAtual(),
-    dadosProvocar(eu, par), naoVistas(eu.id), faltaVerMes(eu.id, mesPassado), apostas(), trofeusErguidos(eu.id), marcos(), marcoVisto(eu.id),
+    dadosProvocar(eu, par), naoVistas(eu.id), faltaVerMes(eu.id, mesPassado), apostas(), trofeusErguidos(eu.id), marcos(), marcoVisto(eu.id), rendimentos(), duplas(), bilhetes(eu),
   ]);
   const partes: [number, number] = [0, 0];
   for (const m of marcas) partes[m.usuarioId - 1] += m.valor;
   const juntos = partes[0] + partes[1];
-  const trofeus = trofeusDe(marcas, eu.id, objetivo, mesAtual, saidas);
+  const mexeu = movimentos(saidas, rendeu);
+  const retirado = saidas.reduce((a, s) => a + s.valor, 0);
+  const rendido = rendeu.reduce((a, r) => a + r.valor, 0);
+  const trofeus = trofeusDe(marcas, eu.id, objetivo, mesAtual, mexeu, emDupla);
   const ganhos = trofeus.filter((t) => t.ganhou);
 
   const surpresas: Surpresa[] = chegaram.map((p) => ({ tipo: "provocacao", qual: p.id, texto: p.texto }));
-  const fim = faltaMes && par ? campeoes(marcas, [1, 2], mesAtual).find((c) => c.mes === mesPassado) : undefined;
+  const fim = faltaMes && par ? campeoes(marcas, [1, 2], mesAtual, emDupla).find((c) => c.mes === mesPassado) : undefined;
   if (fim) {
     const nome = (id: number) => (id === eu.id ? eu.nome : par!.nome);
     const premio = fim.lider && premios.get(mesPassado)?.premio;
@@ -49,29 +55,41 @@ export default async function Dentro({ children }: { children: ReactNode }) {
     });
   }
 
+  const dupla = faltaMes && par ? emDupla.get(mesPassado) : undefined;
+  if (dupla) {
+    const { juntos: soma, bateu, falta } = andamentoDaDupla(marcas, dupla);
+    surpresas.push({
+      tipo: "mes", dupla: true, qual: mesPassado, mes: nomeDoMes(mesPassado).toLowerCase().split(" ")[0], premio: null,
+      titulo: bateu ? "Vocês conseguiram!" : soma >= dupla.meta * 0.8 ? "Foi por pouco!" : "Dessa vez não deu",
+      placar: `Juntaram ${reais(soma)} no mês em dupla. ${bateu ? `A meta era ${reais(dupla.meta)}.` : `Faltaram ${reais(falta)} para a meta.`}`,
+    });
+  }
+
   const { atual, anterior } = desafios(marcas, hoje);
   // Quem não abriu desde domingo ainda comemora o da semana passada.
   for (const d of [anterior, atual])
     if (par && d?.cumprido && d.semana > visto) surpresas.push({ tipo: "desafio", qual: String(d.semana), texto: d.titulo, passou: d !== atual });
 
-  const noPote = saldo(juntos, saidas);
-  const guardadoParaEle = objetivo && paraObjetivo(juntos, objetivo.base, saidas);
+  const noPote = saldo(juntos, mexeu);
+  const guardadoParaEle = objetivo && paraObjetivo(juntos, objetivo.base, mexeu);
   const rumo = objetivo && guardadoParaEle! / objetivo.valor;
   const parte = objetivo && chegaramA(guardadoParaEle!, objetivo.valor);
   if (objetivo && parte && ordemDo(objetivo.base, parte) > marcoJaVisto)
     surpresas.push({ tipo: "marco", qual: String(ordemDo(objetivo.base, parte)), texto: objetivo.nome, parte, temFoto: fotos.some((f) => f.base === objetivo.base && f.parte === parte) });
+  // Um bilhete só aparece depois que chegaram ao ponto dele.
+  if (par) for (const c of cartas) if (c.de !== eu.id && c.chegou && !c.lido) surpresas.push({ tipo: "bilhete", qual: c.id, texto: c.texto!, parte: c.parte, quando: c.dia.split("-").reverse().join("/") });
   return (
     <div className="ct-app cf-app">
       <Navegacao versao={agora} />
       <RenovarAvisos />
       <div className="ct-meio">
         <Topo />
-        <Juntos eu={eu.id} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} saldo={noPote} {...pote}>
+        <Juntos eu={eu.id} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} saldo={noPote} retirado={retirado} rendeu={rendido} emDupla={emDupla.has(mesAtual)} {...pote}>
           {juntos === 0 ? (
             <p className="ct-sub">Marque a primeira bolinha: ela cai no pote.</p>
           ) : (
             <>
-            {noPote < juntos && <p className="ct-sub">Vocês já guardaram {reais(juntos)} e usaram {reais(juntos - noPote)}.</p>}
+            {retirado + rendido > 0 && <p className="ct-sub">Vocês já guardaram {reais(juntos)}{retirado > 0 && `${rendido ? "," : " e"} usaram ${reais(retirado)}`}{rendido > 0 && ` e o dinheiro rendeu ${reais(rendido)}`}.</p>}
             <div className="ct-regua cf-regua">
               <div className="ct-regua-fatias">
                 {pessoas.map((p, i) => (

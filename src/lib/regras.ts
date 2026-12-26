@@ -117,9 +117,9 @@ export function calcularPlacar(marcas: Marca[], ids: [number, number]): Placar {
   return { disputas, pontos, lider: quemTemMais(pontos[0], pontos[1]) ?? quemTemMais(a.valores.total, b.valores.total) };
 }
 
-/** Placar final de cada mês já encerrado em que alguém guardou, do mais recente ao mais antigo. */
-export function campeoes(marcas: Marca[], ids: [number, number], mesAtual: string) {
-  const meses = [...new Set(marcas.map((m) => m.dia.slice(0, 7)))].filter((mes) => mes < mesAtual);
+/** Placar final de cada mês já encerrado em que alguém guardou, do mais recente ao mais antigo. Mês em dupla não tem campeão. */
+export function campeoes(marcas: Marca[], ids: [number, number], mesAtual: string, emDupla: { has(mes: string): boolean } = new Set<string>()) {
+  const meses = [...new Set(marcas.map((m) => m.dia.slice(0, 7)))].filter((mes) => mes < mesAtual && !emDupla.has(mes));
   return meses
     .sort()
     .reverse()

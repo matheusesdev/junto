@@ -5,6 +5,7 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { apagarMarco, salvarMarco } from "@/app/acoes";
 import { FRASE_MAXIMA, NOMES, PARTES, valorDo, type Parte } from "@/lib/marcos";
 import { reais } from "@/lib/regras";
+import { Bilhetes, type Carta } from "./Bilhete";
 import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
 import { diminuir } from "./foto";
@@ -12,15 +13,15 @@ import { Historias, type Tela } from "./Historias";
 import { useEnvio } from "./useEnvio";
 
 export type Foto = { id: string; parte: Parte; foto: string; frase: string; dono: number; quem: string; quando: string };
-type Album = { base: number; objetivo: string; fotos: Foto[] };
+type Album = { base: number; objetivo: string; fotos: Foto[]; cartas: Carta[] };
 
 const endereco = (f: Foto) => `/objetivo/marco/${f.id}?v=${f.foto}`;
 const CORES = ["noite", "cobre", "noite", "cobre"] as const;
 
-const telasDo = ({ objetivo, fotos }: Album): Tela[] =>
-  fotos.map((f, i) => ({
-    id: f.id, cor: CORES[i % 4],
-    conteudo: (
+/** Em cada ponto, a foto e depois os bilhetes que já abriram. */
+const telasDo = ({ objetivo, fotos, cartas }: Album): Tela[] =>
+  PARTES.flatMap((parte): Tela[] => [
+    ...fotos.filter((f) => f.parte === parte).map((f) => ({ id: f.id, cor: CORES[PARTES.indexOf(parte)], conteudo: (
       <div className="cf-album-tela">
         <figure>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -30,8 +31,14 @@ const telasDo = ({ objetivo, fotos }: Album): Tela[] =>
         <h2>{NOMES[f.parte]}</h2>
         <p>{objetivo}. {f.quem}, {f.quando}.</p>
       </div>
-    ),
-  }));
+    ) })),
+    ...cartas.filter((c) => c.parte === parte && c.texto !== null && (c.lido || !c.meu)).map((c) => ({ id: `carta-${c.id}`, cor: CORES[(PARTES.indexOf(parte) + 1) % 4], conteudo: (
+      <div className="cf-album-tela">
+        <blockquote className="cf-carta"><p>{c.texto}</p><footer>{c.quem}, {c.quando}</footer></blockquote>
+        <h2>{NOMES[parte]}</h2>
+      </div>
+    ) })),
+  ]);
 
 function Formulario({ base, parte, foto, pronto }: { base: number; parte: Parte; foto: Foto | null; pronto: () => void }) {
   const [nova, setNova] = useState<{ blob: Blob; url: string } | null>(null);
@@ -94,16 +101,17 @@ function Formulario({ base, parte, foto, pronto }: { base: number; parte: Parte;
 }
 
 /** A trilha do objetivo atual: uma foto a cada quarto. No fim, vira o álbum. */
-export function Caminho({ objetivo, anteriores }: { objetivo: { nome: string; base: number; valor: number; guardado: number; fotos: Foto[] }; anteriores: Album[] }) {
-  const { nome, base, valor, guardado, fotos } = objetivo;
+export function Caminho({ objetivo, anteriores, par }: { objetivo: { nome: string; base: number; valor: number; guardado: number; fotos: Foto[]; cartas: Carta[] }; anteriores: Album[]; par: string | null }) {
+  const { nome, base, valor, guardado, fotos, cartas } = objetivo;
   const [mexendo, setMexendo] = useState<Parte | null>(null);
   const [vendo, setVendo] = useState<{ base: number; inicio: number } | null>(null);
-  const atual: Album = { base, objetivo: nome, fotos };
+  const atual: Album = { base, objetivo: nome, fotos, cartas };
   const album = vendo && [atual, ...anteriores].find((a) => a.base === vendo.base);
+  const telas = album ? telasDo(album) : [];
   return (
     <section className="ct-cartao cf-caminho" id="caminho">
       <h2 className="ct-h2">O caminho até lá</h2>
-      <p>Uma foto a cada quarto do objetivo. No fim, vira o álbum de como vocês chegaram.</p>
+      <p>Uma foto a cada quarto do objetivo{par && ", e bilhetes que só abrem quando vocês chegam lá"}. No fim, vira o álbum de como vocês chegaram.</p>
       <ol className="cf-trilha">
         {PARTES.map((parte, i) => {
           const foto = fotos.find((f) => f.parte === parte) ?? null;
@@ -118,7 +126,7 @@ export function Caminho({ objetivo, anteriores }: { objetivo: { nome: string; ba
               {i < 3 && <span className="cf-trecho is-saida" aria-hidden><i style={cheio(i + 1)} /></span>}
               <span className="cf-pedra ct-num">{parte}%</span>
               {foto ? (
-                <button type="button" className="cf-polaroide" onClick={() => setVendo({ base, inicio: fotos.indexOf(foto) })} aria-label={`Ver a foto de ${NOMES[parte].toLowerCase()}`}>
+                <button type="button" className="cf-polaroide" onClick={() => setVendo({ base, inicio: telasDo(atual).findIndex((t) => t.id === foto.id) })} aria-label={`Ver a foto de ${NOMES[parte].toLowerCase()}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={endereco(foto)} alt="" loading="lazy" />
                 </button>
@@ -138,22 +146,23 @@ export function Caminho({ objetivo, anteriores }: { objetivo: { nome: string; ba
                 ) : (
                   <p className="ct-kpi-pe">{chegou ? `Vocês passaram de ${reais(alvo)}.` : `Faltam ${reais(alvo - guardado)}.`}</p>
                 )}
+                {par && <Bilhetes base={base} parte={parte} chegou={chegou} par={par} cartas={cartas.filter((c) => c.parte === parte)} />}
               </div>
             </li>
           );
         })}
       </ol>
-      {fotos.length > 1 && <PressButton size="lg" onClick={() => setVendo({ base, inicio: 0 })}>Ver o álbum</PressButton>}
+      {telasDo(atual).length > 1 && <PressButton size="lg" onClick={() => setVendo({ base, inicio: 0 })}>Ver o álbum</PressButton>}
       {anteriores.length > 0 && (
         <div className="cf-anteriores">
           <h3 className="cf-subtitulo">Álbuns de objetivos anteriores</h3>
-          {anteriores.map((a) => <button key={a.base} type="button" className="cf-link" onClick={() => setVendo({ base: a.base, inicio: 0 })}>{a.objetivo}, {a.fotos.length} {a.fotos.length === 1 ? "foto" : "fotos"}</button>)}
+          {anteriores.map((a) => <button key={a.base} type="button" className="cf-link" onClick={() => setVendo({ base: a.base, inicio: 0 })}>{a.objetivo}, {[[a.fotos.length, "foto"], [telasDo(a).length - a.fotos.length, "bilhete"]].filter(([n]) => n).map(([n, t]) => `${n} ${t}${n === 1 ? "" : "s"}`).join(" e ")}</button>)}
         </div>
       )}
       <SettleModal open={mexendo !== null} onClose={() => setMexendo(null)} title={mexendo ? NOMES[mexendo] : ""}>
         {mexendo && <Formulario base={base} parte={mexendo} foto={fotos.find((f) => f.parte === mexendo) ?? null} pronto={() => setMexendo(null)} />}
       </SettleModal>
-      <Historias aberta={!!album?.fotos.length} fechar={() => setVendo(null)} rotulo={`Álbum de ${album?.objetivo ?? nome}`} telas={album ? telasDo(album) : []} inicio={vendo?.inicio} />
+      <Historias aberta={telas.length > 0} fechar={() => setVendo(null)} rotulo={`Álbum de ${album?.objetivo ?? nome}`} telas={telas} inicio={vendo?.inicio} />
     </section>
   );
 }

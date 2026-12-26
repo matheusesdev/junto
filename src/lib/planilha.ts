@@ -1,4 +1,4 @@
-import { nomeDoMes } from "./regras";
+import { milhar, nomeDoMes } from "./regras";
 import { diaCurto, type Relatorio } from "./relatorio";
 import { escreverXlsx, Folha, serial, type Estilo } from "./xlsx";
 
@@ -50,10 +50,13 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   /* ---------- Retiradas e conferências ---------- */
   const fimRet = Math.max(5, 4 + r.retiradas.length);
   const saidas = `SUM(Retiradas!$E$5:$E$${fimRet})`;
+  const topoRend = fimRet + 4;
+  const fimRend = topoRend + 1 + Math.max(1, r.rendimentos.length);
+  const entradas = `SUM(Retiradas!$E$${topoRend + 2}:$E$${fimRend})`;
   retiradas.larguras = [14, 24, 44, 18, 16];
   retiradas.umaPagina = true;
   retiradas.alturas.set(1, 32).set(4, 24);
-  retiradas.por("A1:E1", "Retiradas", titulo).por("A2:E2", "O que saiu do pote. As bolinhas continuam marcadas e o ranking não muda.", nota);
+  retiradas.por("A1:E1", "Retiradas", titulo).por("A2:E2", "O que saiu e o que rendeu. As bolinhas continuam marcadas e o ranking não muda.", nota);
   const cabecalho = (y: number, nomesDasColunas: string[], direitaDe: number) =>
     nomesDasColunas.forEach((t, i) => retiradas.por(`${"ABCDE"[i]}${y}`, t, { ...cabeca, h: i >= direitaDe ? "right" : "left" }));
   cabecalho(4, ["Data", "Quem", "Para que foi", "Gasto em", "Valor"], 4);
@@ -71,8 +74,19 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   const resumo: Estilo = { negrito: true, fundo: SUAVE, formato: REAIS, h: "right", recuo: 1 };
   retiradas.pintar(`A${fimRet + 1}:E${fimRet + 2}`, resumo)
     .por(`A${fimRet + 1}:D${fimRet + 1}`, "Total retirado", { ...resumo, h: "left" }).por(`E${fimRet + 1}`, { f: saidas, v: r.retiradas.reduce((a, x) => a + x.valor, 0) }, resumo)
-    .por(`A${fimRet + 2}:D${fimRet + 2}`, "No pote agora", { ...resumo, h: "left" }).por(`E${fimRet + 2}`, { f: `MAX(0,SUM(${col("D")})-E${fimRet + 1})`, v: r.saldo }, resumo);
-  const topoConf = fimRet + 4;
+    .por(`A${fimRet + 2}:D${fimRet + 2}`, "No pote agora", { ...resumo, h: "left" }).por(`E${fimRet + 2}`, { f: `MAX(0,SUM(${col("D")})+${entradas}-E${fimRet + 1})`, v: r.saldo }, resumo);
+  retiradas.alturas.set(topoRend, 24).set(topoRend + 1, 22);
+  retiradas.por(`A${topoRend}:E${topoRend}`, "Quanto o dinheiro rendeu", secao);
+  cabecalho(topoRend + 1, ["Data", "Quem anotou", "", "", "Valor"], 4);
+  if (!r.rendimentos.length) retiradas.por(`A${topoRend + 2}:D${topoRend + 2}`, "Nenhum rendimento anotado até aqui.", nota);
+  r.rendimentos.forEach((x, i) => {
+    const y = topoRend + 2 + i;
+    retiradas.pintar(`A${y}:E${y}`, linha)
+      .por(`A${y}`, serial(x.dia), { ...linha, formato: "dd/mm/yyyy" })
+      .por(`B${y}`, nomes[x.usuarioId - 1], { ...linha, negrito: true, cor: CORES[x.usuarioId - 1] })
+      .por(`E${y}`, x.valor, { ...numero, formato: REAIS });
+  });
+  const topoConf = fimRend + 2;
   retiradas.alturas.set(topoConf, 24).set(topoConf + 1, 22);
   retiradas.por(`A${topoConf}:E${topoConf}`, "Conferências com o dinheiro de verdade", secao);
   cabecalho(topoConf + 1, ["Data", "Quem contou", "Resultado", "Deveria haver", "Havia"], 3);
@@ -94,7 +108,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   meses.congelar = 4;
   meses.deitada = true;
   meses.por("A1:I1", "Por mês", titulo).por("A2:I2", "O placar conta as quatro disputas do ranking. O mês atual ainda está valendo.", nota);
-  ["Mês", ...nomes, "Juntos", "Acumulado", "Bolinhas", "Quem ganhou", "Placar", "Aposta"].forEach((t, i) => meses.por(`${"ABCDEFGHI"[i]}4`, t, { ...cabeca, h: i > 0 && i < 6 ? "right" : i === 7 ? "center" : "left", recuo: i === 7 ? undefined : 1 }));
+  ["Mês", ...nomes, "Juntos", "Acumulado", "Bolinhas", "Quem ganhou", "Placar", "Aposta ou meta"].forEach((t, i) => meses.por(`${"ABCDEFGHI"[i]}4`, t, { ...cabeca, h: i > 0 && i < 6 ? "right" : i === 7 ? "center" : "left", recuo: i === 7 ? undefined : 1 }));
   r.meses.forEach((m, i) => {
     const l = 5 + i;
     const doMes = `${col("A")},">="&$A${l},${col("A")},"<"&EDATE($A${l},1)`;
@@ -107,9 +121,9 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
       .por(`D${l}`, { f: `B${l}+C${l}`, v: m.total }, { ...d, negrito: true })
       .por(`E${l}`, { f: i ? `E${l - 1}+D${l}` : `D${l}`, v: m.acumulado }, { ...d, cor: APAGADO })
       .por(`F${l}`, { f: `COUNTIFS(${doMes})`, v: m.bolinhas }, { ...numero, formato: "0" })
-      .por(`G${l}`, !m.total ? "Ninguém guardou" : !m.encerrado ? "Em andamento" : lider ? nomes[lider - 1] : "Empate", { ...linha, recuo: 1, negrito: m.encerrado && !!lider, cor: m.encerrado && lider ? CORES[lider - 1] : APAGADO })
-      .por(`H${l}`, m.total ? `${Math.max(...pontos)} a ${Math.min(...pontos)}` : "", { linha: LINHA, h: "center" })
-      .por(`I${l}`, m.premio ? `Quem perder ${m.premio}` : "", { ...linha, recuo: 1, cor: APAGADO, quebra: true });
+      .por(`G${l}`, !m.total ? "Ninguém guardou" : m.dupla ? (m.dupla.bateu ? "Em dupla: bateram" : m.encerrado ? "Em dupla: não deu" : "Em dupla") : !m.encerrado ? "Em andamento" : lider ? nomes[lider - 1] : "Empate", { ...linha, recuo: 1, negrito: !m.dupla && m.encerrado && !!lider, cor: !m.dupla && m.encerrado && lider ? CORES[lider - 1] : APAGADO })
+      .por(`H${l}`, m.total && !m.dupla ? `${Math.max(...pontos)} a ${Math.min(...pontos)}` : "", { linha: LINHA, h: "center" })
+      .por(`I${l}`, m.dupla ? `Meta dos dois: R$ ${milhar(m.dupla.meta)}` : m.premio ? `Quem perder ${m.premio}` : "", { ...linha, recuo: 1, cor: APAGADO, quebra: true });
     if (m.premio && m.premio.length > 28) meses.alturas.set(l, 32);
   });
   const t = fimMes + 1;
@@ -196,8 +210,9 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   const parte = (k: number) => (r.total ? r.pessoas[k].total / r.total : 0);
   const mes = (c: string) => `'Por mês'!${c}`;
   p.alturas.set(5, 12).set(9, 10).set(13, 14);
+  const mexeu = r.retiradas.length + r.rendimentos.length > 0;
   cartao("B:C", 6, "Juntos, vocês guardaram", { f: `SUM(${col("D")})`, v: r.total }, REAIS,
-    r.retiradas.length ? { f: `MAX(0,B7-${saidas})`, v: r.saldo } : r.diasGuardando, r.retiradas.length ? '"no pote agora: R$ "#,##0' : '[=1]"em 1 dia";"em "0" dias"', TINTA, true);
+    mexeu ? { f: `MAX(0,B7+${entradas}-${saidas})`, v: r.saldo } : r.diasGuardando, mexeu ? '"no pote agora: R$ "#,##0' : '[=1]"em 1 dia";"em "0" dias"', TINTA, true);
   (["E:F", "H:I"] as const).forEach((c, k) => {
     cartao(c, 6, nomes[k], { f: mes(`${"BC"[k]}${t}`), v: r.pessoas[k].total }, REAIS, { f: `IF($B$7=0,0,${c[0]}7/$B$7)`, v: parte(k) }, '0%" do total"', CORES[k]);
   });
@@ -219,7 +234,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   p.alturas.set(14, 26).set(15, 20).set(16, 22).set(17, 22).set(18, 12);
   p.por("B14:L14", o ? `Objetivo: ${o.nome}` : "Objetivo", secao);
   if (o) {
-    const guardado = `MAX(0,$B$7-${o.base}${r.retiradas.length ? `-SUMIFS(Retiradas!$E$5:$E$${fimRet},Retiradas!$D$5:$D$${fimRet},"Outra coisa")` : ""})`;
+    const guardado = `MAX(0,$B$7${r.rendimentos.length ? `+${entradas}` : ""}-${o.base}${r.retiradas.length ? `-SUMIFS(Retiradas!$E$5:$E$${fimRet},Retiradas!$D$5:$D$${fimRet},"Outra coisa")` : ""})`;
     const v: Estilo = { formato: REAIS, tam: 11 };
     p.por("B15", "Guardado", nota).por("C15", { f: guardado, v: o.guardado }, { ...v, negrito: true, cor: ACENTO, h: "left" });
     p.por("E15", "Falta", { ...nota, h: "right", recuo: 1 }).por("F15", { f: `MAX(0,H15-C15)`, v: o.falta }, { ...v, h: "left" });

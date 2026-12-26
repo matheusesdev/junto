@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Table2 } from "lucide-react";
+import { Archive, FileText, Table2 } from "lucide-react";
 import { useState } from "react";
 import { criarCodigo } from "@/app/acoes";
 import { PressButton } from "./easyui/PressButton";
@@ -8,7 +8,7 @@ import { SettleModal } from "./easyui/SettleModal";
 import { useEnvio } from "./useEnvio";
 
 /** Código para trocar a senha esquecida e o relatório dos dois em planilha ou PDF. */
-export function Seguranca({ temCodigo }: { temCodigo: boolean }) {
+export function Seguranca({ temCodigo, copia }: { temCodigo: boolean; copia: { ultima: string | null } | null }) {
   const [aberta, setAberta] = useState(false);
   const [senha, setSenha] = useState("");
   const [codigo, setCodigo] = useState<string | null>(null);
@@ -22,11 +22,19 @@ export function Seguranca({ temCodigo }: { temCodigo: boolean }) {
       <PressButton size="lg" variant={temCodigo ? "outline" : "primary"} onClick={abrir}>{temCodigo ? "Criar outro código" : "Criar meu código"}</PressButton>
       <hr className="cf-corte" />
       <h2 className="ct-h2">Relatório de vocês</h2>
-      <p>Painel com gráficos, placar, troféus e tudo o que já foi guardado. Serve também de cópia de segurança.</p>
+      <p>Painel com gráficos, placar, troféus e tudo o que já foi guardado.</p>
       <div className="cf-baixar-dois">
         <a className="cf-baixar" href="/copia/pdf" download><FileText aria-hidden /> Baixar PDF</a>
         <a className="cf-baixar" href="/copia" download><Table2 aria-hidden /> Baixar planilha</a>
       </div>
+      {copia && (
+        <>
+          <hr className="cf-corte" />
+          <h2 className="ct-h2">Cópia de segurança</h2>
+          <p>Uma vez por mês o Cofrinho guarda sozinho uma cópia de tudo, com as fotos do caminho, em outro lugar. {copia.ultima ? `A última é de ${copia.ultima}.` : "A primeira sai na próxima hora cheia, entre 8h e 22h."}</p>
+          {copia.ultima && <a className="cf-baixar" href="/copia/completa" download><Archive aria-hidden /> Baixar a última cópia</a>}
+        </>
+      )}
       <SettleModal open={aberta} onClose={() => setAberta(false)} title={codigo ? "Guarde este código" : "Código de recuperação"}
         description={codigo ? "Ele não aparece de novo. Tire um print ou anote num lugar seguro." : "Digite a sua senha para confirmar que é você."}>
         {codigo ? (

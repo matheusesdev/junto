@@ -73,6 +73,23 @@ export async function definirMarca(usuarioId: number, bolinhaId: string, marcada
   return rowCount === 1;
 }
 
+/** Marca ou desmarca várias de uma vez: ou todas mudam, ou nenhuma. */
+export async function definirMarcas(usuarioId: number, ids: string[], marcada: boolean): Promise<boolean> {
+  const unicos = [...new Set(ids)];
+  if (!unicos.length || unicos.length > 1000 || !unicos.every((id) => /^\d{1,18}$/.test(id))) return false;
+  return transacao(async (c) => {
+    const { rowCount } = await c.query(
+      `update bolinhas set marcada_em = case when $3 then now() end
+        where id = any($2::bigint[]) and (marcada_em is null) = $3 and cartela_id =
+          (select id from cartelas where usuario_id = $1 order by numero desc limit 1)`,
+      [usuarioId, unicos, marcada],
+    );
+    if (rowCount !== unicos.length) throw new Mudou();
+    return true;
+  }).catch((e) => { if (e instanceof Mudou) return false; throw e; });
+}
+class Mudou extends Error {}
+
 /** Tudo o que está marcado, do mais antigo ao mais novo. */
 export async function todasAsMarcas(): Promise<MarcaCompleta[]> {
   const { rows } = await banco().query<MarcaCompleta>(
@@ -96,12 +113,15 @@ export async function ultimosRegistros(limite = 15): Promise<Registro[]> {
   return rows;
 }
 
-/** As últimas bolinhas que estão no pote, da mais antiga para a mais nova, e quantas há. Uma retirada leva as mais antigas. */
+/** As últimas bolinhas que estão no pote, da mais antiga para a mais nova, e quantas há. Uma retirada leva as mais antigas.
+ * Cada rendimento é uma bolinha do dono 3, com id negativo para não se confundir com as outras. */
 export async function bolinhasNoPote(limite: number): Promise<{ bolinhas: { id: string; valor: number; dono: number }[]; quantas: number }> {
   const { rows } = await banco().query<{ id: string; valor: number; dono: number; quantas: number }>(
     `with m as (
-       select b.id, b.valor, c.usuario_id as dono, b.marcada_em, sum(b.valor) over (order by b.marcada_em, b.id) as ate
-         from bolinhas b join cartelas c on c.id = b.cartela_id where b.marcada_em is not null)
+       select id, valor, dono, marcada_em, sum(valor) over (order by marcada_em, id) as ate from (
+         select b.id, b.valor::int, c.usuario_id as dono, b.marcada_em
+           from bolinhas b join cartelas c on c.id = b.cartela_id where b.marcada_em is not null
+         union all select -id, valor, 3, criado_em from rendimentos) t)
      select id::text, valor, dono, count(*) over ()::int as quantas from m
       where ate > (select coalesce(sum(valor), 0) from retiradas) order by marcada_em desc, m.id desc limit $1`,
     [limite],
@@ -118,6 +138,9 @@ export async function versao(): Promise<string> {
               (select extract(epoch from mudado_em) from objetivo), (select extract(epoch from max(mudada_em)) from apostas),
               (select concat(count(*), '.', max(id)) from retiradas), (select coalesce(max(id), 0) from conferencias),
               (select concat(count(*), '.', extract(epoch from max(mudado_em))) from marcos),
+              (select concat(count(*), '.', max(id)) from rendimentos),
+              (select concat(count(*), '.', count(aberto_em), '.', extract(epoch from max(mudado_em))) from bilhetes),
+              (select concat(count(*), '.', extract(epoch from max(mudado_em))) from meses_em_dupla),
               count(*), sum(valor), extract(epoch from max(marcada_em)),
               to_char(now() at time zone 'America/Sao_Paulo', 'YYYYMMDD')) as v
        from bolinhas where marcada_em is not null`,

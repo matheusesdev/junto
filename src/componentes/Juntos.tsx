@@ -11,11 +11,10 @@ import type { Cena, NoPote } from "./pote/cena";
 const PREFIXO = "R$\u00a0";
 const SEGURA = 8000; // tempo para o servidor confirmar uma bolinha recém-marcada
 
-type Props = { eu: number; nomes: [string, string]; partes: [number, number]; saldo: number; bolinhas: NoPote[]; quantas: number; children: ReactNode };
+type Props = { eu: number; nomes: [string, string]; partes: [number, number]; saldo: number; retirado: number; rendeu: number; emDupla: boolean; bolinhas: NoPote[]; quantas: number; children: ReactNode };
 
 /** Cartão do total: o pote com as bolinhas dos dois, o valor somado e as novidades do par. */
-export function Juntos({ eu, nomes, partes, saldo: total, bolinhas, quantas, children }: Props) {
-  const retirado = partes[0] + partes[1] - total;
+export function Juntos({ eu, nomes, partes, saldo: total, retirado, rendeu, emDupla, bolinhas, quantas, children }: Props) {
   const par = eu === 1 ? 2 : 1;
   const calmo = useReducedMotion() ?? false;
 
@@ -90,21 +89,22 @@ export function Juntos({ eu, nomes, partes, saldo: total, bolinhas, quantas, chi
   }), [alinhar, calmo, eu]);
 
   // Novidades: o que o par acabou de guardar e quem passou quem.
-  const anterior = useRef({ partes, retirado });
+  const anterior = useRef({ partes, retirado, rendeu });
   const [meu, dele] = [partes[eu - 1], partes[par - 1]];
   useEffect(() => {
-    const { partes: antes, retirado: retiradoAntes } = anterior.current;
-    anterior.current = { partes, retirado };
+    const { partes: antes, retirado: retiradoAntes, rendeu: rendeuAntes } = anterior.current;
+    anterior.current = { partes, retirado, rendeu };
     const [meuAntes, deleAntes] = [antes[eu - 1], antes[par - 1]];
     const texto =
       retirado > retiradoAntes ? `Saíram ${reais(retirado - retiradoAntes)} do pote` :
-      meu > dele && meuAntes <= deleAntes && dele > 0 && meu > meuAntes ? `Você passou ${nomes[par - 1]}`
-      : dele > meu && deleAntes <= meuAntes && meu > 0 && dele > deleAntes ? `${nomes[par - 1]} passou você`
+      rendeu > rendeuAntes ? `O dinheiro rendeu ${reais(rendeu - rendeuAntes)}` :
+      !emDupla && meu > dele && meuAntes <= deleAntes && dele > 0 && meu > meuAntes ? `Você passou ${nomes[par - 1]}`
+      : !emDupla && dele > meu && deleAntes <= meuAntes && meu > 0 && dele > deleAntes ? `${nomes[par - 1]} passou você`
       : dele > deleAntes ? `${nomes[par - 1]} guardou ${reais(dele - deleAntes)}`
       : null;
     if (texto) setNovidade((n) => ({ chave: (n?.chave ?? 0) + 1, texto }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [meu, dele, retirado]);
+  }, [meu, dele, retirado, rendeu]);
   useEffect(() => {
     if (!novidade) return;
     const t = setTimeout(() => setNovidade((n) => (n?.chave === novidade.chave ? null : n)), 5000);
@@ -157,7 +157,7 @@ export function Juntos({ eu, nomes, partes, saldo: total, bolinhas, quantas, chi
                 exit={calmo ? { opacity: 0 } : { opacity: 0, y: -14 }}
                 transition={{ duration: 0.26, ease: [0.23, 1, 0.32, 1] }}
               >
-                {novidade?.texto ?? (retirado ? "No pote de vocês" : "Juntos, vocês guardaram")}
+                {novidade?.texto ?? (retirado || rendeu ? "No pote de vocês" : "Juntos, vocês guardaram")}
               </motion.span>
             </AnimatePresence>
           </p>

@@ -3,10 +3,15 @@ import { fotoDoMarco, guardarMarco, marcos, marcoVisto, tirarMarco, verMarco } f
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
 import { abrirSessao, autenticar, criarConta, criarRecuperacao, temRecuperacao, trocarSenha, usuarioDaSessao } from "@/lib/contas";
-import { bolinhasNoPote, cartelaAtual, criarCartela, definirMarca, historico, todasAsMarcas, versao } from "@/lib/cartelas";
+import { bolinhasNoPote, cartelaAtual, criarCartela, definirMarca, definirMarcas, historico, todasAsMarcas, versao } from "@/lib/cartelas";
 import * as d from "@/lib/dinheiro";
 import * as j from "@/lib/jogo";
-import { emQueMes, lerLembrete, mesAnterior, prever } from "@/lib/regras";
+import * as b from "@/lib/bilhetes";
+import { copiarSeFalta, lacradoDe, TABELAS } from "@/lib/copias";
+import { combinar, descombinar, duplas } from "@/lib/dupla";
+import { restaurar } from "../scripts/restaurar.mjs";
+import { strFromU8, unzipSync } from "fflate";
+import { emQueMes, hojeAqui, lerLembrete, mesAnterior, prever } from "@/lib/regras";
 
 const url = process.env.DATABASE_URL_TESTE ?? "";
 const conta = (login: string) => criarConta({ nome: login, login, senha: "senha-boa-1", codigo: "convite" });
@@ -16,10 +21,10 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "003_jogo", "004_trofeus", "005_pote", "006_caminho"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
-    await banco().query("truncate usuarios, sessoes, cartelas, bolinhas, objetivo restart identity cascade");
+    await banco().query("truncate usuarios, sessoes, cartelas, bolinhas, objetivo, copias, bilhetes restart identity cascade");
     await conta("ana");
     await conta("beto");
   });
@@ -28,6 +33,112 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     await criarCartela(id, meta);
     for (const b of (await cartelaAtual(id))!.bolinhas) await definirMarca(id, b.id, true);
   };
+
+  it("dinheiro extra: marca todas ou nenhuma, só as da própria cartela", async () => {
+    await criarCartela(1, 300); await criarCartela(2, 300);
+    const [minhas, dele] = [(await cartelaAtual(1))!.bolinhas, (await cartelaAtual(2))!.bolinhas];
+    const ids = minhas.slice(0, 3).map((x) => x.id);
+    expect(await definirMarcas(1, [...ids, dele[0].id], true)).toBe(false);
+    expect(await todasAsMarcas()).toHaveLength(0);
+    expect(await Promise.all([definirMarcas(1, ids, true), definirMarcas(1, ids, true)])).toEqual(expect.arrayContaining([true, false]));
+    expect(await todasAsMarcas()).toHaveLength(3);
+    expect(await definirMarcas(1, [minhas[2].id, minhas[3].id], true)).toBe(false); // uma já estava marcada
+    expect(await definirMarcas(1, ids, false)).toBe(true);
+    expect([await definirMarcas(1, [], true), await definirMarcas(1, ["1; drop"], true), (await todasAsMarcas()).length]).toEqual([false, false, 0]);
+  });
+  it("rendimento: só o que sobrou na conferência, uma vez, e vira bolinha dourada", async () => {
+    await encher(1, 200);
+    await j.definirObjetivo({ nome: "Praia", valor: 250, novo: false });
+    expect((await d.render({ id: 1 }, 50)).ok).toBe(false); // ninguém contou ainda
+    await d.conferir({ id: 1 }, 260);
+    expect((await d.render({ id: 1 }, 61)).ok).toBe(false);
+    const antes = await versao();
+    const r = await Promise.all([d.render({ id: 1 }, 60), d.render({ id: 1 }, 60)]);
+    expect(r.filter((x) => x.ok)).toHaveLength(1);
+    expect(await versao()).not.toBe(antes);
+    const pote = await bolinhasNoPote(500);
+    expect(pote.bolinhas.at(-1)).toMatchObject({ valor: 60, dono: 3, id: "-1" });
+    expect(await d.conferir({ id: 2 }, 260)).toMatchObject({ valor: { esperado: 260 } });
+    // alcançado com a ajuda do rendimento: dá para começar outro
+    await j.definirObjetivo({ nome: "Sofá", valor: 500, novo: true });
+    expect((await j.objetivoAtual())!.base).toBe(250);
+    await d.desfazerRendimento("1");
+    expect(await d.rendimentos()).toEqual([]);
+  });
+  it("bilhete: lacrado até chegar, sem vazar o texto, e só quem recebe abre", async () => {
+    await j.definirObjetivo({ nome: "Praia", valor: 400, novo: false });
+    const novo = (id: number, parte: number, texto = "te amo\n\n\n\nmuito") => b.escreverBilhete({ id }, { base: 0, parte, texto });
+    expect(await novo(1, 50)).toEqual({ ok: true, valor: { novo: true } });
+    expect(await novo(1, 50, "mudei")).toEqual({ ok: true, valor: { novo: false } });
+    expect([(await novo(1, 30)).ok, (await novo(1, 75, " ")).ok, (await novo(1, 75, "x".repeat(501))).ok, (await b.escreverBilhete({ id: 1 }, { base: 9, parte: 50, texto: "x" })).ok]).toEqual([false, false, false, false]);
+    expect((await b.bilhetes({ id: 1 }))[0]).toMatchObject({ texto: "mudei", chegou: false });
+    expect((await b.bilhetes({ id: 2 }))[0]).toMatchObject({ texto: null, chegou: false });
+    await b.abrirBilhete(2, "1"); // cedo demais
+    expect((await b.bilhetes({ id: 2 }))[0]).toMatchObject({ texto: null, lido: false });
+    await b.rasgarBilhete({ id: 2 }, "1");
+    await encher(2, 200);
+    expect((await b.bilhetes({ id: 2 }))[0]).toMatchObject({ texto: "mudei", chegou: true, lido: false });
+    expect([(await novo(1, 50)).ok, (await novo(2, 25)).ok]).toEqual([false, false]);
+    await b.rasgarBilhete({ id: 1 }, "1"); // já chegou: não dá para arrepender
+    await b.abrirBilhete(1, "1"); // quem escreveu não abre
+    expect((await b.bilhetes({ id: 1 }))[0].lido).toBe(false);
+    await b.abrirBilhete(2, "1");
+    await d.retirar({ id: 1 }, { valor: 150, motivo: "x", doObjetivo: false });
+    expect((await b.bilhetes({ id: 2 }))[0]).toMatchObject({ lido: true, texto: "mudei" }); // aberto continua aberto
+  });
+  it("mês em dupla: combina, muda, desfaz só no prazo, e suspende a aposta", async () => {
+    const ok = async (mes: string, meta: number, hoje: string) => (await combinar({ id: 1 }, { mes, meta }, hoje)).ok;
+    expect([await ok("2026-12", 300, "2026-12-06"), await ok("2027-02", 300, "2026-12-06"), await ok("2027-01", 49, "2026-12-06"), await ok("2027-01", NaN, "2026-12-06")]).toEqual([false, false, false, false]);
+    expect(await combinar({ id: 1 }, { mes: "2027-01", meta: 300 }, "2026-12-06")).toMatchObject({ valor: { mudou: true } });
+    expect(await combinar({ id: 2 }, { mes: "2027-01", meta: 300 }, "2026-12-06")).toMatchObject({ valor: { mudou: false } });
+    expect((await descombinar("2027-01", "2027-01-06")).ok).toBe(false);
+    expect((await descombinar("2027-01", "2027-01-05")).ok).toBe(true);
+    expect((await duplas()).size).toBe(0);
+    const mes = hojeAqui().slice(0, 7);
+    await combinar({ id: 1 }, { mes, meta: 300 }, `${mes}-01`);
+    expect((await j.apostar({ id: 1, nome: "ana" }, "paga o jantar")).ok).toBe(false);
+  });
+  it("cópia: uma por mês, guarda as lacradas à parte e volta igual para um banco vazio", async () => {
+    const cofre = new Map<string, Uint8Array>();
+    const guardar = { guardar: async (n: string, x: Uint8Array) => void cofre.set(n, x), apagar: async (l: string[]) => l.forEach((n) => cofre.delete(n)) };
+    const planilha = async () => new Uint8Array([1, 2, 3]);
+    const em = (dia: string) => copiarSeFalta(guardar, planilha, new Date(`${dia}T15:00:00Z`));
+    expect(await em("2026-12-26")).toBeNull(); // nada para copiar
+    await encher(1, 200); await criarCartela(2, 500);
+    await j.definirObjetivo({ nome: "Praia", valor: 400, foto: jpeg, novo: false });
+    await guardarMarco({ id: 1 }, { base: 0, parte: 25, foto: jpeg, frase: "ê, começo" });
+    await b.escreverBilhete({ id: 1 }, { base: 0, parte: 100, texto: "segredo grande" });
+    await j.provocar({ id: 1 }, "surpresa escondida");
+    await d.conferir({ id: 1 }, 230); await d.render({ id: 1 }, 30);
+    await d.retirar({ id: 2 }, { valor: 10, motivo: "Pão", doObjetivo: false });
+    await combinar({ id: 1 }, { mes: "2027-01", meta: 300 }, "2026-12-20");
+    // Falhou no meio: não conta como feita.
+    await expect(copiarSeFalta({ ...guardar, guardar: async () => { throw new Error("fora do ar"); } }, planilha, new Date("2026-12-26T15:00:00Z"))).rejects.toThrow();
+    const arquivo = (await em("2026-12-26"))!;
+    expect([arquivo, await em("2026-12-31"), await em("2027-01-01")]).toEqual(["copias/2026-12-26.zip", null, "copias/2027-01-01.zip"]);
+    const zip = cofre.get(arquivo)!, lacrado = JSON.parse(strFromU8(cofre.get(lacradoDe(arquivo))!));
+    const dentro = unzipSync(zip);
+    expect(Object.keys(dentro).sort()).toEqual(["cofrinho.xlsx", "dados.json", "fotos/caminho-0-25.jpg", "fotos/objetivo.jpg", "leia-me.txt"]);
+    expect(Buffer.from(dentro["fotos/objetivo.jpg"])).toEqual(jpeg);
+    expect(strFromU8(dentro["dados.json"])).not.toMatch(/segredo grande|surpresa escondida|senha_hash|recuperacao_hash/);
+
+    const foto = async () => Object.fromEntries(await Promise.all(TABELAS.map(async (t) => [t, (await banco().query(`select * from ${t} order by 1, 2`)).rows])));
+    const antes = await foto();
+    const c = await banco().connect();
+    try {
+      await expect(restaurar(c, zip, lacrado)).rejects.toThrow(/já tem contas/);
+      await c.query("truncate usuarios, sessoes, cartelas, bolinhas, objetivo, copias, bilhetes restart identity cascade");
+      await restaurar(c, zip, lacrado);
+    } finally { c.release(); }
+    expect(await foto()).toEqual(antes);
+    expect((await autenticar("ana", "senha-boa-1")).ok).toBe(true);
+    expect((await d.retirar({ id: 1 }, { valor: 5, motivo: "depois", doObjetivo: false })).ok).toBe(true); // a numeração continua
+    // Ficam só as doze últimas. (O banco devolvido não conhece as cópias antigas.)
+    cofre.clear();
+    const primeira = await em("2027-02-01");
+    for (let i = 2; i <= 15; i++) await em(new Date(Date.UTC(2027, i, 1)).toISOString().slice(0, 10));
+    expect([cofre.size, cofre.has(primeira!)]).toEqual([24, false]);
+  });
 
   it("objetivo: valida, mantém a foto e só recomeça depois de alcançado", async () => {
     const base = { nome: " Praia ", valor: 100, novo: false };

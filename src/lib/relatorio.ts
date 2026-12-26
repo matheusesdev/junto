@@ -1,5 +1,6 @@
 import type { Aposta, Objetivo } from "./jogo";
-import { comparar, paraObjetivo, saldo, type Conferencia, type Retirada } from "./pote";
+import { andamentoDaDupla, type MesEmDupla } from "./duplas";
+import { comparar, movimentos, paraObjetivo, saldo, type Conferencia, type Rendimento, type Retirada } from "./pote";
 import { calcularPlacar, fraseDaPrevisao, hojeAqui, prever, VALORES, type Placar } from "./regras";
 import { trofeusDe, type MarcaCompleta } from "./trofeus";
 
@@ -11,8 +12,10 @@ export type Dados = {
   apostas: Map<string, Pick<Aposta, "premio">>;
   retiradas: Retirada[];
   conferencias: Conferencia[];
+  rendimentos: Rendimento[];
+  emDupla: Map<string, Pick<MesEmDupla, "mes" | "meta">>;
 };
-export type Mes = { mes: string; valores: [number, number]; total: number; acumulado: number; bolinhas: number; placar: Placar; encerrado: boolean; premio: string | null };
+export type Mes = { mes: string; valores: [number, number]; total: number; acumulado: number; bolinhas: number; placar: Placar; encerrado: boolean; premio: string | null; dupla: { meta: number; bateu: boolean; falta: number } | null };
 export type Relatorio = ReturnType<typeof montarRelatorio>;
 
 export const IDS: [number, number] = [1, 2];
@@ -39,10 +42,11 @@ export const mesCurto = (mes: string) => {
 export const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(0, 4)}`;
 
 /** Todos os números da planilha e do PDF saem daqui, para os dois nunca discordarem. */
-export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas, retiradas, conferencias }: Dados, agora = new Date()) {
+export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas, retiradas, conferencias, rendimentos, emDupla }: Dados, agora = new Date()) {
   const hoje = hojeAqui(agora);
   const mesAtual = hoje.slice(0, 7);
   const total = somar(registros);
+  const mexeu = movimentos(retiradas, rendimentos);
   const pessoas = doisLados((id) => {
     const meus = registros.filter((r) => r.usuarioId === id);
     return { id, nome: nomes[id - 1], total: somar(meus), bolinhas: meus.length };
@@ -53,10 +57,13 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
     const doMes = registros.filter((r) => r.dia.startsWith(mes));
     const soma = somar(doMes);
     acumulado += soma;
+    const combinado = emDupla.get(mes);
+    const dupla = combinado ? { meta: combinado.meta, ...andamentoDaDupla(doMes, combinado) } : null;
     return {
       mes, total: soma, acumulado, bolinhas: doMes.length, encerrado: mes < mesAtual,
       valores: doisLados((id) => somar(doMes.filter((r) => r.usuarioId === id))),
-      placar: calcularPlacar(doMes, IDS), premio: apostas.get(mes)?.premio ?? null,
+      placar: calcularPlacar(doMes, IDS), premio: dupla ? null : (apostas.get(mes)?.premio ?? null),
+      dupla: dupla && { meta: dupla.meta, bateu: dupla.bateu, falta: dupla.falta },
     };
   });
 
@@ -69,21 +76,26 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
     return { ...c, nome: nomes[c.usuarioId - 1], guardado };
   });
   // Um segredo aparece no relatório quando alguém já descobriu.
-  const todos = doisLados((id) => trofeusDe(registros, id, objetivo, mesAtual, retiradas));
+  const todos = doisLados((id) => trofeusDe(registros, id, objetivo, mesAtual, mexeu, emDupla));
   const trofeus = todos[0].map((t, i) => {
     const donos = IDS.filter((_, k) => todos[k][i].ganhou);
     const segredo = t.grupo === "Secretos" && !donos.length;
     return { chave: t.chave, nome: segredo ? "Secreto" : t.nome, como: segredo ? "Só descobre quem consegue" : t.como, nivel: t.nivel, donos, quando: todos.map((l) => l[i].quando) };
   });
 
-  const guardado = objetivo ? paraObjetivo(total, objetivo.base, retiradas) : 0;
+  const guardado = objetivo ? paraObjetivo(total, objetivo.base, mexeu) : 0;
   const falta = objetivo ? Math.max(0, objetivo.valor - guardado) : 0;
   return {
-    hoje, total, saldo: saldo(total, retiradas), pessoas, meses, maiorDia, trofeus,
+    hoje, total, saldo: saldo(total, mexeu), rendeu: somar(rendimentos), pessoas, meses, maiorDia, trofeus,
     hora: new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(agora),
     registros: registros.map((r) => ({ ...r, nome: nomes[r.usuarioId - 1] })),
-    retiradas,
-    conferencias: conferencias.map((c) => ({ ...c, resultado: comparar(c).frase })),
+    retiradas, rendimentos,
+    // A diferença da última pode já ter sido acertada, anotando rendimento, retirada ou bolinha.
+    conferencias: conferencias.map((c, i) => {
+      const r = comparar(c);
+      const acertou = i === conferencias.length - 1 && r.tipo !== "bateu" && comparar({ valor: c.valor, esperado: saldo(total, mexeu) }).tipo === "bateu";
+      return { ...c, resultado: acertou ? `${r.frase}, já acertado` : r.frase };
+    }),
     cartelas: minhasCartelas,
     diasGuardando: porDia.size,
     esteMes: meses[meses.length - 1],

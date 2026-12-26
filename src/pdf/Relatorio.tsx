@@ -167,7 +167,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
               </View>
             ))}
           </View>
-          {r.retiradas.length > 0 && <Text style={{ marginTop: 6 }}>Saíram {reais(r.retiradas.reduce((a, x) => a + x.valor, 0))} em retiradas. No pote agora: <Text style={{ fontWeight: 700 }}>{reais(r.saldo)}</Text></Text>}
+          {r.retiradas.length + r.rendimentos.length > 0 && <Text style={{ marginTop: 6 }}>{r.rendeu > 0 && `O dinheiro rendeu ${reais(r.rendeu)}. `}{r.retiradas.length > 0 && `Saíram ${reais(r.retiradas.reduce((a, x) => a + x.valor, 0))} em retiradas. `}No pote agora: <Text style={{ fontWeight: 700 }}>{reais(r.saldo)}</Text></Text>}
         </View>
 
         <View style={e.lado}>
@@ -259,14 +259,14 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
 
         {passados.length > 0 && (
           <View style={e.cartao} wrap={passados.length > 14}>
-            <Text style={e.h2}>Campeões de cada mês</Text>
+            <Text style={e.h2}>Como terminou cada mês</Text>
             {passados.map((m) => {
-              const l = m.placar.lider;
+              const l = m.dupla ? null : m.placar.lider;
               return (
                 <View key={m.mes} style={[e.linha, { gap: 10 }]} wrap={false}>
                   <Text style={{ width: 110 }}>{nomeDoMes(m.mes)}</Text>
-                  <Text style={{ width: 130 }}><Text style={[e.forte, l ? { color: CORES[l - 1] } : {}]}>{l ? curtos[l - 1] : "Empate"}</Text>, {Math.max(...m.placar.pontos)} a {Math.min(...m.placar.pontos)}</Text>
-                  <Text style={[e.nota, { flex: 1 }]}>{m.premio ? limpo(l ? `${curtos[2 - l]} ${m.premio}` : `Quem perder ${m.premio}`) : ""}</Text>
+                  <Text style={{ width: 130 }}><Text style={[e.forte, l ? { color: CORES[l - 1] } : {}]}>{m.dupla ? "Em dupla" : l ? curtos[l - 1] : "Empate"}</Text>, {m.dupla ? (m.dupla.bateu ? "bateram a meta" : "não deu") : `${Math.max(...m.placar.pontos)} a ${Math.min(...m.placar.pontos)}`}</Text>
+                  <Text style={[e.nota, { flex: 1 }]}>{m.dupla ? `Meta dos dois: ${reais(m.dupla.meta)}` : m.premio ? limpo(l ? `${curtos[2 - l]} ${m.premio}` : `Quem perder ${m.premio}`) : ""}</Text>
                   <Text style={{ width: 60, textAlign: "right" }}>{reais(m.total)}</Text>
                 </View>
               );
@@ -274,15 +274,23 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
           </View>
         )}
 
-        {(r.retiradas.length > 0 || r.conferencias.length > 0) && (
-          <View style={e.cartao} wrap={r.retiradas.length > 10}>
-            <Text style={e.h2}>Retiradas e conferências</Text>
+        {r.retiradas.length + r.rendimentos.length + r.conferencias.length > 0 && (
+          <View style={e.cartao} wrap={r.retiradas.length + r.rendimentos.length > 10}>
+            <Text style={e.h2}>Retiradas, rendimentos e conferências</Text>
             {[...r.retiradas].reverse().map((x) => (
               <View key={x.id} style={[e.linha, { gap: 10 }]} wrap={false}>
                 <Text style={{ width: 62, color: APAGADO }}>{diaCurto(x.dia)}</Text>
                 <Text style={[e.forte, { width: 90, color: CORES[x.usuarioId - 1] }]}>{curtos[x.usuarioId - 1]}</Text>
                 <Text style={{ flex: 1 }}>{limpo(x.motivo) || "Sem descrição"}{x.doObjetivo ? ", do objetivo" : ""}</Text>
                 <Text style={{ width: 60, textAlign: "right" }}>{reais(x.valor)}</Text>
+              </View>
+            ))}
+            {[...r.rendimentos].reverse().map((x) => (
+              <View key={`r${x.id}`} style={[e.linha, { gap: 10 }]} wrap={false}>
+                <Text style={{ width: 62, color: APAGADO }}>{diaCurto(x.dia)}</Text>
+                <Text style={[e.forte, { width: 90, color: CORES[x.usuarioId - 1] }]}>{curtos[x.usuarioId - 1]}</Text>
+                <Text style={{ flex: 1 }}>Rendimento da conta</Text>
+                <Text style={{ width: 60, textAlign: "right" }}>+ {reais(x.valor)}</Text>
               </View>
             ))}
             {r.conferencias.slice(-1).map((c) => (

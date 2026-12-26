@@ -8,7 +8,12 @@ import { Retrospectiva } from "@/componentes/retrospectiva/Retrospectiva";
 import { Provocar } from "@/componentes/Provocar";
 import { todasAsMarcas } from "@/lib/cartelas";
 import { retrospectivas } from "@/lib/anos";
-import { retiradas } from "@/lib/dinheiro";
+import { CombinarDupla } from "@/componentes/EmDupla";
+import { PlacarDaDupla } from "@/componentes/PlacarDaDupla";
+import { rendimentos, retiradas } from "@/lib/dinheiro";
+import { duplas } from "@/lib/dupla";
+import { andamentoDaDupla, faltaDoMes, mesesAbertos, sugerirMeta } from "@/lib/duplas";
+import { movimentos } from "@/lib/pote";
 import { anosComRetrospectiva } from "@/lib/retrospectiva";
 import { apostas, dadosProvocar } from "@/lib/jogo";
 import { calcularPlacar, campeoes, hojeAqui, mostrarPorcento, nomeDoMes, reais, type ChaveDisputa } from "@/lib/regras";
@@ -31,12 +36,16 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   const geral = periodo === "geral";
   const mes = typeof periodo === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) ? periodo : mesAtual;
 
-  const [marcas, premios, provocar, saidas] = await Promise.all([todasAsMarcas(), apostas(), dadosProvocar(eu, par), retiradas()]);
+  const [marcas, premios, provocar, saidas, rendeu, emDupla] = await Promise.all([todasAsMarcas(), apostas(), dadosProvocar(eu, par), retiradas(), rendimentos(), duplas()]);
   const hoje = hojeAqui();
-  const anos = await retrospectivas(anosComRetrospectiva(marcas, hoje), hoje, marcas, saidas, par !== null);
+  const anos = await retrospectivas(anosComRetrospectiva(marcas, hoje), hoje, marcas, movimentos(saidas, rendeu), par !== null);
   const ids: [number, number] = [1, 2];
   const placar = calcularPlacar(geral ? marcas : marcas.filter((m) => m.dia.startsWith(mes)), ids);
-  const passados = campeoes(marcas, ids, mesAtual);
+  const passados = [
+    ...campeoes(marcas, ids, mesAtual, emDupla).map((c) => ({ mes: c.mes, lider: c.lider, fim: `${Math.max(...c.pontos)} a ${Math.min(...c.pontos)}`, dupla: false })),
+    ...[...emDupla.values()].filter((d) => d.mes < mesAtual).map((d) => ({ mes: d.mes, lider: null, fim: andamentoDaDupla(marcas, d).bateu ? "meta batida" : "não deu", dupla: true })),
+  ].sort((a, b) => (a.mes < b.mes ? 1 : -1));
+  const dupla = geral ? undefined : emDupla.get(mes);
   const nome = (id: number) => pessoas[id - 1]?.nome ?? "Seu par";
   const encerrado = !geral && mes < mesAtual;
   const vazio = placar.disputas[0].valores.every((v) => v === 0);
@@ -58,6 +67,13 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
     <>
       <Periodos abas={abas} atual={geral ? "geral" : encerrado ? mes : ""} />
 
+      {dupla ? (
+        <>
+          <PlacarDaDupla nome={nomeDoMes(mes).split(" ")[0]} meta={dupla.meta} dados={andamentoDaDupla(marcas, dupla)} nomes={[nome(1), nome(2)]} resta={faltaDoMes(hoje)} encerrado={encerrado} />
+          <p className="ct-aviso">{encerrado ? "Neste mês não houve disputa." : "Este mês não tem disputa nem aposta. O que cada um guarda continua contando no placar geral."}</p>
+        </>
+      ) : (
+      <>
       <section className="ct-cartao is-claro">
         <h2 className="ct-h2">{geral ? "Desde o começo" : nomeDoMes(mes)}</h2>
         <div className="cf-pontos">
@@ -98,16 +114,22 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         <p className="ct-nota">Cada disputa vale 1 ponto. Empate não pontua. Com pontos iguais, fica na frente quem guardou mais da própria meta.</p>
         <p className="ct-nota">Nas de dinheiro, vale a parte da meta que cada um escolheu, e não os reais. Quem guarda R$ 100 de uma meta de R$ 1.000 empata com quem guarda R$ 500 de uma de R$ 5.000.</p>
       </section>
+      </>
+      )}
+      {!geral && !encerrado && par && (
+        <CombinarDupla par={par.nome} sugestao={sugerirMeta(marcas, mesAtual)}
+          meses={mesesAbertos(hoje).map((m) => ({ mes: m, nome: nomeDoMes(m).toLowerCase().split(" ")[0], combinado: emDupla.has(m) ? { meta: emDupla.get(m)!.meta, quem: nome(emDupla.get(m)!.usuarioId) } : null }))} />
+      )}
       {!par && <p className="ct-aviso">Seu par ainda não tem conta, então por enquanto você joga sem adversário.</p>}
 
       {passados.length > 0 && (
         <section className="ct-cartao is-claro">
-          <h2 className="ct-h2">Campeões de cada mês</h2>
+          <h2 className="ct-h2">Como terminou cada mês</h2>
           <ul className="cf-campeoes">
             {passados.map((c) => (
               <li key={c.mes}>
                 <Link className="cf-link" href={`/ranking?periodo=${c.mes}`}>{nomeDoMes(c.mes)}</Link>
-                <span><b className={c.lider ? `cf-quem p${c.lider}` : undefined}>{c.lider ? nome(c.lider) : "Empate"}</b>, <span className="ct-num">{Math.max(...c.pontos)} a {Math.min(...c.pontos)}</span></span>
+                <span><b className={c.lider ? `cf-quem p${c.lider}` : undefined}>{c.dupla ? "Em dupla" : c.lider ? nome(c.lider) : "Empate"}</b>, <span className={c.dupla ? undefined : "ct-num"}>{c.fim}</span></span>
               </li>
             ))}
           </ul>

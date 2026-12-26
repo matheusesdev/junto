@@ -1,4 +1,4 @@
-import { baixar, relatorioDoCasal } from "@/lib/copia";
+import { baixar, relatorioDe } from "@/lib/copia";
 import { montarPlanilha } from "@/lib/planilha";
 import { usuarioAtual } from "@/lib/sessao";
 
@@ -6,5 +6,5 @@ import { usuarioAtual } from "@/lib/sessao";
 export async function GET() {
   if (!(await usuarioAtual())) return new Response(null, { status: 401 });
   const agora = new Date();
-  return baixar(montarPlanilha(await relatorioDoCasal(agora), agora), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", agora);
+  return baixar(montarPlanilha(await relatorioDe(agora), agora), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", agora);
 }

@@ -1,0 +1,43 @@
+// Devolve uma cópia de segurança a um banco vazio, já com as tabelas criadas (npm run migrar).
+// Uso: DATABASE_URL=... node scripts/restaurar.mjs 2026-12-26.zip 2026-12-26-lacrado.json
+import { readFile } from "node:fs/promises";
+import { strFromU8, unzipSync } from "fflate";
+import pg from "pg";
+
+const ORDEM = ["usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla"];
+
+export async function restaurar(cliente, zip, lacrado) {
+  const arquivos = unzipSync(zip);
+  const dados = JSON.parse(strFromU8(arquivos["dados.json"]));
+  const senhas = new Map(lacrado.usuarios.map((u) => [u.id, u]));
+  dados.usuarios = dados.usuarios.map((u) => ({ ...u, ...senhas.get(u.id) }));
+  for (const t of ["bilhetes", "provocacoes"]) dados[t] = [...dados[t], ...lacrado[t]];
+  for (const t of ["objetivo", "marcos"]) for (const l of dados[t]) if (l.foto) l.foto = "\\x" + Buffer.from(arquivos[l.foto]).toString("hex");
+  await cliente.query("begin");
+  try {
+    const { rows } = await cliente.query("select count(*)::int as n from usuarios");
+    if (rows[0].n) throw new Error("Este banco já tem contas. A cópia só volta para um banco vazio.");
+    for (const t of ORDEM) {
+      if (!dados[t]?.length) continue;
+      const colunas = Object.keys(dados[t][0]).map((c) => `"${c}"`).join(", ");
+      await cliente.query(`insert into ${t} (${colunas}) overriding system value select ${colunas} from jsonb_populate_recordset(null::${t}, $1::jsonb)`, [JSON.stringify(dados[t])]);
+      const seq = "id" in dados[t][0] && (await cliente.query("select pg_get_serial_sequence($1, 'id') as s", [t])).rows[0].s;
+      if (seq) await cliente.query(`select setval($1, (select max(id) from ${t}))`, [seq]);
+    }
+    await cliente.query("commit");
+  } catch (erro) {
+    await cliente.query("rollback");
+    throw erro;
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const cliente = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await cliente.connect();
+  try {
+    await restaurar(cliente, await readFile(process.argv[2]), JSON.parse(await readFile(process.argv[3], "utf8")));
+    console.log("Cópia devolvida.");
+  } finally {
+    await cliente.end();
+  }
+}
