@@ -16,7 +16,7 @@ O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheir
 
 [Ver o vídeo completo, com som (48 s)](docs/video/junto.mp4)
 
-> As pessoas, os valores e as fotos das imagens são inventados.
+> Os valores e as fotos das imagens são inventados.
 
 ## Conteúdo
 
