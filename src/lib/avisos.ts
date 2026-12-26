@@ -7,7 +7,7 @@ import { hojeAqui, reais } from "./regras";
 
 /** Segundos sem marcar nada antes de avisar: passa do tempo do "Desfazer" e junta toques seguidos num aviso só. */
 export const SILENCIO = 8;
-const SITE = "https://botanocofrinho.vercel.app";
+const SITE = "https://usejunto.vercel.app";
 // Serviços de aviso dos navegadores. O servidor não envia nada para outros endereços.
 const SERVICOS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)+push\.apple\.com|([a-z0-9-]+\.)+notify\.windows\.com)$/;
 
