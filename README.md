@@ -1,58 +1,200 @@
+<p align="center"><img src="docs/imagens/capa.jpg" alt="Cofrinho a dois: a tela inicial, o pote de bolinhas em 3D e um troféu de ouro" width="100%"></p>
+
 # Cofrinho a dois
 
-Sistema web para um casal juntar dinheiro competindo. Cada um marca as bolinhas da própria cartela; os dois veem o total somado e o ranking. Só registra valores, não movimenta dinheiro.
+Site para um casal juntar dinheiro competindo. Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marcou a bolinha: ela voa para o pote dos dois, conta para o objetivo do casal e vale na disputa do mês.
 
-## Rodar
+O Cofrinho só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
-Precisa de Node 22 e Postgres.
+**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 90 testes automáticos**
 
-1. Copie `.env.example` para `.env.local` e preencha.
-2. `npm install`
-3. `DATABASE_URL=... npm run migrar` cria as tabelas (pode repetir sem risco).
-4. `npm run dev`
+[![Trecho do vídeo de apresentação](docs/video/cofrinho.gif)](docs/video/cofrinho.mp4)
 
-As duas pessoas criam a conta em `/criar-conta` com o `CODIGO_CONVITE`. Depois da segunda, o cadastro fecha.
+[Ver o vídeo completo, com som (36 s)](docs/video/cofrinho.mp4)
 
-## Visual
+> As pessoas, os valores e as fotos das imagens são inventados.
 
-- Estilo Carteira da skill [estilo-mongarde](https://github.com/xCONEx/estilo-mongarde), inspirado no trabalho de Matheus Mongarde (MIT). CSS original em `src/app/carteira.css`; ajustes daqui em `src/app/estilo.css`.
-- Componentes [EasyUI](https://github.com/Surajmaurya1/easyui), de Suraj Maurya (MIT), em `src/componentes/easyui/`, com textos em português.
-- Pote 3D em three.js (MIT): física em `src/lib/fisica.ts`, cena em `src/componentes/pote/`. Carrega depois da página, para de desenhar quando as bolinhas param e some se o aparelho não tiver WebGL.
-- Troféus: as 31 regras ficam em `src/lib/trofeus.ts` e são calculadas das bolinhas; a tabela `trofeus` guarda só o que já foi comemorado. A taça 3D, a cerimônia e os sons (feitos na hora, sem arquivo) estão em `src/componentes/trofeu/`. Desmarcar devolve o troféu que deixou de valer.
-- Pote e retiradas: o que há no pote é a soma das bolinhas menos as retiradas (`src/lib/pote.ts`). Retirar não desmarca bolinhas nem mexe em ranking e troféus. Gasto no próprio objetivo não baixa a barra dele; em outra coisa, baixa. A conferência compara o contado com o saldo daquela hora.
-- Desafio da semana: `src/lib/desafios.ts`, um por semana em ordem fixa, calculado das bolinhas dos dois. O banco guarda só até qual semana cada um já comemorou.
-- Placar: as disputas de dinheiro comparam a parte da meta de cada um, não os reais (`calcularPlacar`). Duas casas decimais, as mesmas que aparecem na tela.
-- Caminho do objetivo: uma foto e uma frase em 25, 50, 75 e 100% (tabela `marcos`). `base` diz de qual objetivo é cada foto; as dos anteriores viram álbuns só de leitura.
-- Retrospectiva: calculada das bolinhas em `src/lib/retrospectiva.ts`, abre em 15 de dezembro. A imagem final é desenhada no próprio aparelho (`src/componentes/retrospectiva/cartaz.ts`).
-- Movimento guiado pelas skills de motion da LottieFiles, de Emil Kowalski e do Impeccable. Quem pede menos movimento no aparelho recebe só trocas de cor e opacidade.
-- Licenças em `licencas/`.
+## Conteúdo
 
-## Tempo real e avisos
+- [As ideias por trás](#as-ideias-por-trás)
+- [Funcionalidades](#funcionalidades)
+- [Como funciona por dentro](#como-funciona-por-dentro)
+- [Como rodar](#como-rodar)
+- [Testes](#testes)
+- [Segurança e privacidade](#segurança-e-privacidade)
+- [Créditos](#créditos)
 
-- Com o site aberto, `/novidades` é consultado a cada 2,5 s e a tela só é refeita se algo mudou. Para com a tela escondida ou após 10 minutos sem toque.
-- Avisos no celular usam Web Push (`src/lib/avisos.ts`, `public/sw.js`). Saem 8 s depois da última marcação, juntando toques seguidos. No iPhone, só com o site na tela de início.
-- Lembretes: a Vercel chama `/lembretes` de hora em hora, das 8h às 22h de São Paulo (`vercel.json`), com o `CRON_SECRET`. Repetir a chamada não repete o aviso.
-- A notificação de uma provocação nunca traz a frase; ela só aparece dentro do Cofrinho.
-- Relatório: `/copia` (Excel) e `/copia/pdf` usam os mesmos números, de `src/lib/relatorio.ts`. A planilha é escrita por `src/lib/xlsx.ts`, com fórmulas que somam a folha Registros.
-- Trocar as chaves `VAPID_*` desliga os avisos de todos os aparelhos.
+## As ideias por trás
+
+- **Competir sem ser injusto.** As disputas de dinheiro comparam a parte da própria meta, não os reais. Quem guarda R$ 100 de uma meta de R$ 1.000 empata com quem guarda R$ 500 de uma de R$ 5.000.
+- **Rivais na cartela, parceiros no pote.** O placar é de cada um, mas o pote, o objetivo e o caminho até ele são dos dois.
+- **O número da tela tem que bater com o dinheiro de verdade.** Dá para conferir o saldo, anotar o que rendeu e registrar retiradas, sem mexer no placar.
+- **Guardar precisa ter graça.** O gesto principal é um toque, e ele tem resposta: a bolinha voa, o pote enche, o troféu se ergue.
+
+## Funcionalidades
+
+### Guardar
+
+![A tela inicial, a cartela de bolinhas e a janela de dinheiro extra](docs/imagens/guardar.jpg)
+
+- **Cartela de bolinhas:** a pessoa escolhe a meta e o site monta a cartela com valores de R$ 5, 10, 20, 50 e 100. Um toque marca, outro desfaz.
+- **Pote em 3D:** cada marcação vira uma bolinha com peso e colisão. Dá para ampliar o pote e inclinar arrastando o dedo.
+- **Dinheiro extra:** entrou o 13º ou uma venda? A pessoa digita o valor e o site escolhe as bolinhas que somam exatamente aquilo.
+- **Quase em tempo real:** quando uma pessoa marca, a tela da outra se atualiza em poucos segundos.
+
+### Objetivo e caminho
+
+![O objetivo com foto e prazo, o caminho com fotos e um bilhete aberto](docs/imagens/objetivo.jpg)
+
+- **Objetivo do casal:** nome, valor, foto e data. O site calcula quanto guardar por semana e diz se os dois estão adiantados ou atrasados.
+- **Caminho até lá:** em 25, 50, 75 e 100% o casal registra uma foto e uma frase. No fim, vira um álbum.
+- **Bilhetes lacrados:** uma pessoa escreve para a outra uma mensagem que só abre quando os dois chegam àquele ponto.
+
+### Disputa
+
+![O placar do mês, as quatro disputas e a janela de provocação](docs/imagens/disputa.jpg)
+
+- **Quatro disputas por mês,** uma por ponto: maior parte da meta, mais dias guardando, mais semanas seguidas e maior parte da meta num só dia.
+- **Aposta do mês:** quem perder paga o combinado.
+- **Provocações:** frases prontas ou escritas na hora. A notificação avisa que chegou uma, mas nunca mostra o texto.
+
+### Troféus, desafios e mês em dupla
+
+![Um troféu de ouro sendo comemorado, a estante de troféus e o mês em dupla](docs/imagens/trofeus.jpg)
+
+- **31 troféus** de bronze, prata e ouro. Cada conquista tem uma cerimônia em 3D em que a pessoa segura o dedo na tela para erguer a taça.
+- **Desafio da semana:** uma tarefa nova toda segunda-feira, para os dois juntos.
+- **Mês em dupla:** o casal pode trocar a disputa por uma meta comum durante um mês.
+
+### Dinheiro de verdade
+
+![A conferência do saldo, o registro de rendimento e o cartão Para hoje](docs/imagens/dinheiro.jpg)
+
+- **Conferência:** compara o saldo contado com o que deveria haver no pote.
+- **Rendimento e retiradas:** entram na conta do pote e do objetivo, e nunca alteram o placar.
+- **Para hoje:** um cartão reúne o que merece atenção, do desafio ao bilhete que acabou de liberar.
+
+### Retrospectiva
+
+![Quatro histórias da retrospectiva: abertura, total guardado, mês mais forte e troféus](docs/imagens/retrospectiva.jpg)
+
+O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. No fim, uma imagem pronta para compartilhar, com a opção de esconder os valores.
+
+### Relatórios e cópias
+
+![A primeira página do PDF e o painel da planilha](docs/imagens/relatorios.jpg)
+
+- **PDF** com resumo, gráficos, placares, troféus e todos os registros.
+- **Planilha do Excel** com um painel de gráficos e fórmulas que somam a folha de registros.
+- **Cópia de segurança mensal** automática, com um script para devolver tudo a um banco vazio.
+
+### No escuro e no computador
+
+![A tela de entrada, uma foto do álbum e duas telas no tema escuro](docs/imagens/tema.jpg)
+
+![A tela inicial no computador](docs/imagens/computador.jpg)
+
+Funciona no celular e no computador, pode ser instalado na tela de início e envia lembretes no dia e na hora que cada um escolher. Quem pede menos movimento no aparelho recebe uma versão quase parada, só com trocas de cor e opacidade.
+
+## Como funciona por dentro
+
+```mermaid
+flowchart LR
+  A["Celular ou computador"] -->|"páginas e ações"| B["Next.js"]
+  B --> C[("Postgres")]
+  A -->|"consulta /novidades a cada 2,5 s"| B
+  D["Agendador, de hora em hora"] -->|"/lembretes"| B
+  B -->|Web Push| A
+  B -->|cópia mensal| E[("Armazenamento privado")]
+```
+
+| Parte | Escolha | Por quê |
+| --- | --- | --- |
+| Telas e servidor | Next.js, React, TypeScript | As telas são montadas no servidor e as gravações usam Server Actions, sem uma API separada |
+| Dados | Postgres com SQL direto (`pg`) | As regras que não podem falhar ficam no banco, em restrições e transações |
+| 3D | Three.js e física própria | O pote carrega depois da página e para de desenhar quando as bolinhas param |
+| Movimento | Framer Motion e animações do navegador | Respondem ao toque e respeitam a preferência por menos movimento |
+| Avisos | Web Push | Chegam sem aplicativo de loja |
+| Relatórios | React PDF e gerador próprio de `.xlsx` | PDF e planilha usam os mesmos números |
+
+Três decisões que guiam o código:
+
+1. **As bolinhas são a fonte de tudo.** Placar, troféus, desafios, ritmo e retrospectiva são calculados delas. Desmarcar uma corrige o resto sozinho.
+2. **As contas são funções puras,** separadas do banco e das telas. Por isso são fáceis de testar.
+3. **O segredo não sai do servidor.** O texto de um bilhete lacrado só é enviado depois que o casal chega ao ponto.
+
+```text
+src/app/          páginas, ações e rotas
+src/componentes/  telas, pote, troféus e retrospectiva
+src/lib/          regras, contas e acesso ao banco
+src/pdf/          relatório em PDF
+sql/              tabelas, em ordem
+testes/           testes das regras e do banco
+scripts/          migração, ícones e restauração de cópias
+docs/             notas técnicas, imagens e vídeo
+```
+
+As decisões de cada parte estão nas [notas técnicas](docs/tecnico.md).
+
+## Como rodar
+
+Você precisa do Node 22 e de um banco Postgres.
+
+```bash
+npm install
+```
+
+```bash
+cp .env.example .env.local
+```
+
+Preencha o `.env.local`:
+
+| Variável | Para quê | Obrigatória |
+| --- | --- | --- |
+| `DATABASE_URL` | Endereço do Postgres | Sim |
+| `CODIGO_CONVITE` | Código pedido para criar as duas contas | Sim |
+| `VAPID_PUBLICA` e `VAPID_PRIVADA` | Avisos no celular | Não |
+| `CRON_SECRET` | Protege a chamada de hora em hora | Para os lembretes e a cópia mensal |
+| `BLOB_READ_WRITE_TOKEN` | Cópia mensal no Vercel Blob | Não |
+
+Crie as tabelas, com o mesmo endereço do banco:
+
+```bash
+DATABASE_URL="postgres://..." npm run migrar
+```
+
+```bash
+npm run dev
+```
+
+Abra `http://localhost:3000/criar-conta` e crie as duas contas com o código de convite. Depois da segunda, o cadastro se fecha.
+
+Para publicar uma cópia sua, troque também o endereço em `src/lib/avisos.ts`. Ele identifica o site nos avisos do celular.
 
 ## Testes
 
-`DATABASE_URL_TESTE=postgres://.../cofrinho_teste npm test`
+```bash
+DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
+```
 
-Os testes de banco **apagam tudo** no banco indicado e só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
+São 90 testes: montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
-## Onde fica cada coisa
+Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
-- `src/lib/regras.ts`: montagem da cartela, placar e campeões
-- `src/lib/contas.ts`, `cartelas.ts`, `dinheiro.ts` e `avisos.ts`: acesso ao banco e envio dos avisos
-- `src/app/acoes.ts`: tudo que grava dados
-- `sql/`: tabelas
-- Dinheiro extra: `escolherBolinhas` (`src/lib/extra.ts`) acha as bolinhas em aberto que somam o valor, com o menor número delas; `definirMarcas` marca todas ou nenhuma.
-- Rendimento: tabela `rendimentos`. Entra no pote e no objetivo, nunca no placar. Só a sobra da última conferência pode ser anotada. `movimentos` (`src/lib/pote.ts`) junta rendimentos e retiradas.
-- Bilhetes: `src/lib/bilhetes.ts`. O texto de um bilhete lacrado não sai do banco para quem vai receber; quem decide se já chegaram ao ponto é o SQL.
-- Mês em dupla: tabela `meses_em_dupla`, contas em `src/lib/duplas.ts`. O mês corrente só muda até o dia 5. Mês em dupla não tem campeão nem aposta e não quebra uma sequência de vitórias.
-- Cópia de segurança: uma vez por mês, na carona de `/lembretes`, `src/lib/copias.ts` guarda no Vercel Blob privado (`BLOB_READ_WRITE_TOKEN`) um zip com planilha, fotos e dados, e à parte um `-lacrado.json` com senhas embaralhadas, bilhetes e provocações ainda fechados. Ficam as 12 últimas; `/copia/completa` baixa a mais nova, sem o lacrado. Tabela nova? Inclua em `TABELAS` e em `scripts/restaurar.mjs`.
-- Devolver uma cópia a um banco vazio: `npm run migrar` e depois `DATABASE_URL=... node scripts/restaurar.mjs copia.zip copia-lacrado.json`.
-- Tela inicial: pote, um cartão "Para hoje" e a cartela. `assuntosDeHoje` (`src/lib/hoje.ts`) decide a ordem dos assuntos; o primeiro aparece com o cartão fechado. Os primeiros passos saem dos dados e somem quando terminam ou em "Não mostrar mais" (`usuarios.passos_fechados`).
-- Data do objetivo: colunas `prazo*` em `objetivo`, contas em `src/lib/prazo.ts`. Mudar a data recomeça a conta do ritmo; mudar só o valor, não.
+## Segurança e privacidade
+
+- Só existem duas contas por instalação, criadas com código de convite.
+- As senhas são guardadas com `scrypt` e sal próprio. As sessões ficam no banco só como resumo criptográfico.
+- Tentativas seguidas de senha errada bloqueiam a entrada por 5 minutos.
+- As notificações de provocação não trazem o texto.
+- A cópia de segurança separa as senhas embaralhadas e os bilhetes fechados num arquivo à parte.
+
+## Créditos
+
+- Estilo visual a partir da skill [estilo-mongarde](https://github.com/xCONEx/estilo-mongarde), inspirada no trabalho de Matheus Mongarde (MIT)
+- Componentes [EasyUI](https://github.com/Surajmaurya1/easyui), de Suraj Maurya (MIT)
+- [Three.js](https://threejs.org) (MIT)
+- Vídeo feito em [Remotion](https://www.remotion.dev) com a skill [Cinetic](https://github.com/Leonxlnx/cinetic). Música: "Be Happy", de Michael Ramir C., e efeitos do [Mixkit](https://mixkit.co/license/) e da [Kenney](https://opengameart.org/content/interface-sounds)
+
+Os textos das licenças estão em [`licencas/`](licencas/).
