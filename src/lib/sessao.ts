@@ -6,8 +6,10 @@ import { abrirSessao, fecharSessao, parceiroDe, usuarioDaSessao, type Usuario } 
 
 const NOME = "sessao";
 
+export const tokenAtual = async () => (await cookies()).get(NOME)?.value;
+
 export const usuarioAtual = cache(async (): Promise<Usuario | null> => {
-  const token = (await cookies()).get(NOME)?.value;
+  const token = await tokenAtual();
   return token ? usuarioDaSessao(token) : null;
 });
 

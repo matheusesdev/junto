@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca } from "@/lib/cartelas";
 import { autenticar, criarConta } from "@/lib/contas";
-import { encerrarSessao, exigirUsuario, iniciarSessao } from "@/lib/sessao";
+import { encerrarSessao, exigirUsuario, iniciarSessao, tokenAtual } from "@/lib/sessao";
 
 export type EstadoFormulario = { erro: string; campos: Record<string, string> } | null;
 
@@ -48,6 +50,21 @@ export async function novaCartela(_: EstadoFormulario, dados: FormData): Promise
 export async function marcar(bolinhaId: string, marcada: boolean): Promise<boolean> {
   const eu = await exigirUsuario();
   const ok = await definirMarca(eu.id, String(bolinhaId), marcada === true);
+  // Depois da resposta, para o toque não esperar pelo aviso.
+  if (ok && marcada === true) after(() => avisarPar(eu).catch((e) => console.error("Aviso ao par falhou", e)));
   revalidatePath("/", "layout");
   return ok;
+}
+
+export async function ligarAvisos(dados: unknown, testar: boolean): Promise<boolean> {
+  await exigirUsuario();
+  const inscricao = lerInscricao(dados);
+  if (!inscricao) return false;
+  await guardarAparelho((await tokenAtual())!, inscricao);
+  return testar !== true || enviar([inscricao], { titulo: "Avisos ligados", corpo: "É assim que o Cofrinho vai avisar você." });
+}
+
+export async function desligarAvisos(endpoint: string): Promise<void> {
+  const eu = await exigirUsuario();
+  await esquecerAparelho(eu.id, String(endpoint));
 }

@@ -21,6 +21,12 @@ As duas pessoas criam a conta em `/criar-conta` com o `CODIGO_CONVITE`. Depois d
 - Movimento guiado pelas skills de motion da LottieFiles, de Emil Kowalski e do Impeccable. Quem pede menos movimento no aparelho recebe só trocas de cor e opacidade.
 - Licenças em `licencas/`.
 
+## Tempo real e avisos
+
+- Com o site aberto, `/novidades` é consultado a cada 2,5 s e a tela só é refeita se algo mudou. Para com a tela escondida ou após 10 minutos sem toque.
+- Avisos no celular usam Web Push (`src/lib/avisos.ts`, `public/sw.js`). Saem 8 s depois da última marcação, juntando toques seguidos. No iPhone, só com o site na tela de início.
+- Trocar as chaves `VAPID_*` desliga os avisos de todos os aparelhos.
+
 ## Testes
 
 `DATABASE_URL_TESTE=postgres://.../cofrinho_teste npm test`
@@ -30,6 +36,6 @@ Os testes de banco **apagam tudo** no banco indicado e só rodam se o nome dele 
 ## Onde fica cada coisa
 
 - `src/lib/regras.ts`: montagem da cartela, placar e campeões
-- `src/lib/contas.ts` e `cartelas.ts`: acesso ao banco
+- `src/lib/contas.ts`, `cartelas.ts` e `avisos.ts`: acesso ao banco e envio dos avisos
 - `src/app/acoes.ts`: tudo que grava dados
 - `sql/`: tabelas

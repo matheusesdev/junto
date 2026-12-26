@@ -111,3 +111,15 @@ export async function bolinhasNoPote(limite: number): Promise<{ bolinhas: { id: 
   );
   return { bolinhas: rows.map(({ id, valor, dono }) => ({ id, valor, dono })).reverse(), quantas: rows[0]?.quantas ?? 0 };
 }
+
+/** Muda sempre que algo na tela dos dois pode ter mudado. O dia entra porque o ranking vira com ele. */
+export async function versao(): Promise<string> {
+  const { rows } = await banco().query<{ v: string }>(
+    `select concat_ws('-',
+              (select count(*) from usuarios), (select coalesce(max(id), 0) from cartelas),
+              count(*), sum(valor), extract(epoch from max(marcada_em)),
+              to_char(now() at time zone 'America/Sao_Paulo', 'YYYYMMDD')) as v
+       from bolinhas where marcada_em is not null`,
+  );
+  return rows[0].v;
+}

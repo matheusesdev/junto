@@ -147,6 +147,9 @@ button.cf-bola:active { transform: scale(.88); }
 .cf-dupla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 .cf-pessoa { display: grid; gap: 10px; align-content: start; }
 .cf-pessoa .ct-h2, .cf-quem { color: var(--pessoa); }
+.cf-avisos { display: grid; gap: 14px; justify-items: start; }
+.cf-avisos .cf-dica:empty { display: none; }
+.cf-avisos .ct-h2 { margin: 0; }
 .cf-registros li { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; }
 .cf-registros li + li { border-top: 1px solid var(--ct-linha); }
 .cf-registros .cf-bola { font-size: 14px; background: var(--ct-acento-suave); border-color: transparent; }

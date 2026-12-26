@@ -10,6 +10,7 @@ export type Usuario = { id: number; nome: string };
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string };
 
 const sha = (texto: string) => createHash("sha256").update(texto).digest();
+export const hashDoToken = (token: string) => sha(token).toString("hex");
 
 async function gerarHash(senha: string): Promise<string> {
   const sal = randomBytes(16);
@@ -85,7 +86,7 @@ export async function abrirSessao(usuarioId: number): Promise<{ token: string; e
   const expiraEm = new Date(Date.now() + DIAS_DE_SESSAO * 86_400_000);
   await banco().query("delete from sessoes where expira_em < now()");
   await banco().query("insert into sessoes (token_hash, usuario_id, expira_em) values ($1, $2, $3)", [
-    sha(token).toString("hex"),
+    hashDoToken(token),
     usuarioId,
     expiraEm,
   ]);
@@ -96,13 +97,13 @@ export async function usuarioDaSessao(token: string): Promise<Usuario | null> {
   const { rows } = await banco().query<Usuario>(
     `select u.id, u.nome from sessoes s join usuarios u on u.id = s.usuario_id
       where s.token_hash = $1 and s.expira_em > now()`,
-    [sha(token).toString("hex")],
+    [hashDoToken(token)],
   );
   return rows[0] ?? null;
 }
 
 export async function fecharSessao(token: string): Promise<void> {
-  await banco().query("delete from sessoes where token_hash = $1", [sha(token).toString("hex")]);
+  await banco().query("delete from sessoes where token_hash = $1", [hashDoToken(token)]);
 }
 
 export async function parceiroDe(usuarioId: number): Promise<Usuario | null> {

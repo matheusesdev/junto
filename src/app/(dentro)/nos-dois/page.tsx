@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { sair } from "@/app/acoes";
+import { Avisos } from "@/componentes/Avisos";
 import { PressButton } from "@/componentes/easyui/PressButton";
 import { cartelaAtual, ultimosRegistros } from "@/lib/cartelas";
 import { reais } from "@/lib/regras";
@@ -41,6 +42,7 @@ export default async function Pagina() {
         })}
       </ul>
 
+      {process.env.VAPID_PUBLICA && <Avisos chave={process.env.VAPID_PUBLICA} par={par?.nome ?? "seu par"} />}
       <section className="ct-cartao is-claro">
       <h2 className="ct-h2">Últimos registros</h2>
       {registros.length === 0 ? (

@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { LayoutGrid, PiggyBank, SunMoon, Trophy, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const ABAS = [
   { href: "/", nome: "Cartela", Icone: LayoutGrid },
@@ -15,7 +15,10 @@ const TITULOS: Record<string, string> = { "/": "Minha cartela", "/nos-dois": "N�
 
 const em = (caminho: string, href: string) => (href === "/" ? caminho === "/" : caminho.startsWith(href));
 
-export function Navegacao() {
+/** Sem nenhum toque por este tempo, para de perguntar, para não gastar bateria nem o plano gratuito. */
+const PAUSA = 10 * 60_000;
+
+export function Navegacao({ versao }: { versao: string }) {
   const caminho = usePathname();
   const router = useRouter();
   const calmo = useReducedMotion();
@@ -23,14 +26,51 @@ export function Navegacao() {
   const [toque, setToque] = useState<{ de: string; para: string } | null>(null);
   const atual = toque?.de === caminho ? toque.para : caminho;
 
-  // Traz o que o par marcou, sem precisar recarregar a tela.
+  // Quase ao vivo: pergunta se algo mudou e só então busca a tela nova.
+  const naTela = useRef(versao);
+  useEffect(() => { naTela.current = versao; }, [versao]);
   useEffect(() => {
-    const atualizar = () => document.visibilityState === "visible" && router.refresh();
-    const relogio = setInterval(atualizar, 20_000);
-    document.addEventListener("visibilitychange", atualizar);
+    let vivo = true;
+    let relogio: ReturnType<typeof setTimeout> | undefined;
+    let ultimoToque = Date.now();
+    let perguntando = false;
+    const parado = () => document.visibilityState !== "visible" || Date.now() - ultimoToque > PAUSA;
+    async function olhar() {
+      clearTimeout(relogio);
+      relogio = undefined;
+      if (perguntando || parado()) return;
+      perguntando = true;
+      let espera = 2500;
+      try {
+        const r = await fetch("/novidades", { cache: "no-store", signal: AbortSignal.timeout(8000) });
+        // 401: a sessão acabou, e a tela nova leva para a entrada.
+        if (r.status === 401 || (r.ok && (await r.text()) !== naTela.current)) { if (vivo) router.refresh(); }
+        else if (!r.ok) espera = 15_000;
+      } catch {
+        espera = 15_000; // sem internet
+      }
+      perguntando = false;
+      if (vivo) relogio = setTimeout(olhar, espera);
+    }
+    const voltou = () => {
+      ultimoToque = Date.now();
+      olhar();
+    };
+    const tocou = () => {
+      const estavaParado = parado();
+      ultimoToque = Date.now();
+      if (estavaParado) olhar();
+    };
+    relogio = setTimeout(olhar, 2500);
+    document.addEventListener("visibilitychange", voltou);
+    window.addEventListener("pointerdown", tocou);
+    window.addEventListener("keydown", tocou);
     return () => {
-      clearInterval(relogio);
-      document.removeEventListener("visibilitychange", atualizar);
+      vivo = false;
+      clearTimeout(relogio);
+      document.removeEventListener("visibilitychange", voltou);
+      window.removeEventListener("pointerdown", tocou);
+      window.removeEventListener("keydown", tocou);
     };
   }, [router]);
 
