@@ -2,13 +2,13 @@ import { ChevronDown } from "lucide-react";
 import { Cartela } from "@/componentes/Cartela";
 import { RocketPartyPopper } from "@/componentes/easyui/RocketPartyPopper";
 import { Meta } from "@/componentes/Meta";
-import { cartelaAtual } from "@/lib/cartelas";
-import { reais } from "@/lib/regras";
+import { cartelaAtual, todasAsMarcas } from "@/lib/cartelas";
+import { fraseDaPrevisao, hojeAqui, prever, reais } from "@/lib/regras";
 import { exigirUsuario } from "@/lib/sessao";
 
 export default async function Pagina() {
   const eu = await exigirUsuario();
-  const cartela = await cartelaAtual(eu.id);
+  const [cartela, marcas] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas()]);
 
   if (!cartela)
     return (
@@ -19,6 +19,10 @@ export default async function Pagina() {
       </section>
     );
 
+  const falta = cartela.bolinhas.reduce((a, b) => a + (b.marcada ? 0 : b.valor), 0);
+  const hoje = hojeAqui();
+  const minhas = marcas.filter((m) => m.usuarioId === eu.id);
+  const previsao = falta && minhas.length ? fraseDaPrevisao(prever(minhas, falta, hoje), hoje, "você completa a cartela") : null;
   const marcadas = cartela.bolinhas.filter((b) => b.marcada).length;
   return (
     <>
@@ -30,7 +34,7 @@ export default async function Pagina() {
           <Meta key="proxima" botao="Começar nova cartela" />
         </section>
       )}
-      <Cartela key={cartela.id} dados={cartela} minha />
+      <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} />
       {marcadas === 0 && (
         <details className="ct-cartao is-claro cf-trocar" key={`trocar-${cartela.id}`}>
           <summary><span className="ct-h2">Mudar a meta</span><ChevronDown aria-hidden /></summary>

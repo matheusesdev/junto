@@ -1,0 +1,106 @@
+"use client";
+
+import { motion, useReducedMotion } from "framer-motion";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { surpresaVista } from "@/app/acoes";
+import { Carinha } from "./Carinha";
+import { AccessibleDialog } from "./easyui/AccessibleDialog";
+import { PressButton } from "./easyui/PressButton";
+import { ocupado } from "./ocupado";
+import { avisarPote } from "./pote/avisos";
+import { JanelaProvocar, type DadosProvocar } from "./Provocar";
+
+export type Surpresa =
+  | { tipo: "provocacao"; qual: string; texto: string }
+  | { tipo: "mes"; qual: string; mes: string; titulo: string; placar: string; premio: string | null };
+
+/** O que ficou esperando a pessoa abrir o Cofrinho. Primeiro o mistério; o toque revela. */
+export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: DadosProvocar | null }) {
+  const [atual, setAtual] = useState<Surpresa | null>(null);
+  const [aberta, setAberta] = useState(false);
+  const [resposta, setResposta] = useState(false);
+  const vistas = useRef(new Set<string>());
+  const calmo = useReducedMotion();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (atual || resposta) return;
+    const proxima = lista.find((s) => !vistas.current.has(s.tipo + s.qual));
+    if (!proxima) return;
+    // Espera a pessoa terminar o que está fazendo.
+    let t = setTimeout(function tentar() {
+      if (ocupado()) t = setTimeout(tentar, 1000);
+      else { setAberta(false); setAtual(proxima); }
+    }, 700);
+    return () => clearTimeout(t);
+  }, [lista, atual, resposta]);
+
+  function revelar() {
+    if (!atual || aberta) return;
+    setAberta(true);
+    navigator.vibrate?.([20, 60, 30]);
+    if (atual.tipo === "mes") avisarPote({ tipo: "festa" });
+    vistas.current.add(atual.tipo + atual.qual);
+    // Se falhar, ela volta da próxima vez que o Cofrinho abrir.
+    surpresaVista(atual.tipo, atual.qual).catch(() => {});
+  }
+  // Fechar sem revelar não conta como vista, mas não insiste nesta visita.
+  function fechar() {
+    if (atual) vistas.current.add(atual.tipo + atual.qual);
+    setAtual(null);
+  }
+
+  const par = provocar?.par ?? "Seu par";
+  return (
+    <>
+      <AccessibleDialog open={atual !== null} onOpenChange={(a) => !a && fechar()} label={atual?.tipo === "mes" ? "Resultado do mês" : `Surpresa de ${par}`} className="cf-surpresa">
+        {atual && (
+          <>
+            <div className="cf-surpresa-fala" aria-live="polite">
+              <motion.div
+                key={String(aberta)}
+                className={aberta ? "is-aberta" : undefined}
+                initial={calmo ? { opacity: 0 } : { opacity: 0, scale: 0.5, y: 24 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={calmo ? { duration: 0.2 } : { type: "spring", duration: 0.55, bounce: 0.45, delay: aberta ? 0.12 : 0.5 }}
+              >
+                {!aberta ? (atual.tipo === "mes" ? <>Acabou {atual.mes}. Quem será que ganhou?</> : <>Psiu… {par} deixou uma coisa pra você.</>)
+                  : atual.tipo === "mes" ? <>{atual.titulo}</> : <>“{atual.texto}”</>}
+              </motion.div>
+            </div>
+            <motion.button
+              type="button" className="cf-surpresa-cara" onClick={revelar} aria-hidden tabIndex={-1} disabled={aberta}
+              initial={calmo ? { opacity: 0 } : { x: "110vw", rotate: 360 }}
+              animate={{ opacity: 1, x: 0, rotate: 0 }}
+              transition={calmo ? { duration: 0.2 } : { type: "spring", duration: 1.1, bounce: 0.2 }}
+            >
+              <motion.span
+                key={String(aberta)}
+                animate={calmo ? {} : aberta ? { y: [0, -70, 0, -26, 0], scaleY: [0.8, 1.06, 0.9, 1.02, 1] } : { rotate: [0, -6, 6, -4, 4, 0] }}
+                transition={aberta ? { duration: 1 } : { duration: 0.7, delay: 1.3, repeat: Infinity, repeatDelay: 1.5 }}
+              >
+                <Carinha feliz={aberta} />
+              </motion.span>
+            </motion.button>
+            {!aberta ? (
+              <PressButton size="lg" fullWidth onClick={revelar}>{atual.tipo === "mes" ? "Ver quem ganhou" : "Ver o que é"}</PressButton>
+            ) : atual.tipo === "mes" ? (
+              <>
+                <p className="cf-surpresa-nota">{atual.placar}{atual.premio && <> <b>{atual.premio}</b></>}</p>
+                <PressButton size="lg" fullWidth onClick={() => { fechar(); router.push("/ranking"); }}>Começar o mês novo</PressButton>
+              </>
+            ) : (
+              <>
+                <p className="cf-surpresa-nota">{par} mandou.</p>
+                <PressButton size="lg" fullWidth onClick={() => { fechar(); router.push("/"); }}>Vou botar agora</PressButton>
+                {provocar && provocar.restam > 0 && <PressButton size="lg" fullWidth variant="secondary" onClick={() => { fechar(); setResposta(true); }}>Provocar de volta</PressButton>}
+              </>
+            )}
+          </>
+        )}
+      </AccessibleDialog>
+      {provocar && <JanelaProvocar {...provocar} aberta={resposta} fechar={() => setResposta(false)} />}
+    </>
+  );
+}

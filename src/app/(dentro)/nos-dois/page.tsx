@@ -3,8 +3,14 @@ import Link from "next/link";
 import { sair } from "@/app/acoes";
 import { Avisos } from "@/componentes/Avisos";
 import { PressButton } from "@/componentes/easyui/PressButton";
-import { cartelaAtual, ultimosRegistros } from "@/lib/cartelas";
-import { reais } from "@/lib/regras";
+import { Lembrete } from "@/componentes/Lembrete";
+import { Objetivo } from "@/componentes/Objetivo";
+import { Provocar } from "@/componentes/Provocar";
+import { Seguranca } from "@/componentes/Seguranca";
+import { cartelaAtual, todasAsMarcas, ultimosRegistros } from "@/lib/cartelas";
+import { temRecuperacao } from "@/lib/contas";
+import { dadosProvocar, lembreteDe, minhasProvocacoes, objetivoAtual } from "@/lib/jogo";
+import { fraseDaPrevisao, hojeAqui, prever, reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Nós dois" };
@@ -15,10 +21,20 @@ const quando = new Intl.DateTimeFormat("pt-BR", {
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartelas, registros] = await Promise.all([Promise.all([cartelaAtual(1), cartelaAtual(2)]), ultimosRegistros()]);
+  const [cartelas, registros, marcas, objetivo, provocar, minhas, lembrete, temCodigo] = await Promise.all([
+    Promise.all([cartelaAtual(1), cartelaAtual(2)]), ultimosRegistros(), todasAsMarcas(), objetivoAtual(),
+    dadosProvocar(eu, par), minhasProvocacoes(eu.id), lembreteDe(eu.id), temRecuperacao(eu.id),
+  ]);
+  const hoje = hojeAqui();
+  const juntos = marcas.reduce((a, m) => a + m.valor, 0);
+  const guardadoParaEle = Math.max(0, juntos - (objetivo?.base ?? 0));
   return (
     <>
       {!par && <p className="ct-aviso">Seu par ainda não tem conta. Passe o endereço do site e o código de convite para começar a disputa.</p>}
+      <Objetivo
+        dados={objetivo && { nome: objetivo.nome, valor: objetivo.valor, foto: objetivo.foto, guardado: guardadoParaEle }}
+        previsao={objetivo && marcas.length > 0 ? fraseDaPrevisao(prever(marcas, objetivo.valor - guardadoParaEle, hoje), hoje, "vocês chegam lá") : null}
+      />
       <ul className="cf-dupla">
         {pessoas.map((p, i) => {
           if (!p || (p.id !== eu.id && !par)) return null;
@@ -37,12 +53,20 @@ export default async function Pagina() {
               ) : (
                 <p>Ainda não montou a cartela.</p>
               )}
+              {provocar && p.id !== eu.id && (
+                <>
+                  <Provocar {...provocar} />
+                  {minhas.ultima && <p className="ct-kpi-pe">Sua última: “{minhas.ultima.texto}” {minhas.ultima.vista ? "Já foi vista." : "Ainda não foi vista."}</p>}
+                </>
+              )}
             </li>
           );
         })}
       </ul>
 
       {process.env.VAPID_PUBLICA && <Avisos chave={process.env.VAPID_PUBLICA} par={par?.nome ?? "seu par"} />}
+      {process.env.VAPID_PUBLICA && <Lembrete key={JSON.stringify(lembrete)} atual={lembrete} />}
+      <Seguranca temCodigo={temCodigo} />
       <section className="ct-cartao is-claro">
       <h2 className="ct-h2">Últimos registros</h2>
       {registros.length === 0 ? (

@@ -1,34 +1,36 @@
-import { Crown } from "lucide-react";
+import { Banknote, Crown, Flag, Flame, Infinity as Infinito, Medal, PiggyBank, Trophy } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Aposta } from "@/componentes/Aposta";
 import { AnimatedNumber } from "@/componentes/easyui/AnimatedNumber";
 import { Periodos } from "@/componentes/Periodos";
-import { todasAsMarcas } from "@/lib/cartelas";
-import { calcularPlacar, campeoes, reais, type ChaveDisputa } from "@/lib/regras";
+import { Provocar } from "@/componentes/Provocar";
+import { melhoresCartelas, todasAsMarcas } from "@/lib/cartelas";
+import { apostas, dadosProvocar } from "@/lib/jogo";
+import { calcularPlacar, campeoes, conquistasDe, hojeAqui, nomeDoMes, reais, type ChaveDisputa } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Ranking" };
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+const ICONES: Record<string, typeof Crown> = {
+  primeira: PiggyBank, cem: Banknote, dia: Crown, semanas4: Flame, metade: Flag, mil: Medal, semanas12: Infinito, completa: Trophy,
+};
 const DISPUTAS: Record<ChaveDisputa, { nome: string; mostrar: (n: number) => string }> = {
   total: { nome: "Guardou mais", mostrar: reais },
   dias: { nome: "Guardou em mais dias", mostrar: (n) => plural(n, "dia", "dias") },
   semanas: { nome: "Mais semanas seguidas", mostrar: (n) => plural(n, "semana", "semanas") },
   maiorDia: { nome: "Maior valor num só dia", mostrar: reais },
 };
-const nomeDoMes = (mes: string) => {
-  const nome = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${mes}-01T00:00:00Z`));
-  return nome[0].toUpperCase() + nome.slice(1);
-};
 
 export default async function Pagina({ searchParams }: { searchParams: Promise<{ periodo?: string | string[] }> }) {
-  const { par, pessoas } = await casal();
-  const mesAtual = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit" }).format(new Date());
+  const { eu, par, pessoas } = await casal();
+  const mesAtual = hojeAqui().slice(0, 7);
   const { periodo } = await searchParams;
   const geral = periodo === "geral";
   const mes = typeof periodo === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) ? periodo : mesAtual;
 
-  const marcas = await todasAsMarcas();
+  const [marcas, melhores, premios, provocar] = await Promise.all([todasAsMarcas(), melhoresCartelas(), apostas(), dadosProvocar(eu, par)]);
   const ids: [number, number] = [1, 2];
   const placar = calcularPlacar(geral ? marcas : marcas.filter((m) => m.dia.startsWith(mes)), ids);
   const passados = campeoes(marcas, ids, mesAtual);
@@ -36,6 +38,8 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   const encerrado = !geral && mes < mesAtual;
   const vazio = placar.disputas[0].valores.every((v) => v === 0);
 
+  const aposta = geral ? undefined : premios.get(mes);
+  const conquistas = ids.map((id) => conquistasDe(marcas, id, melhores.get(id) ?? 0));
   const manchete = vazio
     ? "Ninguém marcou ainda. O primeiro ponto está livre."
     : placar.lider === null
@@ -64,7 +68,10 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
           ))}
         </div>
         <p className="text-center text-lg font-semibold">{manchete}</p>
+        {encerrado && aposta && <p className="mt-2 text-center">{placar.lider ? `${nome(3 - placar.lider)} ${aposta.premio}.` : `A aposta era: quem perder ${aposta.premio}.`}</p>}
+        {!encerrado && provocar && <div className="mt-5 text-center"><Provocar {...provocar} /></div>}
       </section>
+      {!geral && !encerrado && par && <Aposta premio={aposta?.premio ?? null} quem={aposta ? nome(aposta.usuarioId) : null} />}
 
       <section className="ct-cartao">
         <h2 className="ct-h2">As quatro disputas</h2>
@@ -89,6 +96,26 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         <p className="ct-nota">Cada disputa vale 1 ponto. Empate não pontua. Com pontos iguais, fica na frente quem guardou mais.</p>
       </section>
       {!par && <p className="ct-aviso">Seu par ainda não tem conta, então por enquanto você joga sem adversário.</p>}
+
+      <section className="ct-cartao is-claro">
+        <h2 className="ct-h2">Conquistas</h2>
+        <ul className="cf-conquistas">
+          {conquistas[0].map((c, i) => {
+            const Icone = ICONES[c.chave];
+            const donos = ids.filter((_, k) => conquistas[k][i].ganhou);
+            return (
+              <li key={c.chave} className={donos.length ? undefined : "is-fechada"}>
+                <span className="cf-medalha" aria-hidden><Icone /></span>
+                <div>
+                  <h3>{c.nome}</h3>
+                  <p>{c.como}</p>
+                </div>
+                <p className="cf-donos">{donos.length ? donos.map((id) => <b key={id} className={`cf-quem p${id}`}>{nome(id)}</b>) : "Ninguém ainda"}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
       {passados.length > 0 && (
         <section className="ct-cartao is-claro">

@@ -117,6 +117,8 @@ export async function versao(): Promise<string> {
   const { rows } = await banco().query<{ v: string }>(
     `select concat_ws('-',
               (select count(*) from usuarios), (select coalesce(max(id), 0) from cartelas),
+              (select coalesce(max(id), 0) from provocacoes), (select count(vista_em) from provocacoes),
+              (select extract(epoch from mudado_em) from objetivo), (select extract(epoch from max(mudada_em)) from apostas),
               count(*), sum(valor), extract(epoch from max(marcada_em)),
               to_char(now() at time zone 'America/Sao_Paulo', 'YYYYMMDD')) as v
        from bolinhas where marcada_em is not null`,
@@ -134,4 +136,27 @@ export async function situacaoDe(usuarioId: number): Promise<{ temCartela: boole
     [usuarioId],
   );
   return rows[0];
+}
+
+/** De 0 a 1, quanto da melhor cartela de cada pessoa já foi guardado. */
+export async function melhoresCartelas(): Promise<Map<number, number>> {
+  const { rows } = await banco().query<{ id: number; parte: number }>(
+    `select usuario_id as id, max(parte)::float8 as parte
+       from (select c.usuario_id, coalesce(sum(b.valor) filter (where b.marcada_em is not null), 0)::numeric / c.meta as parte
+               from cartelas c join bolinhas b on b.cartela_id = c.id group by c.id) t
+      group by usuario_id`,
+  );
+  return new Map(rows.map((r) => [r.id, r.parte]));
+}
+
+/** Tudo o que está marcado, do mais antigo ao mais novo, para a cópia em planilha. */
+export async function historico(): Promise<{ quem: string; valor: number; numero: number; meta: number; dia: string; hora: string }[]> {
+  const { rows } = await banco().query(
+    `select u.nome as quem, b.valor, c.numero, c.meta,
+            to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'DD/MM/YYYY') as dia,
+            to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'HH24:MI') as hora
+       from bolinhas b join cartelas c on c.id = b.cartela_id join usuarios u on u.id = c.usuario_id
+      where b.marcada_em is not null order by b.marcada_em, b.id`,
+  );
+  return rows;
 }

@@ -37,7 +37,7 @@ export function AccessibleDialog({
       disablePointerDismissal={!closeOnOutsidePress}
     >
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className={cn('fixed inset-0 bg-black/60 backdrop-blur-sm', backdropClassName)} />
+        <BaseDialog.Backdrop className={cn('fixed inset-0 z-50 bg-black/60 backdrop-blur-sm', backdropClassName)} />
         <div className={positionClassName}>
           <BaseDialog.Popup
             id={popupId}

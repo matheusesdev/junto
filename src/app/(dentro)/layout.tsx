@@ -1,21 +1,45 @@
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { RenovarAvisos } from "@/componentes/Avisos";
 import { Bota } from "@/componentes/Bota";
 import { Juntos } from "@/componentes/Juntos";
 import { Navegacao, Topo } from "@/componentes/Navegacao";
 import { Palco } from "@/componentes/Palco";
-import { bolinhasNoPote, situacaoDe, totais, versao } from "@/lib/cartelas";
+import { Surpresas, type Surpresa } from "@/componentes/Surpresas";
+import { bolinhasNoPote, melhoresCartelas, situacaoDe, todasAsMarcas, totais, versao } from "@/lib/cartelas";
 import { MAXIMO } from "@/lib/fisica";
-import { reais } from "@/lib/regras";
+import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual } from "@/lib/jogo";
+import { campeoes, conquistasDe, hojeAqui, mesAnterior, nomeDoMes, reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 
 export default async function Dentro({ children }: { children: ReactNode }) {
-  const { eu, pessoas } = await casal();
+  const { eu, par, pessoas } = await casal();
   // Antes dos dados: se algo mudar no meio, a próxima checagem percebe.
   const agora = await versao();
-  const [porPessoa, pote, situacao] = await Promise.all([totais(), bolinhasNoPote(MAXIMO), situacaoDe(eu.id)]);
+  const mesAtual = hojeAqui().slice(0, 7);
+  const mesPassado = mesAnterior(mesAtual);
+  const [porPessoa, pote, situacao, marcas, melhores, objetivo, provocar, chegaram, faltaMes, premios] = await Promise.all([
+    totais(), bolinhasNoPote(MAXIMO), situacaoDe(eu.id), todasAsMarcas(), melhoresCartelas(), objetivoAtual(),
+    dadosProvocar(eu, par), naoVistas(eu.id), faltaVerMes(eu.id, mesPassado), apostas(),
+  ]);
   const partes: [number, number] = [porPessoa.get(1) ?? 0, porPessoa.get(2) ?? 0];
   const juntos = partes[0] + partes[1];
+  const conquistas = conquistasDe(marcas, eu.id, melhores.get(eu.id) ?? 0).filter((c) => c.ganhou).map((c) => c.nome);
+
+  const surpresas: Surpresa[] = chegaram.map((p) => ({ tipo: "provocacao", qual: p.id, texto: p.texto }));
+  const fim = faltaMes && par ? campeoes(marcas, [1, 2], mesAtual).find((c) => c.mes === mesPassado) : undefined;
+  if (fim) {
+    const nome = (id: number) => (id === eu.id ? eu.nome : par!.nome);
+    const premio = fim.lider && premios.get(mesPassado)?.premio;
+    surpresas.push({
+      tipo: "mes", qual: mesPassado, mes: nomeDoMes(mesPassado).toLowerCase().split(" ")[0],
+      titulo: fim.lider ? `${nome(fim.lider)} venceu!` : "Deu empate!",
+      placar: `Placar final: ${Math.max(...fim.pontos)} a ${Math.min(...fim.pontos)}${fim.lider && fim.pontos[0] === fim.pontos[1] ? ", e ganhou quem guardou mais" : ""}.`,
+      premio: premio ? `${nome(3 - fim.lider!)} ${premio}.` : null,
+    });
+  }
+
+  const rumo = objetivo && Math.max(0, juntos - objetivo.base) / objetivo.valor;
   return (
     <div className="ct-app cf-app">
       <Navegacao versao={agora} />
@@ -41,10 +65,19 @@ export default async function Dentro({ children }: { children: ReactNode }) {
               </div>
             </div>
           )}
+          <Link href="/nos-dois#objetivo" className="cf-rumo">
+            {objetivo ? (
+              <>
+                <span><b>{objetivo.nome}</b> <em>{Math.floor(Math.min(1, rumo!) * 100)}%</em></span>
+                <span className="cf-barra" aria-hidden><i style={{ width: `${Math.min(1, rumo!) * 100}%` }} /></span>
+              </>
+            ) : "Escolher o objetivo de vocês"}
+          </Link>
         </Juntos>
         <Palco>{children}</Palco>
       </div>
-      {situacao.temCartela && <Bota guardouHoje={situacao.guardouHoje} />}
+      {situacao.temCartela && <Bota guardouHoje={situacao.guardouHoje} conquistas={conquistas} />}
+      <Surpresas lista={surpresas} provocar={provocar} />
     </div>
   );
 }

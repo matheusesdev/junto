@@ -21,6 +21,7 @@ export default async function Pagina() {
           { nome: "senha", rotulo: "Senha", tipo: "password", autoComplete: "current-password" },
         ]}
       >
+        <Link className="cf-link justify-self-center" href="/recuperar">Esqueci a senha</Link>
         <Link className="cf-link justify-self-center" href="/criar-conta">Tenho um código de convite</Link>
       </Formulario>
     </Porta>

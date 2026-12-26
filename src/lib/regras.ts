@@ -109,3 +109,87 @@ export function campeoes(marcas: Marca[], ids: [number, number], mesAtual: strin
     .reverse()
     .map((mes) => ({ mes, ...calcularPlacar(marcas.filter((m) => m.dia.startsWith(mes)), ids) }));
 }
+
+export const nomeDoMes = (mes: string) => {
+  const nome = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${mes}-01T00:00:00Z`));
+  return nome[0].toUpperCase() + nome.slice(1);
+};
+
+/** Hoje em São Paulo, AAAA-MM-DD. */
+export const hojeAqui = (agora = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(agora);
+export function mesAnterior(mes: string) {
+  const [ano, m] = mes.split("-").map(Number);
+  return new Date(Date.UTC(ano, m - 2, 1)).toISOString().slice(0, 7);
+}
+
+export type Previsao = { tipo: "cedo" | "parado" | "longe" } | { tipo: "mes"; mes: string };
+const DIA = 86_400_000;
+
+/** Em que mês o que falta fica pronto, no ritmo dos últimos 90 dias. Com menos de uma semana ainda é chute. */
+export function prever(marcas: Pick<Marca, "valor" | "dia">[], falta: number, hoje: string): Previsao {
+  if (marcas.length === 0) return { tipo: "cedo" };
+  const diasAtras = (dia: string) => Math.round((Date.parse(hoje) - Date.parse(dia)) / DIA);
+  const idade = Math.max(...marcas.map((m) => diasAtras(m.dia))) + 1;
+  if (idade < 7) return { tipo: "cedo" };
+  const soma = marcas.reduce((a, m) => a + (diasAtras(m.dia) < 90 ? m.valor : 0), 0);
+  if (soma === 0) return { tipo: "parado" };
+  const dias = Math.ceil(falta / (soma / Math.min(90, idade)));
+  if (dias > 3650) return { tipo: "longe" };
+  return { tipo: "mes", mes: new Date(Date.parse(hoje) + dias * DIA).toISOString().slice(0, 7) };
+}
+
+/** "em agosto", ou "em agosto de 2028" se não for deste ano. */
+export function emQueMes(mes: string, hoje: string) {
+  const nome = nomeDoMes(mes).toLowerCase();
+  return mes === hoje.slice(0, 7) ? "ainda este mês" : `em ${mes.slice(0, 4) === hoje.slice(0, 4) ? nome.split(" ")[0] : nome}`;
+}
+
+export function fraseDaPrevisao(p: Previsao, hoje: string, fim: string): string {
+  if (p.tipo === "mes") return `Nesse ritmo, ${fim} ${emQueMes(p.mes, hoje)}.`;
+  if (p.tipo === "longe") return `Nesse ritmo, ${fim} só daqui a mais de 10 anos.`;
+  return p.tipo === "cedo" ? "A previsão aparece depois da primeira semana guardando." : "A previsão volta quando entrar uma bolinha nova.";
+}
+
+export type Conquista = { chave: string; nome: string; como: string; ganhou: boolean };
+/** `melhorCartela` é a maior parte já completa de uma cartela da pessoa, de 0 a 1. */
+export function conquistasDe(marcas: Marca[], usuarioId: number, melhorCartela: number): Conquista[] {
+  const n = numerosDe(marcas, usuarioId);
+  const cem = marcas.some((m) => m.usuarioId === usuarioId && m.valor === 100);
+  return [
+    { chave: "primeira", nome: "Primeira bolinha", como: "Marcar uma bolinha", ganhou: n.dias > 0 },
+    { chave: "cem", nome: "Nota de cem", como: "Marcar uma bolinha de 100", ganhou: cem },
+    { chave: "dia", nome: "Dia de rei", como: `Guardar ${reais(200)} num dia só`, ganhou: n.maiorDia >= 200 },
+    { chave: "semanas4", nome: "Pegou o ritmo", como: "Guardar 4 semanas seguidas", ganhou: n.semanas >= 4 },
+    { chave: "metade", nome: "Meio caminho", como: "Chegar à metade da cartela", ganhou: melhorCartela >= 0.5 },
+    { chave: "mil", nome: "Clube do mil", como: `Juntar ${reais(1000)}`, ganhou: n.total >= 1000 },
+    { chave: "semanas12", nome: "Não larga mais", como: "Guardar 12 semanas seguidas", ganhou: n.semanas >= 12 },
+    { chave: "completa", nome: "Cartela cheia", como: "Completar uma cartela", ganhou: melhorCartela >= 1 },
+  ];
+}
+
+export const PROVOCACOES = [
+  "Ain, bota!",
+  "Vem me pegar!",
+  "Já separei o troféu. Pra mim.",
+  "Só eu que guardo nessa casa?",
+  "Seu lado do pote tá com eco…",
+  "Dezinho não dói, amor.",
+  "Tá economizando até na bolinha?",
+  "Te espero no topo do ranking.",
+];
+export const PROVOCACOES_POR_DIA = 5;
+export const TEXTO_MAXIMO = 80;
+
+export type Lembrete = { tipo: "dia" | "semana" | "mes"; dia: number | null; hora: number };
+export const HORAS = Array.from({ length: 15 }, (_, i) => i + 8);
+export const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+export function lerLembrete(v: { tipo?: unknown; dia?: unknown; hora?: unknown }): Lembrete | null {
+  const { tipo } = v;
+  const hora = Number(v.hora);
+  const dia = Number(v.dia);
+  if (!HORAS.includes(hora)) return null;
+  if (tipo === "dia") return { tipo, dia: null, hora };
+  if (tipo === "semana" && Number.isInteger(dia) && dia >= 0 && dia <= 6) return { tipo, dia, hora };
+  if (tipo === "mes" && Number.isInteger(dia) && dia >= 1 && dia <= 31) return { tipo, dia, hora };
+  return null;
+}

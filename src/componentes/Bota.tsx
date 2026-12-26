@@ -3,25 +3,24 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { Carinha } from "./Carinha";
+import { ocupado } from "./ocupado";
 import { ouvirPote } from "./pote/avisos";
 
-type Cena = "fora" | "pedindo" | "feliz" | "tirou";
+type Cena = "fora" | "pedindo" | "feliz" | "tirou" | "conquista";
 const FALAS = {
   pedindo: ["Ain, bota!", "Só cincão, vai…", "Bota no pote!", "Tá me olhando? Bota!", "Um dezinho, vai?"],
   mais: ["Bota mais!", "Só mais uma…", "Ain, bota outra!", "Cabe mais, viu?"],
   feliz: ["Ain, botou!", "Assim que eu gosto!", "Botou bonito!", "Isso, bota mais!"],
   tirou: ["Ain, tirou?", "Bota de volta…", "Poxa, tirou…"],
 };
-const FICA = { pedindo: 8000, feliz: 2600, tirou: 3000 };
+const FICA = { pedindo: 8000, feliz: 2600, tirou: 3000, conquista: 5000 };
 const CHEGADA = 4000; // ao abrir o Cofrinho
 const VOLTA = 40_000; // entre uma visita e outra, para quem ainda não guardou hoje
 const VOLTA_DEPOIS = 90_000; // quem já guardou hoje é visitado com mais calma
 
-/** Não atrapalha quem está digitando, numa janela ou com um aviso na tela. */
-const ocupado = () => document.hidden || document.activeElement instanceof HTMLInputElement || document.querySelector("[role=dialog], .fixed.z-50 > *") !== null;
 
-/** A carinha visita todas as telas de tempos em tempos e reage a cada bolinha. */
-export function Bota({ guardouHoje }: { guardouHoje: boolean }) {
+/** A carinha visita todas as telas de tempos em tempos, reage a cada bolinha e anuncia as conquistas. */
+export function Bota({ guardouHoje, conquistas }: { guardouHoje: boolean; conquistas: string[] }) {
   const [cena, setCena] = useState<Cena>("fora");
   const [fala, setFala] = useState(-1); // a primeira visita começa pelo "Ain, bota!"
   const jaVeio = useRef(false);
@@ -60,7 +59,20 @@ export function Bota({ guardouHoje }: { guardouHoje: boolean }) {
     setCena(r.tipo === "guardou" ? "feliz" : "tirou");
   }), []);
 
-  const falas = cena === "fora" ? [] : FALAS[cena === "pedindo" && guardouHoje ? "mais" : cena];
+  // Uma conquista que não estava na lista anterior acabou de ser ganha.
+  const tinha = useRef(conquistas);
+  const [conquista, setConquista] = useState("");
+  useEffect(() => {
+    const nova = conquistas.filter((c) => !tinha.current.includes(c)).pop();
+    tinha.current = conquistas;
+    if (!nova) return;
+    setConquista(nova);
+    setFala((n) => n + 1);
+    setCena("conquista");
+  }, [conquistas]);
+
+  const feliz = cena === "feliz" || cena === "conquista";
+  const falas = cena === "fora" ? [] : cena === "conquista" ? [`Conquista: ${conquista}!`] : FALAS[cena === "pedindo" && guardouHoje ? "mais" : cena];
   const longe = calmo ? { opacity: 0 } : { x: 190, rotate: 200 };
   return (
     <AnimatePresence>
@@ -96,10 +108,10 @@ export function Bota({ guardouHoje }: { guardouHoje: boolean }) {
           >
             <motion.span
               key={`${cena}${fala}`}
-              animate={calmo ? {} : cena === "feliz" ? { y: [0, -26, 0, -12, 0] } : { rotate: [0, -7, 6, -4, 0] }}
-              transition={{ duration: cena === "feliz" ? 0.9 : 0.6, delay: 0.15 }}
+              animate={calmo ? {} : feliz ? { y: [0, -26, 0, -12, 0] } : { rotate: [0, -7, 6, -4, 0] }}
+              transition={{ duration: feliz ? 0.9 : 0.6, delay: 0.15 }}
             >
-              <Carinha feliz={cena === "feliz"} />
+              <Carinha feliz={feliz} />
             </motion.span>
           </motion.button>
         </motion.div>

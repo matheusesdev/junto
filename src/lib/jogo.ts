@@ -1,0 +1,202 @@
+import { aparelhosDe, enviar } from "./avisos";
+import { banco, transacao } from "./banco";
+import { parceiroDe, type Resultado } from "./contas";
+import { PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
+
+const linhaUnica = (t: string) => t.replace(/\s+/g, " ").trim();
+const AQUI = "at time zone 'America/Sao_Paulo'";
+
+/* ---------- Objetivo dos dois ---------- */
+/** `foto` é a versão da imagem, ou null se não há. */
+export type Objetivo = { nome: string; valor: number; base: number; foto: string | null };
+
+export async function objetivoAtual(): Promise<Objetivo | null> {
+  const { rows } = await banco().query<Objetivo>(
+    "select nome, valor, base, case when foto is not null then md5(foto) end as foto from objetivo",
+  );
+  return rows[0] ?? null;
+}
+
+export async function fotoDoObjetivo(): Promise<Buffer | null> {
+  const { rows } = await banco().query<{ foto: Buffer | null }>("select foto from objetivo");
+  return rows[0]?.foto ?? null;
+}
+
+/** `foto`: uma imagem troca, null tira, undefined mantém. `novo` só vale se o atual já foi alcançado. */
+export async function definirObjetivo(d: { nome: string; valor: number; foto?: Buffer | null; novo: boolean }): Promise<Resultado<null>> {
+  const nome = linhaUnica(d.nome);
+  if (nome.length < 1 || nome.length > 40) return { ok: false, erro: "Dê um nome ao objetivo, com até 40 letras." };
+  if (!Number.isInteger(d.valor) || d.valor < 100 || d.valor > 999_999)
+    return { ok: false, erro: `Escolha um valor entre ${reais(100)} e ${reais(999_999)}.` };
+  // O navegador sempre manda JPEG; o que não for, não entra.
+  if (d.foto && (d.foto.length > 700_000 || d.foto.subarray(0, 3).toString("hex") !== "ffd8ff"))
+    return { ok: false, erro: "Não consegui usar essa foto. Tente outra." };
+  return transacao(async (c) => {
+    await c.query("lock table objetivo in share row exclusive mode");
+    const { rows } = await c.query<{ base: number; valor: number; total: number }>(
+      "select base, valor, (select coalesce(sum(valor), 0)::int from bolinhas where marcada_em is not null) as total from objetivo",
+    );
+    const atual = rows[0];
+    const proximo = d.novo && atual && atual.total - atual.base >= atual.valor;
+    const base = (atual?.base ?? 0) + (proximo ? atual.valor : 0);
+    await c.query(
+      `insert into objetivo (nome, valor, base, foto) values ($1, $2, $3, $4)
+       on conflict (id) do update set nome = $1, valor = $2, base = $3, mudado_em = clock_timestamp(),
+         foto = case when $5 then $4 else objetivo.foto end`,
+      [nome, d.valor, base, d.foto ?? null, proximo || d.foto !== undefined],
+    );
+    return { ok: true, valor: null };
+  });
+}
+
+/* ---------- Aposta do mês ---------- */
+export type Aposta = { mes: string; premio: string; usuarioId: number };
+
+export async function apostas(): Promise<Map<string, Aposta>> {
+  const { rows } = await banco().query<Aposta>(`select mes, premio, usuario_id as "usuarioId" from apostas`);
+  return new Map(rows.map((a) => [a.mes, a]));
+}
+
+/** Só a do mês que está correndo: a de um mês encerrado não muda mais. */
+export async function apostar(eu: { id: number; nome: string }, texto: string): Promise<Resultado<{ mudou: boolean; premio: string }>> {
+  const premio = linhaUnica(texto).replace(/^quem perder,?\s+/i, "").replace(/\.+$/, "");
+  if (premio.length < 1 || premio.length > TEXTO_MAXIMO) return { ok: false, erro: `Escreva o que quem perder faz, com até ${TEXTO_MAXIMO} letras.` };
+  const { rowCount } = await banco().query(
+    `insert into apostas (mes, premio, usuario_id) values (to_char(now() ${AQUI}, 'YYYY-MM'), $1, $2)
+     on conflict (mes) do update set premio = $1, usuario_id = $2, mudada_em = clock_timestamp() where apostas.premio <> $1`,
+    [premio, eu.id],
+  );
+  return { ok: true, valor: { mudou: rowCount === 1, premio } };
+}
+
+export async function avisarAposta(eu: { id: number; nome: string }, premio: string): Promise<void> {
+  const par = await parceiroDe(eu.id);
+  if (par) await enviar(await aparelhosDe(par.id), { titulo: `${eu.nome} fez a aposta do mês`, corpo: `Quem perder ${premio}.`, url: "/ranking" });
+}
+
+/* ---------- Provocações ---------- */
+export type Provocacao = { id: string; texto: string };
+
+export async function provocar(eu: { id: number }, digitado: string): Promise<Resultado<null>> {
+  const texto = linhaUnica(digitado);
+  if (texto.length < 1 || texto.length > TEXTO_MAXIMO) return { ok: false, erro: `Escreva uma provocação com até ${TEXTO_MAXIMO} letras.` };
+  if (!(await parceiroDe(eu.id))) return { ok: false, erro: "Seu par ainda não tem conta." };
+  return transacao(async (c) => {
+    // Segura a linha: toques juntos não passam do limite.
+    await c.query("select 1 from usuarios where id = $1 for update", [eu.id]);
+    const { rowCount } = await c.query(
+      `insert into provocacoes (de, texto) select $1, $2
+        where (select count(*) from provocacoes where de = $1 and (criada_em ${AQUI})::date = (now() ${AQUI})::date) < $3`,
+      [eu.id, texto, PROVOCACOES_POR_DIA],
+    );
+    return rowCount === 1 ? { ok: true, valor: null } : { ok: false, erro: `Você já usou as ${PROVOCACOES_POR_DIA} provocações de hoje. Amanhã tem mais.` };
+  });
+}
+
+/** O aviso não conta o que é: a surpresa fica para quando abrir. */
+const MISTERIOS: ((nome: string) => { titulo: string; corpo: string })[] = [
+  (n) => ({ titulo: `${n} deixou uma coisa pra você 👀`, corpo: "Só dá para ver abrindo o Cofrinho." }),
+  (n) => ({ titulo: "Psiu… ei, você", corpo: `${n} falou de você no Cofrinho. Quer saber o quê?` }),
+  (n) => ({ titulo: "Tem uma surpresa no seu cofrinho 🎁", corpo: `Foi ${n} que deixou. Toque para abrir.` }),
+  (n) => ({ titulo: `${n} teve coragem de mandar isso`, corpo: "Toque para ver com seus próprios olhos." }),
+];
+export async function avisarProvocacao(eu: { id: number; nome: string }): Promise<void> {
+  const par = await parceiroDe(eu.id);
+  if (par) await enviar(await aparelhosDe(par.id), { ...MISTERIOS[Math.floor(Math.random() * MISTERIOS.length)](eu.nome), url: "/" });
+}
+
+export async function naoVistas(usuarioId: number): Promise<Provocacao[]> {
+  const { rows } = await banco().query<Provocacao>(
+    "select id::text, texto from provocacoes where de <> $1 and vista_em is null order by id limit 10",
+    [usuarioId],
+  );
+  return rows;
+}
+
+export async function verProvocacao(usuarioId: number, id: string): Promise<void> {
+  if (!/^\d{1,18}$/.test(id)) return;
+  await banco().query("update provocacoes set vista_em = now() where id = $2 and de <> $1 and vista_em is null", [usuarioId, id]);
+}
+
+/** A última que a pessoa mandou e quantas ainda pode mandar hoje. */
+export async function minhasProvocacoes(usuarioId: number): Promise<{ ultima: { texto: string; vista: boolean } | null; restam: number }> {
+  const { rows } = await banco().query<{ texto: string; vista: boolean; hoje: boolean }>(
+    `select texto, vista_em is not null as vista, (criada_em ${AQUI})::date = (now() ${AQUI})::date as hoje
+       from provocacoes where de = $1 order by id desc limit $2`,
+    [usuarioId, PROVOCACOES_POR_DIA],
+  );
+  return { ultima: rows[0] ?? null, restam: PROVOCACOES_POR_DIA - rows.filter((r) => r.hoje).length };
+}
+
+/** O que a janela de provocar precisa saber, ou null sem par. */
+export async function dadosProvocar(eu: { id: number }, par: { id: number; nome: string } | null) {
+  if (!par) return null;
+  const [{ restam }, aparelhos] = await Promise.all([minhasProvocacoes(eu.id), aparelhosDe(par.id)]);
+  return { par: par.nome, restam, avisa: aparelhos.length > 0 };
+}
+
+/* ---------- Resultado do mês ---------- */
+/** Se a pessoa ainda não viu o resultado de `mes` e os dois já estavam no jogo. */
+export async function faltaVerMes(usuarioId: number, mes: string): Promise<boolean> {
+  const { rows } = await banco().query<{ falta: boolean }>(
+    `select count(*) = 2 and max(to_char(criado_em ${AQUI}, 'YYYY-MM')) <= $2
+            and coalesce(max(mes_visto) filter (where id = $1), '') < $2 as falta from usuarios`,
+    [usuarioId, mes],
+  );
+  return rows[0].falta;
+}
+export async function verMes(usuarioId: number, mes: string): Promise<void> {
+  if (!/^\d{4}-\d{2}$/.test(mes)) return;
+  await banco().query(
+    `update usuarios set mes_visto = $2 where id = $1 and coalesce(mes_visto, '') < $2 and $2 < to_char(now() ${AQUI}, 'YYYY-MM')`,
+    [usuarioId, mes],
+  );
+}
+
+/* ---------- Lembrete ---------- */
+export async function lembreteDe(usuarioId: number): Promise<Lembrete | null> {
+  const { rows } = await banco().query<Lembrete>("select tipo, dia, hora from lembretes where usuario_id = $1", [usuarioId]);
+  return rows[0] ?? null;
+}
+
+export async function definirLembrete(usuarioId: number, l: Lembrete | null): Promise<void> {
+  if (!l) return void (await banco().query("delete from lembretes where usuario_id = $1", [usuarioId]));
+  // Se a hora de hoje já passou, começa no próximo dia.
+  await banco().query(
+    `insert into lembretes (usuario_id, tipo, dia, hora, tratado_em)
+     values ($1, $2, $3, $4::smallint, case when extract(hour from now() ${AQUI}) >= $4::smallint then (now() ${AQUI})::date end)
+     on conflict (usuario_id) do update set tipo = excluded.tipo, dia = excluded.dia, hora = excluded.hora, tratado_em = excluded.tratado_em`,
+    [usuarioId, l.tipo, l.dia, l.hora],
+  );
+}
+
+/**
+ * Quem deve ser lembrado agora. Marca o dia como resolvido, então repetir a chamada não repete o aviso.
+ * Quem já guardou no dia não é lembrado. Dia 31 vale como o último dia nos meses mais curtos.
+ */
+export async function lembretesDaHora(agora = new Date()): Promise<{ id: number; nome: string }[]> {
+  const { rows } = await banco().query<{ id: number; nome: string; guardou: boolean }>(
+    `with t as (select $1::timestamptz ${AQUI} as aqui),
+     d as (select aqui, aqui::date as hoje, extract(day from date_trunc('month', aqui) + interval '1 month - 1 day')::int as ultimo from t)
+     update lembretes l set tratado_em = d.hoje from d, usuarios u
+      where u.id = l.usuario_id and l.tratado_em is distinct from d.hoje
+        and extract(hour from d.aqui) between l.hora and l.hora + 2
+        and case l.tipo when 'dia' then true when 'semana' then l.dia = extract(dow from d.hoje)
+                        else least(l.dia, d.ultimo) = extract(day from d.hoje) end
+     returning u.id, u.nome, exists (
+       select 1 from bolinhas b join cartelas c on c.id = b.cartela_id
+        where c.usuario_id = u.id and (b.marcada_em ${AQUI})::date = d.hoje) as guardou`,
+    [agora],
+  );
+  return rows.filter((r) => !r.guardou).map(({ id, nome }) => ({ id, nome }));
+}
+
+export async function enviarLembretes(): Promise<number> {
+  const quem = await lembretesDaHora();
+  await Promise.all(
+    quem.map(async ({ id, nome }) =>
+      enviar(await aparelhosDe(id), { titulo: `Ain, bota, ${nome}!`, corpo: "É dia de guardar. Qual bolinha vai ser hoje?", url: "/" }),
+    ),
+  );
+  return quem.length;
+}

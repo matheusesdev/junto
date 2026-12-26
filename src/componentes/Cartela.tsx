@@ -46,7 +46,7 @@ function marco(antes: number, depois: number, meta: number) {
 
 type Aviso = { chave: number; texto: string; detalhe?: string; falhou?: boolean; desfazer?: Bolinha };
 
-export function Cartela({ dados, minha }: { dados: Dados; minha: boolean }) {
+export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boolean; previsao?: string | null }) {
   const [bolinhas, mudar] = useOptimistic(dados.bolinhas, (lista, m: { id: string; marcada: boolean }) =>
     lista.map((b) => (b.id === m.id ? { ...b, marcada: m.marcada } : b)),
   );
@@ -99,6 +99,8 @@ export function Cartela({ dados, minha }: { dados: Dados; minha: boolean }) {
       <span className="cf-barra" role="progressbar" aria-label="Quanto da meta já foi guardado" aria-valuemin={0} aria-valuemax={dados.meta} aria-valuenow={guardado}>
         <i style={{ width: `${(guardado / dados.meta) * 100}%` }} />
       </span>
+
+      {previsao && <p className="cf-previsao">{previsao}</p>}
 
       <div className="cf-filtros" role="group" aria-label="Destacar bolinhas por valor">
         {VALORES.map((v) => {

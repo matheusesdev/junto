@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { banco, transacao } from "./banco";
 
@@ -109,4 +109,44 @@ export async function fecharSessao(token: string): Promise<void> {
 export async function parceiroDe(usuarioId: number): Promise<Usuario | null> {
   const { rows } = await banco().query<Usuario>("select id, nome from usuarios where id <> $1", [usuarioId]);
   return rows[0] ?? null;
+}
+
+// Sem letras e números que se confundem ao copiar à mão (0 e O, 1, I e L).
+const LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const limparCodigo = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/** Código que troca a senha uma vez. Só o resumo dele fica no banco; criar outro cancela o anterior. */
+export async function criarRecuperacao(usuarioId: number, senha: string): Promise<Resultado<string>> {
+  const { rows } = await banco().query<{ login: string }>("select login from usuarios where id = $1", [usuarioId]);
+  const conferida = await autenticar(rows[0].login, senha);
+  if (!conferida.ok) return { ok: false, erro: conferida.erro.replace("Usuário ou senha incorretos.", "Senha incorreta.") };
+  const codigo = Array.from({ length: 16 }, () => LETRAS[randomInt(LETRAS.length)]).join("");
+  await banco().query("update usuarios set recuperacao_hash = $2 where id = $1", [usuarioId, hashDoToken(codigo)]);
+  return { ok: true, valor: codigo.match(/.{4}/g)!.join("-") };
+}
+
+export async function temRecuperacao(usuarioId: number): Promise<boolean> {
+  const { rowCount } = await banco().query("select 1 from usuarios where id = $1 and recuperacao_hash is not null", [usuarioId]);
+  return rowCount === 1;
+}
+
+/** Troca a senha com o código, gasta o código e sai de todos os aparelhos. */
+export async function trocarSenha(d: { login: string; codigo: string; senha: string }): Promise<Resultado<Usuario>> {
+  if (d.senha.length < 8 || d.senha.length > 200) return { ok: false, erro: "A senha precisa ter pelo menos 8 caracteres." };
+  const login = d.login.trim().toLowerCase();
+  const resumo = hashDoToken(limparCodigo(d.codigo.slice(0, 100)));
+  const errado = { ok: false, erro: "Usuário ou código incorretos. O código só serve uma vez." } as const;
+  const existe = await banco().query("select 1 from usuarios where login = $1 and recuperacao_hash = $2", [login, resumo]);
+  if (existe.rowCount !== 1) return errado;
+  const hash = await gerarHash(d.senha);
+  return transacao(async (c) => {
+    const { rows } = await c.query<Usuario>(
+      `update usuarios set senha_hash = $3, recuperacao_hash = null, falhas = 0, bloqueado_ate = null
+        where login = $1 and recuperacao_hash = $2 returning id, nome`,
+      [login, resumo, hash],
+    );
+    if (!rows[0]) return errado;
+    await c.query("delete from sessoes where usuario_id = $1", [rows[0].id]);
+    return { ok: true, valor: rows[0] };
+  });
 }

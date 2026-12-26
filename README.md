@@ -25,6 +25,8 @@ As duas pessoas criam a conta em `/criar-conta` com o `CODIGO_CONVITE`. Depois d
 
 - Com o site aberto, `/novidades` é consultado a cada 2,5 s e a tela só é refeita se algo mudou. Para com a tela escondida ou após 10 minutos sem toque.
 - Avisos no celular usam Web Push (`src/lib/avisos.ts`, `public/sw.js`). Saem 8 s depois da última marcação, juntando toques seguidos. No iPhone, só com o site na tela de início.
+- Lembretes: a Vercel chama `/lembretes` de hora em hora, das 8h às 22h de São Paulo (`vercel.json`), com o `CRON_SECRET`. Repetir a chamada não repete o aviso.
+- A notificação de uma provocação nunca traz a frase; ela só aparece dentro do Cofrinho.
 - Trocar as chaves `VAPID_*` desliga os avisos de todos os aparelhos.
 
 ## Testes

@@ -11,7 +11,8 @@ const SITE = "https://botanocofrinho.vercel.app";
 const SERVICOS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)+push\.apple\.com|([a-z0-9-]+\.)+notify\.windows\.com)$/;
 
 export type Inscricao = { endpoint: string; p256dh: string; auth: string };
-type Texto = { titulo: string; corpo: string };
+/** `url` é a tela que o toque no aviso abre. */
+type Texto = { titulo: string; corpo: string; url?: string };
 
 export function lerInscricao(v: unknown): Inscricao | null {
   const { endpoint, keys } = (v ?? {}) as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } };

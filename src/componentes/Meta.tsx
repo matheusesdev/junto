@@ -1,46 +1,22 @@
 "use client";
 
-import { useActionState, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
+import { useActionState, useState } from "react";
 import { novaCartela } from "@/app/acoes";
-import { ajustarMeta, gerarBolinhas, lerMeta, META_MAXIMA, META_MINIMA, milhar, reais, validarMeta } from "@/lib/regras";
+import { ajustarMeta, gerarBolinhas, META_MAXIMA, META_MINIMA, milhar, reais, validarMeta } from "@/lib/regras";
 import { PressButton } from "./easyui/PressButton";
+import { useReais } from "./useReais";
 
 const SUGESTOES = [500, 1000, 2000, 5000, 10000];
-const digitos = (t: string) => t.replace(/\D/g, "").length;
 
 /** Escolha da meta: o valor ganha os pontos de milhar enquanto a pessoa digita. */
 export function Meta({ inicial, botao }: { inicial?: number; botao: string }) {
   const [estado, enviar, pendente] = useActionState(novaCartela, null);
-  const [valor, setValor] = useState<number | null>(inicial ?? null);
+  const { valor, setValor, texto, campo, digitar } = useReais(inicial ?? null);
   // Enquanto digita "2" a caminho de "2.000", ainda não é erro.
   const [conferir, setConferir] = useState(false);
-  const campo = useRef<HTMLInputElement>(null);
-  const cursor = useRef<number | null>(null); // quantos dígitos ficam à direita dele
 
-  const texto = valor === null ? "" : milhar(valor);
   const problema = valor === null ? "Digite quanto você quer guardar." : validarMeta(valor);
   const erro = problema && (conferir || (valor ?? 0) > META_MAXIMA) ? problema : null;
-
-  function digitar(e: ChangeEvent<HTMLInputElement>) {
-    const { value, selectionStart } = e.target;
-    let antes = value.slice(0, selectionStart ?? value.length);
-    const depois = value.slice(antes.length);
-    // Apagar só o ponto não mudaria nada: apaga o dígito que está antes dele.
-    if ((e.nativeEvent as InputEvent).inputType === "deleteContentBackward" && value.length < texto.length && digitos(value) === digitos(texto))
-      antes = antes.replace(/\d\D*$/, "");
-    cursor.current = digitos(depois);
-    setValor(lerMeta(antes + depois));
-    setConferir(false);
-  }
-
-  useLayoutEffect(() => {
-    const el = campo.current;
-    if (cursor.current === null || !el || document.activeElement !== el) return;
-    let i = el.value.length;
-    for (let faltam = cursor.current; i > 0 && faltam > 0; i--) if (/\d/.test(el.value[i - 1])) faltam--;
-    el.setSelectionRange(i, i);
-    cursor.current = null;
-  });
 
   function escolher(v: number) {
     setValor(v);
@@ -72,7 +48,7 @@ export function Meta({ inicial, botao }: { inicial?: number; botao: string }) {
             placeholder="0"
             style={{ width: `calc(${Math.max(1, texto.length)} * (1ch - .03em) + 2px)` }}
             value={texto}
-            onChange={digitar}
+            onChange={(e) => { digitar(e); setConferir(false); }}
             onBlur={() => setConferir(valor !== null)}
             aria-invalid={erro ? true : undefined}
             aria-describedby="meta-dica"

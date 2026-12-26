@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca } from "@/lib/cartelas";
-import { autenticar, criarConta } from "@/lib/contas";
+import { autenticar, criarConta, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
+import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, provocar, verMes, verProvocacao } from "@/lib/jogo";
+import { lerLembrete } from "@/lib/regras";
 import { encerrarSessao, exigirUsuario, iniciarSessao, tokenAtual } from "@/lib/sessao";
 
 export type EstadoFormulario = { erro: string; campos: Record<string, string> } | null;
@@ -67,4 +69,65 @@ export async function ligarAvisos(dados: unknown, testar: boolean): Promise<bool
 export async function desligarAvisos(endpoint: string): Promise<void> {
   const eu = await exigirUsuario();
   await esquecerAparelho(eu.id, String(endpoint));
+}
+
+export async function recuperar(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const campos = { login: texto(dados, "login"), codigo: texto(dados, "codigo") };
+  const r = await trocarSenha({ ...campos, senha: texto(dados, "senha") });
+  if (!r.ok) return { erro: r.erro, campos };
+  await iniciarSessao(r.valor.id);
+  redirect("/nos-dois"); // é onde se cria o próximo código
+}
+
+export async function criarCodigo(senha: string): Promise<Resultado<string>> {
+  const eu = await exigirUsuario();
+  return criarRecuperacao(eu.id, String(senha));
+}
+
+/** As ações daqui para baixo devolvem a mensagem de erro, ou null se deu certo. */
+export async function salvarObjetivo(dados: FormData): Promise<string | null> {
+  await exigirUsuario();
+  const foto = dados.get("foto");
+  const r = await definirObjetivo({
+    nome: texto(dados, "nome"),
+    valor: Number(texto(dados, "valor") || NaN),
+    novo: texto(dados, "novo") === "sim",
+    foto: foto instanceof File ? Buffer.from(await foto.arrayBuffer()) : foto === "tirar" ? null : undefined,
+  });
+  if (!r.ok) return r.erro;
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function salvarAposta(premio: string): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const r = await apostar(eu, String(premio));
+  if (!r.ok) return r.erro;
+  if (r.valor.mudou) after(() => avisarAposta(eu, r.valor.premio).catch((e) => console.error("Aviso da aposta falhou", e)));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function mandarProvocacao(frase: string): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const r = await provocar(eu, String(frase));
+  if (!r.ok) return r.erro;
+  after(() => avisarProvocacao(eu).catch((e) => console.error("Aviso da provocação falhou", e)));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function surpresaVista(tipo: "provocacao" | "mes", qual: string): Promise<void> {
+  const eu = await exigirUsuario();
+  await (tipo === "mes" ? verMes : verProvocacao)(eu.id, String(qual));
+  revalidatePath("/", "layout");
+}
+
+export async function salvarLembrete(dados: { tipo: string; dia: number; hora: number } | null): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const lembrete = dados && lerLembrete(dados);
+  if (dados && !lembrete) return "Escolha um dia e um horário da lista.";
+  await definirLembrete(eu.id, lembrete);
+  revalidatePath("/nos-dois");
+  return null;
 }
