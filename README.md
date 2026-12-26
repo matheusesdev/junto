@@ -1,8 +1,12 @@
-<p align="center"><img src="docs/imagens/capa.jpg" alt="Juntô: a tela inicial, o pote de bolinhas em 3D e um troféu de ouro" width="100%"></p>
+<p align="center"><img src="docs/imagens/capa.jpg" alt="Juntô: juntar dinheiro virou disputa. O placar do mês, a tela inicial e um troféu de ouro" width="100%"></p>
 
 # Juntô
 
-Site para um casal juntar dinheiro competindo. Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marcou a bolinha: ela voa para o pote dos dois, conta para o objetivo do casal e vale na disputa do mês.
+**Idealizado por Louise e criado por [Matheus](https://github.com/matheusesdev).**
+
+Todo casal já combinou de juntar dinheiro. Difícil é continuar. Então a gente transformou em disputa.
+
+Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marcou a bolinha: ela voa para o pote dos dois, conta para o objetivo do casal e vale na disputa do mês.
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
@@ -14,10 +18,9 @@ O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheir
 
 > As pessoas, os valores e as fotos das imagens são inventados.
 
-> **A marca.** O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele é o ícone do aplicativo. O desenho fica em `src/lib/marca.ts` e aparece no site, no PDF e na imagem da retrospectiva.
-
 ## Conteúdo
 
+- [A marca](#a-marca)
 - [As ideias por trás](#as-ideias-por-trás)
 - [Funcionalidades](#funcionalidades)
 - [Como funciona por dentro](#como-funciona-por-dentro)
@@ -25,6 +28,12 @@ O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheir
 - [Testes](#testes)
 - [Segurança e privacidade](#segurança-e-privacidade)
 - [Créditos](#créditos)
+
+## A marca
+
+![O pote, que é o "u" da palavra, ao lado da logo inteira](docs/imagens/marca.jpg)
+
+O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele é o ícone do aplicativo. O desenho fica em `src/lib/marca.ts` e aparece no site, no PDF e na imagem da retrospectiva.
 
 ## As ideias por trás
 
@@ -94,7 +103,7 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 
 ![A tela de entrada, uma foto do álbum e duas telas no tema escuro](docs/imagens/tema.jpg)
 
-![A tela inicial no computador](docs/imagens/computador.jpg)
+![A tela inicial no computador e no celular](docs/imagens/computador.jpg)
 
 Funciona no celular e no computador, pode ser instalado na tela de início e envia lembretes no dia e na hora que cada um escolher. Quem pede menos movimento no aparelho recebe uma versão quase parada, só com trocas de cor e opacidade.
 
@@ -194,6 +203,7 @@ Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam 
 
 ## Créditos
 
+- Ideia: Louise. Desenvolvimento: [Matheus](https://github.com/matheusesdev), com o Claude Code
 - Estilo visual a partir da skill [estilo-mongarde](https://github.com/xCONEx/estilo-mongarde), inspirada no trabalho de Matheus Mongarde (MIT)
 - Componentes [EasyUI](https://github.com/Surajmaurya1/easyui), de Suraj Maurya (MIT)
 - [Three.js](https://threejs.org) (MIT)
