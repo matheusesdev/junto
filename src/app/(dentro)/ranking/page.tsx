@@ -1,5 +1,7 @@
+import { Crown } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AnimatedNumber } from "@/componentes/easyui/AnimatedNumber";
 import { Periodos } from "@/componentes/Periodos";
 import { todasAsMarcas } from "@/lib/cartelas";
 import { calcularPlacar, campeoes, reais, type ChaveDisputa } from "@/lib/regras";
@@ -55,7 +57,8 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         <div className="cf-pontos">
           {ids.map((id, i) => (
             <div key={id} className={`p${id}`}>
-              <b>{placar.pontos[i]}</b>
+              <span className="cf-coroa">{placar.lider === id && <Crown aria-hidden />}</span>
+              <b><AnimatedNumber value={placar.pontos[i]} /></b>
               {nome(id)}
             </div>
           ))}
@@ -76,7 +79,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
                     <span>{nome(id)}</span>
                     <span className="cf-barra" aria-hidden><i style={{ width: `${maior ? (d.valores[i] / maior) * 100 : 0}%` }} /></span>
                     <span className="ct-num">{DISPUTAS[d.chave].mostrar(d.valores[i])}</span>
-                    <span className="ct-num ct-sobe">{d.vencedor === id && "+1"}</span>
+                    <span className="ct-num ct-sobe">{d.vencedor === id && <i>+1</i>}</span>
                   </div>
                 );
               })}

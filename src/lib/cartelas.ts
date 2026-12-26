@@ -100,3 +100,14 @@ export async function ultimosRegistros(limite = 15): Promise<Registro[]> {
   );
   return rows;
 }
+
+/** As últimas bolinhas marcadas pelos dois, da mais antiga para a mais nova, e quantas existem ao todo. */
+export async function bolinhasNoPote(limite: number): Promise<{ bolinhas: { id: string; valor: number; dono: number }[]; quantas: number }> {
+  const { rows } = await banco().query<{ id: string; valor: number; dono: number; quantas: number }>(
+    `select b.id::text, b.valor, c.usuario_id as dono, count(*) over ()::int as quantas
+       from bolinhas b join cartelas c on c.id = b.cartela_id
+      where b.marcada_em is not null order by b.marcada_em desc, b.id desc limit $1`,
+    [limite],
+  );
+  return { bolinhas: rows.map(({ id, valor, dono }) => ({ id, valor, dono })).reverse(), quantas: rows[0]?.quantas ?? 0 };
+}

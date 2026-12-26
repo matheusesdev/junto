@@ -1,14 +1,50 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useRef, useState, useTransition } from "react";
 import { marcar } from "@/app/acoes";
 import type { Bolinha, Cartela as Dados } from "@/lib/cartelas";
 import { reais, VALORES } from "@/lib/regras";
 import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
 import { UndoToast } from "./easyui/UndoToast";
+import { avisarPote } from "./pote/avisos";
 
-type Aviso = { chave: number; texto: string; falhou?: boolean; desfazer?: Bolinha };
+const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** As vizinhas se afastam um pouco de onde a bolinha saiu, como água. */
+function ondular(grade: HTMLElement, origem: HTMLElement) {
+  if (calmo()) return;
+  const o = origem.getBoundingClientRect();
+  const alcance = o.width * 3;
+  for (const el of grade.children) {
+    if (el === origem) continue;
+    const r = el.getBoundingClientRect();
+    const dx = r.left - o.left, dy = r.top - o.top;
+    const d = Math.hypot(dx, dy);
+    if (d > alcance) continue;
+    const forca = 7 * (1 - d / alcance);
+    el.animate([{ transform: "none" }, { transform: `translate(${(dx / d) * forca}px, ${(dy / d) * forca}px)`, offset: 0.35 }, { transform: "none" }], { duration: 380, delay: d * 0.5, easing: "cubic-bezier(.23,1,.32,1)" });
+  }
+}
+
+/** As do valor escolhido dão um pulinho, uma atrás da outra. */
+function saltar(grade: HTMLElement, valor: number) {
+  if (calmo()) return;
+  const alvos = [...grade.children].filter((e) => e.textContent === String(valor));
+  alvos.forEach((el, i) =>
+    el.animate([{ transform: "none" }, { transform: "translateY(-9px)", offset: 0.4 }, { transform: "none" }], { duration: 340, delay: (i / alvos.length) * 260, easing: "cubic-bezier(.23,1,.32,1)" }),
+  );
+}
+
+/** Marcos da cartela que esta bolinha acabou de cruzar. */
+function marco(antes: number, depois: number, meta: number) {
+  if (depois >= meta) return "Cartela completa!";
+  for (const [parte, nome] of [[0.75, "Faltam só 25%."], [0.5, "Metade da cartela."], [0.25, "Um quarto da cartela."]] as const)
+    if (antes < meta * parte && depois >= meta * parte) return nome;
+  return undefined;
+}
+
+type Aviso = { chave: number; texto: string; detalhe?: string; falhou?: boolean; desfazer?: Bolinha };
 
 export function Cartela({ dados, minha }: { dados: Dados; minha: boolean }) {
   const [bolinhas, mudar] = useOptimistic(dados.bolinhas, (lista, m: { id: string; marcada: boolean }) =>
@@ -17,27 +53,33 @@ export function Cartela({ dados, minha }: { dados: Dados; minha: boolean }) {
   const [, iniciar] = useTransition();
   const [filtro, setFiltro] = useState<number | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
-  const [recente, setRecente] = useState<string | null>(null);
+  const grade = useRef<HTMLDivElement>(null);
   const [paraDesmarcar, setParaDesmarcar] = useState<Bolinha | null>(null);
 
   const guardado = bolinhas.reduce((a, b) => a + (b.marcada ? b.valor : 0), 0);
   const avisar = (a: Omit<Aviso, "chave">) => setAviso((antes) => ({ ...a, chave: (antes?.chave ?? 0) + 1 }));
 
   function definir(b: Bolinha, marcada: boolean) {
-    setRecente(marcada ? b.id : null);
+    if (!marcada) avisarPote({ tipo: "tirou", id: b.id });
     iniciar(async () => {
       mudar({ id: b.id, marcada });
       const ok = await marcar(b.id, marcada).catch(() => false);
-      if (!ok) avisar({ texto: "Não foi salvo. Verifique a internet e toque de novo.", falhou: true });
+      if (!ok) {
+        if (marcada) avisarPote({ tipo: "tirou", id: b.id });
+        avisar({ texto: "Não foi salvo. Verifique a internet e toque de novo.", falhou: true });
+      }
       // A comemoração aparece no topo da página.
       else if (marcada && bolinhas.every((x) => x.marcada || x.id === b.id)) window.scrollTo({ top: 0 });
     });
   }
 
-  function tocar(b: Bolinha) {
+  function tocar(b: Bolinha, el: HTMLElement) {
     if (b.marcada) return setParaDesmarcar(b);
     definir(b, true);
-    avisar({ texto: `${reais(b.valor)} guardados`, desfazer: b });
+    avisar({ texto: `${reais(b.valor)} guardados`, detalhe: marco(guardado, guardado + b.valor, dados.meta), desfazer: b });
+    avisarPote({ tipo: "guardou", id: b.id, valor: b.valor, de: el.getBoundingClientRect() });
+    navigator.vibrate?.(12);
+    ondular(grade.current!, el);
   }
 
   function desmarcar() {
@@ -62,7 +104,10 @@ export function Cartela({ dados, minha }: { dados: Dados; minha: boolean }) {
         {VALORES.map((v) => {
           const faltam = bolinhas.filter((b) => b.valor === v && !b.marcada).length;
           return (
-            <button key={v} aria-pressed={filtro === v} aria-label={`Destacar as de ${v} reais: faltam ${faltam}`} onClick={() => setFiltro(filtro === v ? null : v)}>
+            <button key={v} aria-pressed={filtro === v} aria-label={`Destacar as de ${v} reais: faltam ${faltam}`} onClick={() => {
+              setFiltro(filtro === v ? null : v);
+              if (filtro !== v) saltar(grade.current!, v);
+            }}>
               <b>{v}</b>
               <span>{faltam === 0 ? "completas" : `${faltam === 1 ? "falta" : "faltam"} ${faltam}`}</span>
             </button>
@@ -70,12 +115,17 @@ export function Cartela({ dados, minha }: { dados: Dados; minha: boolean }) {
         })}
       </div>
 
-      <div className="cf-grade">
+      <div className="cf-grade" ref={grade}>
         {bolinhas.map((b) => {
-          const classe = `cf-bola${b.marcada ? " cheia" : ""}${b.id === recente ? " recente" : ""}${filtro && filtro !== b.valor ? " apagada" : ""}`;
+          const classe = `cf-bola${b.marcada ? " cheia" : ""}${filtro && filtro !== b.valor ? " apagada" : ""}`;
           const nome = `${b.valor} reais`;
           return minha ? (
-            <button key={b.id} className={classe} aria-pressed={b.marcada} aria-label={nome} onClick={() => tocar(b)}>{b.valor}</button>
+            <button key={b.id} className={classe} aria-pressed={b.marcada} aria-label={nome} onClick={(e) => {
+              // A tinta se espalha a partir do ponto tocado.
+              const r = e.currentTarget.getBoundingClientRect();
+              if (e.detail) { e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`); }
+              tocar(b, e.currentTarget);
+            }}>{b.valor}</button>
           ) : (
             <span key={b.id} className={classe} role="img" aria-label={`${nome}, ${b.marcada ? "guardados" : "em aberto"}`}>{b.valor}</span>
           );
@@ -87,7 +137,10 @@ export function Cartela({ dados, minha }: { dados: Dados; minha: boolean }) {
           key={aviso.chave}
           title={aviso.texto}
           variant={aviso.falhou ? "error" : "success"}
-          duration={6000}
+          description={aviso.detalhe}
+          // Erro ao salvar fica na tela até a pessoa fechar ou marcar de novo.
+          duration={aviso.falhou ? 0 : 6000}
+          showProgress={!aviso.falhou}
           restoredMessage="Desmarcado"
           onUndo={aviso.desfazer && (() => definir(aviso.desfazer!, false))}
         />

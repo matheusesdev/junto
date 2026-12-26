@@ -7,6 +7,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { Rocket, Sparkles, RotateCcw } from 'lucide-react';
 import { cn } from './utils';
 import { motionTransitions } from './motion-tokens';
+import { avisarPote } from '../pote/avisos';
 
 export interface RocketPartyPopperProps extends React.HTMLAttributes<HTMLDivElement> {
   title?: string;
@@ -48,7 +49,7 @@ const CONFETTI_COLORS = [
 
 export const RocketPartyPopper: React.FC<RocketPartyPopperProps> = ({
   triggerLabel = 'Soltar o foguete',
-  confettiCount = 50,
+  confettiCount = 120,
   defaultLaunched = false,
   onLaunch,
   onReset,
@@ -78,7 +79,7 @@ export const RocketPartyPopper: React.FC<RocketPartyPopperProps> = ({
         x: p.x + p.vx,
         y: p.y + p.vy,
         vx: p.vx * 0.985,
-        vy: p.vy * 0.985 + 0.2, // gravity
+        vy: p.vy * 0.985 + 0.13 * (window.devicePixelRatio || 1), // gravity
         rotation: p.rotation + p.vRot,
         wobble: p.wobble + p.vWobble,
         age: p.age + 1,
@@ -131,8 +132,8 @@ export const RocketPartyPopper: React.FC<RocketPartyPopperProps> = ({
     const shapes: Array<'rect' | 'circle' | 'strip'> = ['rect', 'circle', 'strip'];
 
     particlesRef.current = Array.from({ length: confettiCount }).map(() => {
-      const angle = -Math.PI / 2 + (Math.random() - 0.5) * (Math.PI * 1.3);
-      const speed = (4.8 + Math.random() * 7.5) * scale;
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * (Math.PI * 0.9);
+      const speed = (2 + Math.random() * 7) * scale;
       return {
         x: startX,
         y: startY,
@@ -145,7 +146,7 @@ export const RocketPartyPopper: React.FC<RocketPartyPopperProps> = ({
         vRot: (Math.random() - 0.5) * 10,
         wobble: Math.random() * Math.PI,
         vWobble: 0.08 + Math.random() * 0.1,
-        life: 70 + Math.random() * 40,
+        life: 100 + Math.random() * 50,
         age: 0,
         shape: shapes[Math.floor(Math.random() * shapes.length)],
       };
@@ -171,7 +172,8 @@ export const RocketPartyPopper: React.FC<RocketPartyPopperProps> = ({
       const canvas = canvasRef.current;
       if (canvas) {
         const rect = canvas.getBoundingClientRect();
-        spawnConfettiBurst(rect.width / 2, 60);
+        spawnConfettiBurst(rect.width / 2, 252);
+        avisarPote({ tipo: 'festa' });
       }
       setStatus('celebrating');
     }, 600);
@@ -203,7 +205,7 @@ export const RocketPartyPopper: React.FC<RocketPartyPopperProps> = ({
       {/* Confetti Overflow Canvas */}
       <canvas
         ref={canvasRef}
-        className="pointer-events-none absolute -inset-x-20 -top-32 -bottom-20 z-30 h-[calc(100%+208px)] w-[calc(100%+160px)]"
+        className="pointer-events-none absolute -inset-x-20 -top-80 -bottom-20 z-30 h-[calc(100%+400px)] w-[calc(100%+160px)]"
         aria-hidden="true"
       />
 

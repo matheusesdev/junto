@@ -1,25 +1,25 @@
 import type { CSSProperties, ReactNode } from "react";
-import { AnimatedNumber } from "@/componentes/easyui/AnimatedNumber";
+import { Juntos } from "@/componentes/Juntos";
 import { Navegacao, Topo } from "@/componentes/Navegacao";
-import { totais } from "@/lib/cartelas";
+import { Palco } from "@/componentes/Palco";
+import { bolinhasNoPote, totais } from "@/lib/cartelas";
+import { MAXIMO } from "@/lib/fisica";
 import { reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 
 export default async function Dentro({ children }: { children: ReactNode }) {
-  const { pessoas } = await casal();
-  const porPessoa = await totais();
-  const partes = [porPessoa.get(1) ?? 0, porPessoa.get(2) ?? 0];
+  const { eu, pessoas } = await casal();
+  const [porPessoa, pote] = await Promise.all([totais(), bolinhasNoPote(MAXIMO)]);
+  const partes: [number, number] = [porPessoa.get(1) ?? 0, porPessoa.get(2) ?? 0];
   const juntos = partes[0] + partes[1];
   return (
     <div className="ct-app cf-app">
       <Navegacao />
       <div className="ct-meio">
         <Topo />
-        <section className="ct-cartao" aria-label="Total dos dois">
-          <p>Juntos, vocês guardaram</p>
-          <div className="cf-total"><AnimatedNumber value={juntos} prefix={"R$\u00a0"} /></div>
+        <Juntos eu={eu.id} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} {...pote}>
           {juntos === 0 ? (
-            <p className="ct-sub">A primeira bolinha marcada aparece aqui.</p>
+            <p className="ct-sub">Marque a primeira bolinha: ela cai no pote.</p>
           ) : (
             <div className="ct-regua cf-regua">
               <div className="ct-regua-fatias">
@@ -36,8 +36,8 @@ export default async function Dentro({ children }: { children: ReactNode }) {
               </div>
             </div>
           )}
-        </section>
-        <main className="ct-meio">{children}</main>
+        </Juntos>
+        <Palco>{children}</Palco>
       </div>
     </div>
   );
