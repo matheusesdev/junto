@@ -72,6 +72,13 @@ html[data-tema="escuro"] { color-scheme: dark; }
 .is-sem-pote { grid-template-columns: minmax(0, 1fr); }
 .is-sem-pote .cf-pote, .is-sem-pote .cf-pote-dica { display: none; }
 
+/* Carinha que pede para guardar: fica acima do menu e não prende o toque fora dela */
+.cf-bota { position: fixed; z-index: 30; right: 14px; bottom: 24px; display: flex; align-items: flex-end; gap: 4px; pointer-events: none; }
+.cf-bota-fala { margin-bottom: 62px; padding: 10px 16px; border-radius: 18px 18px 4px 18px; background: var(--ct-tinta); color: var(--ct-papel-2); font-weight: 700; font-size: 16px; white-space: nowrap; transform-origin: 100% 100%; box-shadow: 0 8px 24px rgb(60 45 25 / .3); }
+.cf-bota button { padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.cf-bota button > span { display: block; transform-origin: 50% 100%; }
+.cf-bota svg { display: block; width: 104px; height: 104px; }
+
 /* Total que acompanha a rolagem */
 .cf-pilula { position: fixed; z-index: 20; top: calc(10px + env(safe-area-inset-top)); left: 50%; pointer-events: none; }
 .cf-pilula > div { display: flex; align-items: baseline; gap: 10px; padding: 9px 18px; border-radius: 999px; background: var(--ct-tinta); color: var(--ct-papel-2); font-weight: 600; font-size: 14px; white-space: nowrap; box-shadow: 0 8px 24px rgb(60 45 25 / .3); }
@@ -216,6 +223,7 @@ button.cf-bola:active { transform: scale(.88); }
   .cf-app { padding: calc(16px + env(safe-area-inset-top)) 12px calc(180px + env(safe-area-inset-bottom)); }
   /* Acima de tudo que rola, abaixo do Desfazer e das janelas (50) */
   .cf-app .ct-trilho { z-index: 40; bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .cf-bota { bottom: calc(106px + env(safe-area-inset-bottom)); }
   .cf-app .ct-trilho a { flex: 1; font-size: 12px; }
 }
 

@@ -123,3 +123,15 @@ export async function versao(): Promise<string> {
   );
   return rows[0].v;
 }
+
+export async function diaDeHoje(usuarioId: number): Promise<{ hoje: string; guardou: boolean }> {
+  const { rows } = await banco().query<{ hoje: string; guardou: boolean }>(
+    `with d as (select (now() at time zone 'America/Sao_Paulo')::date as hoje)
+     select to_char(hoje, 'YYYY-MM-DD') as hoje,
+            exists (select 1 from bolinhas b join cartelas c on c.id = b.cartela_id
+                     where c.usuario_id = $1 and (b.marcada_em at time zone 'America/Sao_Paulo')::date = hoje) as guardou
+       from d`,
+    [usuarioId],
+  );
+  return rows[0];
+}
