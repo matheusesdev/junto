@@ -2,13 +2,17 @@ import { ChevronDown } from "lucide-react";
 import { Cartela } from "@/componentes/Cartela";
 import { RocketPartyPopper } from "@/componentes/easyui/RocketPartyPopper";
 import { Meta } from "@/componentes/Meta";
+import Link from "next/link";
+import { DesafioDaSemana } from "@/componentes/DesafioDaSemana";
 import { cartelaAtual, todasAsMarcas } from "@/lib/cartelas";
-import { fraseDaPrevisao, hojeAqui, prever, reais } from "@/lib/regras";
-import { exigirUsuario } from "@/lib/sessao";
+import { desafios } from "@/lib/desafios";
+import { conferencias } from "@/lib/dinheiro";
+import { fraseDaPrevisao, hojeAqui, prever, reais, semanaDe } from "@/lib/regras";
+import { casal } from "@/lib/sessao";
 
 export default async function Pagina() {
-  const eu = await exigirUsuario();
-  const [cartela, marcas] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas()]);
+  const { eu, par } = await casal();
+  const [cartela, marcas, contadas] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(), conferencias()]);
 
   if (!cartela)
     return (
@@ -24,6 +28,12 @@ export default async function Pagina() {
   const minhas = marcas.filter((m) => m.usuarioId === eu.id);
   const previsao = falta && minhas.length ? fraseDaPrevisao(prever(minhas, falta, hoje), hoje, "você completa a cartela") : null;
   const marcadas = cartela.bolinhas.filter((b) => b.marcada).length;
+  const desafio = desafios(marcas, hoje);
+  // Nos que pedem os dois, diz de quem está faltando.
+  const pedeOsDois = { mesmoDia: 1, cada: 2 }[desafio.atual.chave];
+  const jaFez = (id: number) => marcas.filter((m) => m.usuarioId === id && (desafio.atual.chave === "mesmoDia" ? m.dia === hoje : semanaDe(m.dia) === desafio.atual.semana)).length >= pedeOsDois!;
+  const quemFalta = !pedeOsDois || !par ? null : jaFez(eu.id) && !jaFez(par.id) ? `Você já fez a sua parte. Falta ${par.nome}.` : !jaFez(eu.id) && jaFez(par.id) ? `${par.nome} já guardou. Falta você.` : null;
+  const faltaConferir = marcas.length > 0 && !contadas.at(-1)?.dia.startsWith(hoje.slice(0, 7));
   return (
     <>
       {marcadas === cartela.bolinhas.length && (
@@ -34,7 +44,9 @@ export default async function Pagina() {
           <Meta key="proxima" botao="Começar nova cartela" />
         </section>
       )}
+      {par && <DesafioDaSemana dados={desafio} quemFalta={quemFalta} />}
       <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} />
+      {faltaConferir && <Link className="cf-link" href="/nos-dois#dinheiro">Conferir o dinheiro deste mês</Link>}
       {marcadas === 0 && (
         <details className="ct-cartao is-claro cf-trocar" key={`trocar-${cartela.id}`}>
           <summary><span className="ct-h2">Mudar a meta</span><ChevronDown aria-hidden /></summary>

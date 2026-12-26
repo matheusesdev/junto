@@ -1,8 +1,9 @@
 import { sendNotification, WebPushError } from "web-push";
 import { banco, transacao } from "./banco";
-import { totais } from "./cartelas";
+import { todasAsMarcas } from "./cartelas";
 import { hashDoToken, parceiroDe } from "./contas";
-import { reais } from "./regras";
+import { acabouDeCumprir } from "./desafios";
+import { hojeAqui, reais } from "./regras";
 
 /** Segundos sem marcar nada antes de avisar: passa do tempo do "Desfazer" e junta toques seguidos num aviso só. */
 export const SILENCIO = 8;
@@ -102,7 +103,8 @@ export async function avisarPar(eu: { id: number; nome: string }): Promise<void>
   const valor = await novidadeDe(eu.id);
   const par = valor && (await parceiroDe(eu.id));
   if (!par) return;
-  const [aparelhos, soma] = await Promise.all([aparelhosDe(par.id), totais()]);
-  const juntos = [...soma.values()].reduce((a, b) => a + b, 0);
-  await enviar(aparelhos, { titulo: `${eu.nome} guardou ${reais(valor)}`, corpo: `Juntos, vocês já têm ${reais(juntos)}.` });
+  const [aparelhos, marcas] = await Promise.all([aparelhosDe(par.id), todasAsMarcas()]);
+  const juntos = marcas.reduce((a, m) => a + m.valor, 0);
+  const desafio = acabouDeCumprir(marcas, eu.id, valor, hojeAqui());
+  await enviar(aparelhos, { titulo: `${eu.nome} guardou ${reais(valor)}`, corpo: desafio ? "E com isso vocês cumpriram o desafio da semana! 🎉" : `Juntos, vocês já guardaram ${reais(juntos)}.` });
 }

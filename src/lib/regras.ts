@@ -162,6 +162,7 @@ export const PROVOCACOES = [
 ];
 export const PROVOCACOES_POR_DIA = 5;
 export const TEXTO_MAXIMO = 80;
+export const linhaUnica = (t: string) => t.replace(/\s+/g, " ").trim();
 
 export type Lembrete = { tipo: "dia" | "semana" | "mes"; dia: number | null; hora: number };
 export const HORAS = Array.from({ length: 15 }, (_, i) => i + 8);

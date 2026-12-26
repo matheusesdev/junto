@@ -86,15 +86,6 @@ export async function todasAsMarcas(): Promise<MarcaCompleta[]> {
   return rows;
 }
 
-export async function totais(): Promise<Map<number, number>> {
-  const { rows } = await banco().query<{ id: number; total: number }>(
-    `select c.usuario_id as id, sum(b.valor)::int as total
-       from bolinhas b join cartelas c on c.id = b.cartela_id
-      where b.marcada_em is not null group by c.usuario_id`,
-  );
-  return new Map(rows.map((r) => [r.id, r.total]));
-}
-
 export async function ultimosRegistros(limite = 15): Promise<Registro[]> {
   const { rows } = await banco().query<Registro>(
     `select b.id::text, c.usuario_id as "usuarioId", b.valor, b.marcada_em as quando
@@ -105,12 +96,14 @@ export async function ultimosRegistros(limite = 15): Promise<Registro[]> {
   return rows;
 }
 
-/** As últimas bolinhas marcadas pelos dois, da mais antiga para a mais nova, e quantas existem ao todo. */
+/** As últimas bolinhas que estão no pote, da mais antiga para a mais nova, e quantas há. Uma retirada leva as mais antigas. */
 export async function bolinhasNoPote(limite: number): Promise<{ bolinhas: { id: string; valor: number; dono: number }[]; quantas: number }> {
   const { rows } = await banco().query<{ id: string; valor: number; dono: number; quantas: number }>(
-    `select b.id::text, b.valor, c.usuario_id as dono, count(*) over ()::int as quantas
-       from bolinhas b join cartelas c on c.id = b.cartela_id
-      where b.marcada_em is not null order by b.marcada_em desc, b.id desc limit $1`,
+    `with m as (
+       select b.id, b.valor, c.usuario_id as dono, b.marcada_em, sum(b.valor) over (order by b.marcada_em, b.id) as ate
+         from bolinhas b join cartelas c on c.id = b.cartela_id where b.marcada_em is not null)
+     select id::text, valor, dono, count(*) over ()::int as quantas from m
+      where ate > (select coalesce(sum(valor), 0) from retiradas) order by marcada_em desc, m.id desc limit $1`,
     [limite],
   );
   return { bolinhas: rows.map(({ id, valor, dono }) => ({ id, valor, dono })).reverse(), quantas: rows[0]?.quantas ?? 0 };
@@ -123,6 +116,7 @@ export async function versao(): Promise<string> {
               (select count(*) from usuarios), (select coalesce(max(id), 0) from cartelas),
               (select coalesce(max(id), 0) from provocacoes), (select count(vista_em) from provocacoes),
               (select extract(epoch from mudado_em) from objetivo), (select extract(epoch from max(mudada_em)) from apostas),
+              (select concat(count(*), '.', max(id)) from retiradas), (select coalesce(max(id), 0) from conferencias),
               count(*), sum(valor), extract(epoch from max(marcada_em)),
               to_char(now() at time zone 'America/Sao_Paulo', 'YYYYMMDD')) as v
        from bolinhas where marcada_em is not null`,

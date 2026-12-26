@@ -22,6 +22,14 @@ export function exemplo(meses: number, quantos: number): Dados {
     cartelas: [{ usuarioId: 1, numero: 1, meta: 10000 }, { usuarioId: 2, numero: 1, meta: 8000 }],
     objetivo: { nome: "Viagem para a praia", valor: Math.round((total * 1.6) / 100) * 100, base: 0 },
     apostas: new Map([["2026-11", { premio: "paga o jantar" }], ["2026-12", { premio: "lava a louça por uma semana inteira" }]]),
+    retiradas: total < 2000 ? [] : [
+      { id: "1", usuarioId: 1, valor: 800, motivo: "Passagens", doObjetivo: true, dia: "2026-11-14", hora: "10:20" },
+      { id: "2", usuarioId: 2, valor: 150, motivo: "Conserto da geladeira, que parou de gelar no domingo", doObjetivo: false, dia: "2026-12-09", hora: "19:05" },
+    ],
+    conferencias: total < 2000 ? [] : [
+      { usuarioId: 1, valor: total - 920, esperado: total - 800, dia: "2026-11-30" },
+      { usuarioId: 2, valor: total - 950, esperado: total - 950, dia: "2026-12-20" },
+    ],
   };
 }
-export const vazio: Dados = { nomes: ["Rafael", "Seu par"], registros: [], cartelas: [], objetivo: null, apostas: new Map() };
+export const vazio: Dados = { nomes: ["Rafael", "Seu par"], registros: [], cartelas: [], objetivo: null, apostas: new Map(), retiradas: [], conferencias: [] };

@@ -2,10 +2,10 @@ import { aparelhosDe, enviar } from "./avisos";
 import { banco, transacao } from "./banco";
 import { todasAsMarcas } from "./cartelas";
 import { parceiroDe, type Resultado } from "./contas";
-import { hojeAqui, PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
+import { retiradas } from "./dinheiro";
+import { hojeAqui, linhaUnica, PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
 import { CHAVES, trofeusDe } from "./trofeus";
 
-const linhaUnica = (t: string) => t.replace(/\s+/g, " ").trim();
 const AQUI = "at time zone 'America/Sao_Paulo'";
 
 /* ---------- Objetivo dos dois ---------- */
@@ -36,7 +36,8 @@ export async function definirObjetivo(d: { nome: string; valor: number; foto?: B
   return transacao(async (c) => {
     await c.query("lock table objetivo in share row exclusive mode");
     const { rows } = await c.query<{ base: number; valor: number; total: number }>(
-      "select base, valor, (select coalesce(sum(valor), 0)::int from bolinhas where marcada_em is not null) as total from objetivo",
+      `select base, valor, (select coalesce(sum(valor), 0)::int from bolinhas where marcada_em is not null)
+                         - (select coalesce(sum(valor), 0)::int from retiradas where not do_objetivo) as total from objetivo`,
     );
     const atual = rows[0];
     const proximo = d.novo && atual && atual.total - atual.base >= atual.valor;
@@ -214,9 +215,9 @@ export async function erguerTrofeus(usuarioId: number, chaves: string[]): Promis
 }
 /** Quando uma bolinha é desmarcada, o troféu que deixou de valer volta a ter cerimônia se for ganho de novo. */
 export async function devolverTrofeus(): Promise<void> {
-  const [marcas, objetivo] = await Promise.all([todasAsMarcas(), objetivoAtual()]);
+  const [marcas, objetivo, saidas] = await Promise.all([todasAsMarcas(), objetivoAtual(), retiradas()]);
   await Promise.all([1, 2].map((id) => {
-    const valem = trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7)).filter((t) => t.ganhou).map((t) => t.chave);
+    const valem = trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7), saidas).filter((t) => t.ganhou).map((t) => t.chave);
     return banco().query("delete from trofeus where usuario_id = $1 and chave <> all($2::text[])", [id, valem]);
   }));
 }

@@ -3,18 +3,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
 import { abrirSessao, autenticar, criarConta, fecharSessao, usuarioDaSessao } from "@/lib/contas";
 import { aparelhosDe, esquecerAparelho, guardarAparelho, lerInscricao, novidadeDe } from "@/lib/avisos";
-import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas, totais, versao } from "@/lib/cartelas";
+import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas, versao } from "@/lib/cartelas";
 
 // Apaga tudo a cada teste: só roda contra um banco cujo nome termina em _teste.
 const url = process.env.DATABASE_URL_TESTE ?? "";
 const pronto = /_teste$/.test(url);
+const somaDe = async (id: number) => (await todasAsMarcas()).reduce((a, m) => a + (m.usuarioId === id ? m.valor : 0), 0);
 const conta = (login: string, codigo = "convite") => criarConta({ nome: login, login, senha: "senha-boa-1", codigo });
 
 describe.skipIf(!pronto)("banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(() => banco().query("truncate usuarios, sessoes, cartelas, bolinhas restart identity cascade"));
   afterAll(() => banco().end());
@@ -52,10 +53,10 @@ describe.skipIf(!pronto)("banco", () => {
     const b = (await cartelaAtual(1))!.bolinhas[0];
     expect(await definirMarca(2, b.id, true)).toBe(false);
     await Promise.all([definirMarca(1, b.id, true), definirMarca(1, b.id, true)]);
-    expect((await totais()).get(1)).toBe(b.valor);
+    expect(await somaDe(1)).toBe(b.valor);
     expect(await definirMarca(2, b.id, false)).toBe(false);
     expect(await definirMarca(1, b.id, false)).toBe(true);
-    expect((await totais()).size).toBe(0);
+    expect(await somaDe(1)).toBe(0);
     expect(await definirMarca(1, "1 or 1=1", true)).toBe(false);
   });
   it("avisa uma vez, junta toques seguidos e ignora o que foi desfeito", async () => {
@@ -111,7 +112,7 @@ describe.skipIf(!pronto)("banco", () => {
     expect((await criarCartela(1, 300)).ok).toBe(true);
     c = (await cartelaAtual(1))!;
     expect([c.numero, c.meta]).toEqual([2, 300]);
-    expect((await totais()).get(1)).toBe(100);
+    expect(await somaDe(1)).toBe(100);
   });
   it("conta o dia no horário de São Paulo", async () => {
     await conta("ana");

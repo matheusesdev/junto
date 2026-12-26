@@ -7,6 +7,7 @@ import { avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } fr
 import { criarCartela, definirMarca } from "@/lib/cartelas";
 import { autenticar, criarConta, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
 import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
+import { avisarRetirada, conferir, desfazerRetirada, retirar, verDesafio } from "@/lib/dinheiro";
 import { lerLembrete } from "@/lib/regras";
 import { encerrarSessao, exigirUsuario, iniciarSessao, tokenAtual } from "@/lib/sessao";
 
@@ -118,9 +119,9 @@ export async function mandarProvocacao(frase: string): Promise<string | null> {
   return null;
 }
 
-export async function surpresaVista(tipo: "provocacao" | "mes", qual: string): Promise<void> {
+export async function surpresaVista(tipo: "provocacao" | "mes" | "desafio", qual: string): Promise<void> {
   const eu = await exigirUsuario();
-  await (tipo === "mes" ? verMes : verProvocacao)(eu.id, String(qual));
+  await (tipo === "desafio" ? verDesafio(eu.id, Number(qual)) : (tipo === "mes" ? verMes : verProvocacao)(eu.id, String(qual)));
   revalidatePath("/", "layout");
 }
 
@@ -138,4 +139,28 @@ export async function trofeusVistos(chaves: string[]): Promise<void> {
   if (!Array.isArray(chaves)) return;
   await erguerTrofeus(eu.id, chaves.map(String));
   revalidatePath("/", "layout");
+}
+
+export async function anotarRetirada(d: { valor: number; motivo: string; doObjetivo: boolean }): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const valor = Number(d?.valor);
+  const r = await retirar(eu, { valor, motivo: String(d?.motivo ?? ""), doObjetivo: d?.doObjetivo === true });
+  if (!r.ok) return r.erro;
+  after(() => avisarRetirada(eu, valor, r.valor.motivo).catch((e) => console.error("Aviso da retirada falhou", e)));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function apagarRetirada(id: string): Promise<string | null> {
+  await exigirUsuario();
+  await desfazerRetirada(String(id));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function conferirDinheiro(valor: number): Promise<Resultado<{ valor: number; esperado: number }>> {
+  const eu = await exigirUsuario();
+  const r = await conferir(eu, Number(valor));
+  if (r.ok) revalidatePath("/", "layout");
+  return r;
 }

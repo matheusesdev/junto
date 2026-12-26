@@ -13,7 +13,11 @@ import { JanelaProvocar, type DadosProvocar } from "./Provocar";
 
 export type Surpresa =
   | { tipo: "provocacao"; qual: string; texto: string }
+  | { tipo: "desafio"; qual: string; texto: string; passou: boolean }
   | { tipo: "mes"; qual: string; mes: string; titulo: string; placar: string; premio: string | null };
+
+/** Bolinhas que saltam da carinha: valor, para que lado, até que altura e quanto giram. */
+const CHUVA = [5, 100, 20, 50, 10, 100, 5, 20, 50, 10, 20, 100].map((valor, i) => [valor, (i - 5.5) * 27, -150 - ((i * 53) % 90), (i % 2 ? 1 : -1) * (120 + i * 20)] as const);
 
 /** O que ficou esperando a pessoa abrir o Cofrinho. Primeiro o mistério; o toque revela. */
 export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: DadosProvocar | null }) {
@@ -40,7 +44,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
     if (!atual || aberta) return;
     setAberta(true);
     navigator.vibrate?.([20, 60, 30]);
-    if (atual.tipo === "mes") avisarPote({ tipo: "festa" });
+    if (atual.tipo !== "provocacao") avisarPote({ tipo: "festa" });
     vistas.current.add(atual.tipo + atual.qual);
     // Se falhar, ela volta da próxima vez que o Cofrinho abrir.
     surpresaVista(atual.tipo, atual.qual).catch(() => {});
@@ -54,7 +58,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
   const par = provocar?.par ?? "Seu par";
   return (
     <>
-      <AccessibleDialog open={atual !== null} onOpenChange={(a) => !a && fechar()} label={atual?.tipo === "mes" ? "Resultado do mês" : `Surpresa de ${par}`} className="cf-surpresa">
+      <AccessibleDialog open={atual !== null} onOpenChange={(a) => !a && fechar()} label={atual?.tipo === "mes" ? "Resultado do mês" : atual?.tipo === "desafio" ? "Desafio da semana" : `Surpresa de ${par}`} className="cf-surpresa">
         {atual && (
           <>
             <div className="cf-surpresa-fala" aria-live="polite">
@@ -65,8 +69,8 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={calmo ? { duration: 0.2 } : { type: "spring", duration: 0.55, bounce: 0.45, delay: aberta ? 0.12 : 0.5 }}
               >
-                {!aberta ? (atual.tipo === "mes" ? <>Acabou {atual.mes}. Quem será que ganhou?</> : <>Psiu… {par} deixou uma coisa pra você.</>)
-                  : atual.tipo === "mes" ? <>{atual.titulo}</> : <>“{atual.texto}”</>}
+                {!aberta ? (atual.tipo === "mes" ? <>Acabou {atual.mes}. Quem será que ganhou?</> : atual.tipo === "desafio" ? <>Ei! {atual.passou ? "Semana passada vocês aprontaram" : "Olha o que vocês dois aprontaram"}…</> : <>Psiu… {par} deixou uma coisa pra você.</>)
+                  : atual.tipo === "mes" ? <>{atual.titulo}</> : atual.tipo === "desafio" ? <>Desafio cumprido!</> : <>“{atual.texto}”</>}
               </motion.div>
             </div>
             <motion.button
@@ -82,9 +86,21 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
               >
                 <Carinha feliz={aberta} />
               </motion.span>
+              {aberta && atual.tipo === "desafio" && !calmo && CHUVA.map(([valor, x, y, giro], i) => (
+                <motion.i key={i} className="cf-bola cheia cf-voa" aria-hidden
+                  initial={{ x: 0, y: 0, scale: 0.3, opacity: 1 }}
+                  animate={{ x, y: [0, y, y + 260], scale: 1, rotate: giro, opacity: [1, 1, 0] }}
+                  transition={{ duration: 1.5, delay: 0.1 + i * 0.03, times: [0, 0.4, 1], ease: ["easeOut", "easeIn"], x: { duration: 1.5, delay: 0.1 + i * 0.03, ease: "easeOut" } }}
+                >{valor}</motion.i>
+              ))}
             </motion.button>
             {!aberta ? (
-              <PressButton size="lg" fullWidth onClick={revelar}>{atual.tipo === "mes" ? "Ver quem ganhou" : "Ver o que é"}</PressButton>
+              <PressButton size="lg" fullWidth onClick={revelar}>{atual.tipo === "mes" ? "Ver quem ganhou" : atual.tipo === "desafio" ? "O que foi?" : "Ver o que é"}</PressButton>
+            ) : atual.tipo === "desafio" ? (
+              <>
+                <p className="cf-surpresa-nota">{atual.texto}: feito, com {par} no mesmo time.</p>
+                <PressButton size="lg" fullWidth onClick={fechar}>Que venha o próximo</PressButton>
+              </>
             ) : atual.tipo === "mes" ? (
               <>
                 <p className="cf-surpresa-nota">{atual.placar}{atual.premio && <> <b>{atual.premio}</b></>}</p>

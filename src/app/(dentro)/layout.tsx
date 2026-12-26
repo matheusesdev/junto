@@ -7,9 +7,12 @@ import { Juntos } from "@/componentes/Juntos";
 import { Navegacao, Topo } from "@/componentes/Navegacao";
 import { Palco } from "@/componentes/Palco";
 import { Surpresas, type Surpresa } from "@/componentes/Surpresas";
-import { bolinhasNoPote, situacaoDe, todasAsMarcas, totais, versao } from "@/lib/cartelas";
+import { bolinhasNoPote, situacaoDe, todasAsMarcas, versao } from "@/lib/cartelas";
+import { desafios } from "@/lib/desafios";
+import { desafioVisto, retiradas } from "@/lib/dinheiro";
 import { MAXIMO } from "@/lib/fisica";
 import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual, trofeusErguidos } from "@/lib/jogo";
+import { paraObjetivo, saldo } from "@/lib/pote";
 import { campeoes, hojeAqui, mesAnterior, nomeDoMes, reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 import { trofeusDe } from "@/lib/trofeus";
@@ -18,15 +21,17 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const { eu, par, pessoas } = await casal();
   // Antes dos dados: se algo mudar no meio, a próxima checagem percebe.
   const agora = await versao();
-  const mesAtual = hojeAqui().slice(0, 7);
+  const hoje = hojeAqui();
+  const mesAtual = hoje.slice(0, 7);
   const mesPassado = mesAnterior(mesAtual);
-  const [porPessoa, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos] = await Promise.all([
-    totais(), bolinhasNoPote(MAXIMO), situacaoDe(eu.id), todasAsMarcas(), objetivoAtual(),
+  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos] = await Promise.all([
+    retiradas(), desafioVisto(eu.id), bolinhasNoPote(MAXIMO), situacaoDe(eu.id), todasAsMarcas(), objetivoAtual(),
     dadosProvocar(eu, par), naoVistas(eu.id), faltaVerMes(eu.id, mesPassado), apostas(), trofeusErguidos(eu.id),
   ]);
-  const partes: [number, number] = [porPessoa.get(1) ?? 0, porPessoa.get(2) ?? 0];
+  const partes: [number, number] = [0, 0];
+  for (const m of marcas) partes[m.usuarioId - 1] += m.valor;
   const juntos = partes[0] + partes[1];
-  const trofeus = trofeusDe(marcas, eu.id, objetivo, mesAtual);
+  const trofeus = trofeusDe(marcas, eu.id, objetivo, mesAtual, saidas);
   const ganhos = trofeus.filter((t) => t.ganhou);
 
   const surpresas: Surpresa[] = chegaram.map((p) => ({ tipo: "provocacao", qual: p.id, texto: p.texto }));
@@ -42,17 +47,25 @@ export default async function Dentro({ children }: { children: ReactNode }) {
     });
   }
 
-  const rumo = objetivo && Math.max(0, juntos - objetivo.base) / objetivo.valor;
+  const { atual, anterior } = desafios(marcas, hoje);
+  // Quem não abriu desde domingo ainda comemora o da semana passada.
+  for (const d of [anterior, atual])
+    if (par && d?.cumprido && d.semana > visto) surpresas.push({ tipo: "desafio", qual: String(d.semana), texto: d.titulo, passou: d !== atual });
+
+  const noPote = saldo(juntos, saidas);
+  const rumo = objetivo && paraObjetivo(juntos, objetivo.base, saidas) / objetivo.valor;
   return (
     <div className="ct-app cf-app">
       <Navegacao versao={agora} />
       <RenovarAvisos />
       <div className="ct-meio">
         <Topo />
-        <Juntos eu={eu.id} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} {...pote}>
+        <Juntos eu={eu.id} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} saldo={noPote} {...pote}>
           {juntos === 0 ? (
             <p className="ct-sub">Marque a primeira bolinha: ela cai no pote.</p>
           ) : (
+            <>
+            {noPote < juntos && <p className="ct-sub">Vocês já guardaram {reais(juntos)} e usaram {reais(juntos - noPote)}.</p>}
             <div className="ct-regua cf-regua">
               <div className="ct-regua-fatias">
                 {pessoas.map((p, i) => (
@@ -67,6 +80,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
                 ))}
               </div>
             </div>
+            </>
           )}
           <Link href="/nos-dois#objetivo" className="cf-rumo">
             {objetivo ? (

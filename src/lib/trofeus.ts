@@ -1,4 +1,5 @@
 import type { Objetivo } from "./jogo";
+import { paraObjetivo, type Retirada } from "./pote";
 import { campeoes, mesAnterior, milhar, reais, semanaDe, type Marca } from "./regras";
 
 /** Marca com o que os troféus precisam. `parte`: quanto da cartela estava completo depois dela, de 0 a 1. */
@@ -77,7 +78,7 @@ function medir(n: number, u: Unidade) {
 const diaNumero = (dia: string) => Date.parse(dia) / 86_400_000;
 
 /** Percorre as marcas uma vez, da mais antiga à mais nova, e anota o dia em que cada troféu saiu. */
-export function trofeusDe(marcas: MarcaCompleta[], id: number, objetivo: Pick<Objetivo, "valor" | "base"> | null, mesAtual: string): Trofeu[] {
+export function trofeusDe(marcas: MarcaCompleta[], id: number, objetivo: Pick<Objetivo, "valor" | "base"> | null, mesAtual: string, retiradas: Pick<Retirada, "valor" | "doObjetivo" | "dia" | "hora">[] = []): Trofeu[] {
   const m = Object.fromEntries(MEDIDAS.map((k) => [k, 0])) as Record<Medida, number>;
   const quando = new Map<string, string>();
   const conferir = (dia: string) => {
@@ -108,11 +109,15 @@ export function trofeusDe(marcas: MarcaCompleta[], id: number, objetivo: Pick<Ob
   const valores = new Set<number>(), cheias = new Set<number>();
   const quemNoDia = new Map<string, Set<number>>();
   let dia = "", mes = "", noDia = 0, noMes = 0, diasSeguidos = 0, semanasSeguidas = 0;
+  // O que saiu para outra coisa conta contra o objetivo só dali em diante: um já alcançado não se perde.
+  const saidas = retiradas.filter((r) => !r.doObjetivo);
+  let fora = 0;
   if (objetivo?.base) m.objetivo = 100; // já alcançaram um antes; o dia se perdeu
   for (const x of marcas) {
     encerrar(x.dia.slice(0, 7));
     m.juntos += x.valor;
-    if (objetivo) subir("objetivo", Math.floor((Math.max(0, m.juntos - objetivo.base) / objetivo.valor) * 100));
+    while (saidas.length && saidas[0].dia + saidas[0].hora <= x.dia + x.hora) fora += saidas.shift()!.valor;
+    if (objetivo) subir("objetivo", Math.floor((Math.max(0, m.juntos - objetivo.base - fora) / objetivo.valor) * 100));
     const quem = quemNoDia.get(x.dia) ?? new Set<number>();
     if (!quem.has(x.usuarioId) && quem.add(x.usuarioId).size === 2) m.mesmoDia++;
     quemNoDia.set(x.dia, quem);
@@ -143,6 +148,8 @@ export function trofeusDe(marcas: MarcaCompleta[], id: number, objetivo: Pick<Ob
     conferir(x.dia);
   }
   encerrar(mesAtual);
+  // Ainda não alcançado: mostra onde está agora, não o ponto mais alto a que chegou.
+  if (objetivo && m.objetivo < 100) m.objetivo = Math.floor((paraObjetivo(m.juntos, objetivo.base, retiradas) / objetivo.valor) * 100);
 
   return REGRAS.map(({ medida, alvo, unidade, ...r }) => {
     const tem = Math.min(m[medida], alvo);

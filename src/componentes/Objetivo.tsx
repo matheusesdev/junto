@@ -130,7 +130,7 @@ export function Objetivo({ dados, previsao }: { dados: Dados | null; previsao: s
         </>
       )}
       <SettleModal open={janela !== null} onClose={() => setJanela(null)} title={janela === "novo" ? "Próximo objetivo" : "Objetivo de vocês"}
-        description={janela === "novo" ? "O que já foi guardado para o anterior sai desta conta. O total e o ranking continuam iguais." : undefined}>
+        description={janela === "novo" ? "O que já foi guardado para o anterior sai desta conta. Quando gastarem, anotem a retirada em “O dinheiro de verdade”." : undefined}>
         <Formulario atual={dados} novo={janela === "novo"} pronto={() => setJanela(null)} />
       </SettleModal>
     </section>

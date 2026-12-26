@@ -2,7 +2,8 @@ import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
 import { abrirSessao, autenticar, criarConta, criarRecuperacao, temRecuperacao, trocarSenha, usuarioDaSessao } from "@/lib/contas";
-import { cartelaAtual, criarCartela, definirMarca, historico, todasAsMarcas, versao } from "@/lib/cartelas";
+import { bolinhasNoPote, cartelaAtual, criarCartela, definirMarca, historico, todasAsMarcas, versao } from "@/lib/cartelas";
+import * as d from "@/lib/dinheiro";
 import * as j from "@/lib/jogo";
 import { emQueMes, lerLembrete, mesAnterior, prever } from "@/lib/regras";
 
@@ -14,7 +15,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "003_jogo", "004_trofeus"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "003_jogo", "004_trofeus", "005_pote"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     await banco().query("truncate usuarios, sessoes, cartelas, bolinhas, objetivo restart identity cascade");
@@ -122,6 +123,57 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     await j.devolverTrofeus();
     expect([...(await j.trofeusErguidos(1))]).toEqual(["primeira"]);
     expect((await j.trofeusErguidos(2)).size).toBe(0);
+  });
+  it("retirada: não passa do que há, leva as bolinhas mais antigas e pode ser desfeita", async () => {
+    const tirar = (valor: number, doObjetivo = false, motivo = " Passagens  de ônibus ") => d.retirar({ id: 1 }, { valor, motivo, doObjetivo });
+    expect((await tirar(10)).ok).toBe(false);
+    await encher(1, 200);
+    const antes = await versao();
+    for (const r of [tirar(201), tirar(0), tirar(1.5), tirar(NaN), tirar(10, false, " "), tirar(10, false, "x".repeat(61))]) expect((await r).ok).toBe(false);
+    expect((await Promise.all([tirar(120), tirar(120)])).filter((r) => r.ok)).toHaveLength(1);
+    expect(await versao()).not.toBe(antes);
+    const [r] = await d.retiradas();
+    expect(r).toMatchObject({ usuarioId: 1, valor: 120, motivo: "Passagens de ônibus", doObjetivo: false });
+    const pote = await bolinhasNoPote(500);
+    const soma = pote.bolinhas.reduce((a, b) => a + b.valor, 0);
+    expect(soma).toBeGreaterThanOrEqual(80);
+    expect(soma).toBeLessThan(180);
+    expect(pote.quantas).toBe(pote.bolinhas.length);
+    expect((await todasAsMarcas()).reduce((a, m) => a + m.valor, 0)).toBe(200);
+    await d.desfazerRetirada("x' or 1=1");
+    expect(await d.retiradas()).toHaveLength(1);
+    await d.desfazerRetirada(r.id);
+    expect(await d.retiradas()).toEqual([]);
+  });
+  it("o próximo objetivo só começa se o dinheiro do atual não saiu para outra coisa", async () => {
+    await encher(1, 200);
+    await d.retirar({ id: 1 }, { valor: 50, motivo: "antes do objetivo", doObjetivo: true });
+    expect((await d.retiradas())[0].doObjetivo).toBe(false); // ainda não havia objetivo
+    const praia = { nome: "Praia", valor: 150, novo: false };
+    await j.definirObjetivo(praia);
+    await d.retirar({ id: 2 }, { valor: 10, motivo: "pizza", doObjetivo: false });
+    await j.definirObjetivo({ nome: "Sofá", valor: 500, novo: true });
+    expect((await j.objetivoAtual())!.base).toBe(0);
+    await d.desfazerRetirada((await d.retiradas())[1].id);
+    await j.definirObjetivo(praia);
+    await d.retirar({ id: 2 }, { valor: 150, motivo: "hotel", doObjetivo: true });
+    await j.definirObjetivo({ nome: "Sofá", valor: 500, novo: true });
+    expect((await j.objetivoAtual())!.base).toBe(150);
+  });
+  it("conferência guarda o que havia e o que se esperava", async () => {
+    await encher(1, 200);
+    await d.retirar({ id: 1 }, { valor: 50, motivo: "pizza", doObjetivo: false });
+    const antes = await versao();
+    expect(await d.conferir({ id: 2 }, 130)).toEqual({ ok: true, valor: { valor: 130, esperado: 150 } });
+    expect(await versao()).not.toBe(antes);
+    for (const v of [-1, 1.5, NaN, 1_000_000]) expect((await d.conferir({ id: 2 }, v)).ok).toBe(false);
+    expect(await d.conferencias()).toMatchObject([{ usuarioId: 2, valor: 130, esperado: 150 }]);
+  });
+  it("comemoração do desafio não volta para trás", async () => {
+    await d.verDesafio(1, 2970);
+    await d.verDesafio(1, 2969);
+    await d.verDesafio(1, NaN);
+    expect([await d.desafioVisto(1), await d.desafioVisto(2)]).toEqual([2970, 0]);
   });
   it("cópia traz só o que está marcado, com o andamento da cartela", async () => {
     await encher(1, 100);

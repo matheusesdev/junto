@@ -1,4 +1,5 @@
 import type { Aposta, Objetivo } from "./jogo";
+import { comparar, paraObjetivo, saldo, type Conferencia, type Retirada } from "./pote";
 import { calcularPlacar, fraseDaPrevisao, hojeAqui, prever, VALORES, type Placar } from "./regras";
 import { trofeusDe, type MarcaCompleta } from "./trofeus";
 
@@ -8,6 +9,8 @@ export type Dados = {
   cartelas: { usuarioId: number; numero: number; meta: number }[];
   objetivo: Pick<Objetivo, "nome" | "valor" | "base"> | null;
   apostas: Map<string, Pick<Aposta, "premio">>;
+  retiradas: Retirada[];
+  conferencias: Conferencia[];
 };
 export type Mes = { mes: string; valores: [number, number]; total: number; acumulado: number; bolinhas: number; placar: Placar; encerrado: boolean; premio: string | null };
 export type Relatorio = ReturnType<typeof montarRelatorio>;
@@ -36,7 +39,7 @@ export const mesCurto = (mes: string) => {
 export const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(0, 4)}`;
 
 /** Todos os números da planilha e do PDF saem daqui, para os dois nunca discordarem. */
-export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas }: Dados, agora = new Date()) {
+export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas, retiradas, conferencias }: Dados, agora = new Date()) {
   const hoje = hojeAqui(agora);
   const mesAtual = hoje.slice(0, 7);
   const total = somar(registros);
@@ -66,19 +69,21 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas 
     return { ...c, nome: nomes[c.usuarioId - 1], guardado };
   });
   // Um segredo aparece no relatório quando alguém já descobriu.
-  const todos = doisLados((id) => trofeusDe(registros, id, objetivo, mesAtual));
+  const todos = doisLados((id) => trofeusDe(registros, id, objetivo, mesAtual, retiradas));
   const trofeus = todos[0].map((t, i) => {
     const donos = IDS.filter((_, k) => todos[k][i].ganhou);
     const segredo = t.grupo === "Secretos" && !donos.length;
     return { chave: t.chave, nome: segredo ? "Secreto" : t.nome, como: segredo ? "Só descobre quem consegue" : t.como, nivel: t.nivel, donos, quando: todos.map((l) => l[i].quando) };
   });
 
-  const guardado = objetivo ? Math.max(0, total - objetivo.base) : 0;
+  const guardado = objetivo ? paraObjetivo(total, objetivo.base, retiradas) : 0;
   const falta = objetivo ? Math.max(0, objetivo.valor - guardado) : 0;
   return {
-    hoje, total, pessoas, meses, maiorDia, trofeus,
+    hoje, total, saldo: saldo(total, retiradas), pessoas, meses, maiorDia, trofeus,
     hora: new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(agora),
     registros: registros.map((r) => ({ ...r, nome: nomes[r.usuarioId - 1] })),
+    retiradas,
+    conferencias: conferencias.map((c) => ({ ...c, resultado: comparar(c).frase })),
     cartelas: minhasCartelas,
     diasGuardando: porDia.size,
     esteMes: meses[meses.length - 1],

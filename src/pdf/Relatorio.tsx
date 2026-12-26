@@ -167,6 +167,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
               </View>
             ))}
           </View>
+          {r.retiradas.length > 0 && <Text style={{ marginTop: 6 }}>Saíram {reais(r.retiradas.reduce((a, x) => a + x.valor, 0))} em retiradas. No pote agora: <Text style={{ fontWeight: 700 }}>{reais(r.saldo)}</Text></Text>}
         </View>
 
         <View style={e.lado}>
@@ -270,6 +271,23 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
                 </View>
               );
             })}
+          </View>
+        )}
+
+        {(r.retiradas.length > 0 || r.conferencias.length > 0) && (
+          <View style={e.cartao} wrap={r.retiradas.length > 10}>
+            <Text style={e.h2}>Retiradas e conferências</Text>
+            {[...r.retiradas].reverse().map((x) => (
+              <View key={x.id} style={[e.linha, { gap: 10 }]} wrap={false}>
+                <Text style={{ width: 62, color: APAGADO }}>{diaCurto(x.dia)}</Text>
+                <Text style={[e.forte, { width: 90, color: CORES[x.usuarioId - 1] }]}>{curtos[x.usuarioId - 1]}</Text>
+                <Text style={{ flex: 1 }}>{limpo(x.motivo) || "Sem descrição"}{x.doObjetivo ? ", do objetivo" : ""}</Text>
+                <Text style={{ width: 60, textAlign: "right" }}>{reais(x.valor)}</Text>
+              </View>
+            ))}
+            {r.conferencias.slice(-1).map((c) => (
+              <Text key="conferencia" style={[e.nota, { marginTop: 8 }]}>Última conferência com o dinheiro de verdade, em {diaCurto(c.dia)}: {curtos[c.usuarioId - 1]} contou {reais(c.valor)}, e deveria haver {reais(c.esperado)}. {c.resultado}.</Text>
+            ))}
           </View>
         )}
 
