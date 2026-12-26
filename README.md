@@ -8,9 +8,9 @@ O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheir
 
 **Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 90 testes automáticos**
 
-[![Trecho do vídeo de apresentação](docs/video/cofrinho.gif)](docs/video/cofrinho.mp4)
+[![Trecho do vídeo de apresentação](docs/video/junto.gif)](docs/video/junto.mp4)
 
-[Ver o vídeo completo, com som (46 s)](docs/video/cofrinho.mp4)
+[Ver o vídeo completo, com som (46 s)](docs/video/junto.mp4)
 
 > As pessoas, os valores e as fotos das imagens são inventados.
 
