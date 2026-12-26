@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { sair } from "@/app/acoes";
+import { PressButton } from "@/componentes/easyui/PressButton";
 import { cartelaAtual, ultimosRegistros } from "@/lib/cartelas";
 import { reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
@@ -16,21 +17,21 @@ export default async function Pagina() {
   const [cartelas, registros] = await Promise.all([Promise.all([cartelaAtual(1), cartelaAtual(2)]), ultimosRegistros()]);
   return (
     <>
-      <h1>Nós dois</h1>
-      {!par && <p className="recado">Seu par ainda não tem conta. Passe o endereço do site e o código de convite para começar a disputa.</p>}
-      <ul className="pessoas">
+      {!par && <p className="ct-aviso">Seu par ainda não tem conta. Passe o endereço do site e o código de convite para começar a disputa.</p>}
+      <ul className="cf-dupla">
         {pessoas.map((p, i) => {
           if (!p || (p.id !== eu.id && !par)) return null;
           const c = cartelas[i];
           const guardado = c?.bolinhas.reduce((a, b) => a + (b.marcada ? b.valor : 0), 0) ?? 0;
           return (
-            <li key={p.id} className={`p${i + 1}`}>
-              <h2>{p.nome}</h2>
+            <li key={p.id} className={`ct-cartao cf-pessoa p${i + 1}`}>
+              <h2 className="ct-h2">{p.nome}</h2>
               {c ? (
                 <>
-                  <p>{reais(guardado)} de {reais(c.meta)} na cartela atual</p>
-                  <progress value={guardado} max={c.meta} aria-label={`Progresso de ${p.nome}`} />
-                  <Link href={p.id === eu.id ? "/" : "/nos-dois/cartela"}>{p.id === eu.id ? "Abrir minha cartela" : `Ver a cartela de ${p.nome}`}</Link>
+                  <p><span className="ct-kpi-valor">{reais(guardado)}</span></p>
+                  <span className="cf-barra" aria-hidden><i style={{ width: `${(guardado / c.meta) * 100}%` }} /></span>
+                  <p className="ct-kpi-pe">{Math.floor((guardado / c.meta) * 100)}% da cartela atual, que é de {reais(c.meta)}</p>
+                  <Link className="cf-link" href={p.id === eu.id ? "/" : "/nos-dois/cartela"}>{p.id === eu.id ? "Abrir minha cartela" : `Ver a cartela de ${p.nome}`}</Link>
                 </>
               ) : (
                 <p>Ainda não montou a cartela.</p>
@@ -40,21 +41,23 @@ export default async function Pagina() {
         })}
       </ul>
 
-      <h2>Últimos registros</h2>
+      <section className="ct-cartao is-claro">
+      <h2 className="ct-h2">Últimos registros</h2>
       {registros.length === 0 ? (
         <p>Nada marcado ainda. Quem começa?</p>
       ) : (
-        <ol className="registros">
+        <ol className="cf-registros">
           {registros.map((r) => (
             <li key={r.id}>
-              <span className={`bola cheia v${r.valor}`} aria-hidden>{r.valor}</span>
-              <span><b className={`p${r.usuarioId}`}>{pessoas[r.usuarioId - 1]?.nome}</b> guardou {reais(r.valor)}</span>
+              <span className="cf-bola" aria-hidden>{r.valor}</span>
+              <span><b className={`cf-quem p${r.usuarioId}`}>{pessoas[r.usuarioId - 1]?.nome}</b> guardou {reais(r.valor)}</span>
               <time dateTime={r.quando.toISOString()}>{quando.format(r.quando)}</time>
             </li>
           ))}
         </ol>
       )}
-      <form action={sair} className="sair"><button className="botao claro">Sair da conta</button></form>
+      </section>
+      <form action={sair}><PressButton type="submit" size="lg" variant="outline">Sair da conta</PressButton></form>
     </>
   );
 }

@@ -14,6 +14,6 @@
 - Ranking por mês ou geral, 4 disputas de 1 ponto: guardou mais, mais dias, maior sequência de semanas, maior valor num dia. Empate não pontua. Campeão do mês: mais pontos; desempate por total.
 - Dias, semanas (segunda a domingo) e meses no horário de São Paulo.
 
-**Decisões técnicas:** Next.js + Postgres; senhas com scrypt; sessão em cookie httpOnly; cores das bolinhas iguais às das cédulas do real; tela atualiza sozinha a cada 20 s.
+**Decisões técnicas:** Next.js + Postgres; senhas com scrypt; sessão em cookie httpOnly; visual Carteira (skill estilo-mongarde) com componentes EasyUI, a pedido do usuário; tela atualiza sozinha a cada 20 s.
 
 **Fora do escopo:** conexão com banco, mais de duas pessoas, recuperação de senha por e-mail, registro com data passada.

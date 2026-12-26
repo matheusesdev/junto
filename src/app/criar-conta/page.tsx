@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { cadastrar } from "@/app/acoes";
-import { Enfeite } from "@/componentes/Enfeite";
 import { Formulario } from "@/componentes/Formulario";
+import { Porta } from "@/componentes/Porta";
 import { usuarioAtual } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Criar conta" };
@@ -11,10 +11,7 @@ export const metadata: Metadata = { title: "Criar conta" };
 export default async function Pagina() {
   if (await usuarioAtual()) redirect("/");
   return (
-    <main className="porta">
-      <Enfeite />
-      <h1>Criar sua conta</h1>
-      <p>São só duas contas: a sua e a do seu par.</p>
+    <Porta titulo="Criar sua conta" texto="São só duas contas: a sua e a do seu par.">
       <Formulario
         acao={cadastrar}
         botao="Criar conta"
@@ -26,8 +23,8 @@ export default async function Pagina() {
           { nome: "senha", rotulo: "Senha", tipo: "password", autoComplete: "new-password", dica: "Pelo menos 8 caracteres." },
         ]}
       >
-        <Link href="/entrar">Já tenho conta</Link>
+        <Link className="cf-link justify-self-center" href="/entrar">Já tenho conta</Link>
       </Formulario>
-    </main>
+    </Porta>
   );
 }

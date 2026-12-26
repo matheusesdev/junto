@@ -13,6 +13,12 @@ Precisa de Node 22 e Postgres.
 
 As duas pessoas criam a conta em `/criar-conta` com o `CODIGO_CONVITE`. Depois da segunda, o cadastro fecha.
 
+## Visual
+
+- Estilo Carteira da skill [estilo-mongarde](https://github.com/xCONEx/estilo-mongarde), inspirado no trabalho de Matheus Mongarde (MIT). CSS original em `src/app/carteira.css`; ajustes daqui em `src/app/estilo.css`.
+- Componentes [EasyUI](https://github.com/Surajmaurya1/easyui), de Suraj Maurya (MIT), em `src/componentes/easyui/`, com textos em português.
+- Licenças em `licencas/`.
+
 ## Testes
 
 `DATABASE_URL_TESTE=postgres://.../cofrinho_teste npm test`

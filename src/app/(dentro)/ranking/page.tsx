@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Periodos } from "@/componentes/Periodos";
 import { todasAsMarcas } from "@/lib/cartelas";
 import { calcularPlacar, campeoes, reais, type ChaveDisputa } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
@@ -39,60 +40,65 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
       ? encerrado ? "Terminou empatado" : "Tudo empatado"
       : `${nome(placar.lider)} ${encerrado ? "venceu o mês" : "está na frente"}`;
 
+  const abas = [
+    { id: "", label: "Este mês" },
+    { id: "geral", label: "Geral" },
+    ...(encerrado ? [{ id: mes, label: nomeDoMes(mes) }] : []),
+  ];
+
   return (
     <>
-      <h1>Ranking</h1>
-      <div className="periodos">
-        <Link href="/ranking" aria-current={!geral && mes === mesAtual ? "true" : undefined}>Este mês</Link>
-        <Link href="/ranking?periodo=geral" aria-current={geral ? "true" : undefined}>Geral</Link>
-      </div>
+      <Periodos abas={abas} atual={geral ? "geral" : encerrado ? mes : ""} />
 
-      <section className="placar">
-        <h2>{geral ? "Desde o começo" : nomeDoMes(mes)}</h2>
-        <div className="pontos">
+      <section className="ct-cartao is-claro">
+        <h2 className="ct-h2">{geral ? "Desde o começo" : nomeDoMes(mes)}</h2>
+        <div className="cf-pontos">
           {ids.map((id, i) => (
             <div key={id} className={`p${id}`}>
-              <span className="numero">{placar.pontos[i]}</span>
-              <span>{nome(id)}</span>
+              <b>{placar.pontos[i]}</b>
+              {nome(id)}
             </div>
           ))}
         </div>
-        <p className="manchete">{manchete}</p>
+        <p className="text-center text-lg font-semibold">{manchete}</p>
       </section>
 
-      <ul className="disputas">
-        {placar.disputas.map((d) => (
-          <li key={d.chave}>
-            <h3>{DISPUTAS[d.chave].nome}</h3>
-            {ids.map((id, i) => {
-              const maior = Math.max(...d.valores);
-              return (
-                <div key={id} className={`linha p${id}${d.vencedor === id ? " venceu" : ""}`}>
-                  <span>{nome(id)}</span>
-                  <i aria-hidden><i style={{ width: `${maior ? (d.valores[i] / maior) * 100 : 0}%` }} /></i>
-                  <span>{DISPUTAS[d.chave].mostrar(d.valores[i])}</span>
-                  <span className="ponto">{d.vencedor === id && "+1"}</span>
-                </div>
-              );
-            })}
-          </li>
-        ))}
-      </ul>
-      <p className="dica">Cada disputa vale 1 ponto. Empate não pontua. Com pontos iguais, fica na frente quem guardou mais.</p>
-      {!par && <p className="recado">Seu par ainda não tem conta, então por enquanto você joga sem adversário.</p>}
+      <section className="ct-cartao">
+        <h2 className="ct-h2">As quatro disputas</h2>
+        <ul className="cf-disputas">
+          {placar.disputas.map((d) => (
+            <li key={d.chave}>
+              <h3>{DISPUTAS[d.chave].nome}</h3>
+              {ids.map((id, i) => {
+                const maior = Math.max(...d.valores);
+                return (
+                  <div key={id} className={`cf-linha p${id}${d.vencedor === id ? " venceu" : ""}`}>
+                    <span>{nome(id)}</span>
+                    <span className="cf-barra" aria-hidden><i style={{ width: `${maior ? (d.valores[i] / maior) * 100 : 0}%` }} /></span>
+                    <span className="ct-num">{DISPUTAS[d.chave].mostrar(d.valores[i])}</span>
+                    <span className="ct-num ct-sobe">{d.vencedor === id && "+1"}</span>
+                  </div>
+                );
+              })}
+            </li>
+          ))}
+        </ul>
+        <p className="ct-nota">Cada disputa vale 1 ponto. Empate não pontua. Com pontos iguais, fica na frente quem guardou mais.</p>
+      </section>
+      {!par && <p className="ct-aviso">Seu par ainda não tem conta, então por enquanto você joga sem adversário.</p>}
 
       {passados.length > 0 && (
-        <>
-          <h2>Campeões de cada mês</h2>
-          <ul className="campeoes">
+        <section className="ct-cartao is-claro">
+          <h2 className="ct-h2">Campeões de cada mês</h2>
+          <ul className="cf-campeoes">
             {passados.map((c) => (
               <li key={c.mes}>
-                <Link href={`/ranking?periodo=${c.mes}`}>{nomeDoMes(c.mes)}</Link>
-                <span className={c.lider ? `p${c.lider}` : undefined}>{c.lider ? nome(c.lider) : "Empate"}, {Math.max(...c.pontos)} a {Math.min(...c.pontos)}</span>
+                <Link className="cf-link" href={`/ranking?periodo=${c.mes}`}>{nomeDoMes(c.mes)}</Link>
+                <span><b className={c.lider ? `cf-quem p${c.lider}` : undefined}>{c.lider ? nome(c.lider) : "Empate"}</b>, <span className="ct-num">{Math.max(...c.pontos)} a {Math.min(...c.pontos)}</span></span>
               </li>
             ))}
           </ul>
-        </>
+        </section>
       )}
     </>
   );

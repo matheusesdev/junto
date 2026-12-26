@@ -2,6 +2,7 @@
 
 import { useActionState, type ReactNode } from "react";
 import type { EstadoFormulario } from "@/app/acoes";
+import { PressButton } from "./easyui/PressButton";
 
 type Campo = {
   nome: string;
@@ -23,11 +24,11 @@ export function Formulario({ acao, campos, botao, enviando, children }: {
 }) {
   const [estado, enviar, pendente] = useActionState(acao, null);
   return (
-    <form action={enviar} className="formulario">
+    <form action={enviar} className="cf-form">
       {campos.map((c) => (
-        <div className="campo" key={c.nome}>
+        <div className="ct-campo" key={c.nome}>
           <label htmlFor={c.nome}>{c.rotulo}</label>
-          <div className="entrada">
+          <div className="cf-entrada">
             {c.prefixo && <span aria-hidden>{c.prefixo}</span>}
             <input
               id={c.nome}
@@ -41,11 +42,11 @@ export function Formulario({ acao, campos, botao, enviando, children }: {
               required
             />
           </div>
-          {c.dica && <p className="dica" id={`${c.nome}-dica`}>{c.dica}</p>}
+          {c.dica && <p className="cf-dica" id={`${c.nome}-dica`}>{c.dica}</p>}
         </div>
       ))}
-      <p className="erro" role="alert">{estado?.erro}</p>
-      <button className="botao" disabled={pendente}>{pendente ? enviando : botao}</button>
+      <p className="cf-erro" role="alert">{estado?.erro}</p>
+      <PressButton type="submit" size="lg" fullWidth disabled={pendente}>{pendente ? enviando : botao}</PressButton>
       {children}
     </form>
   );

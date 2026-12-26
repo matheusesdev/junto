@@ -10,8 +10,8 @@ export default async function Pagina() {
   if (!cartela) redirect("/nos-dois");
   return (
     <>
-      <Link href="/nos-dois">Voltar para Nós dois</Link>
-      <h1>Cartela de {par.nome}</h1>
+      <Link className="cf-link" href="/nos-dois">Voltar para Nós dois</Link>
+      <h2 className="ct-h2">Cartela de {par.nome}</h2>
       <Cartela key={cartela.id} dados={cartela} minha={false} />
     </>
   );
