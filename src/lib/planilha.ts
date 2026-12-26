@@ -145,6 +145,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
       .por(`F${l}`, { f: `D${l}/C${l}`, v: c.guardado / c.meta }, { ...numero, formato: "0%" });
     l++;
   }
+  const fimCartelas = l - 1;
   if (r.cartelas.length) detalhes.barras.push({ faixa: `F${inicioCartelas}:F${l - 1}`, cor: "D9A066" });
   l++;
   tabela("Troféus", ["Troféu", "Como ganhar", ...nomes], 2);
@@ -250,13 +251,14 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   p.graficos.push({ tipo: "barra", legenda: true, rotulos: true, semValores: true, formato: "0", de: "H50", ate: "M58", descricao: "Quantas bolinhas de cada valor cada um marcou", series: doDois("Detalhes", valores - 1, "CD", `'Detalhes'!$A$${valores}:$A$${valores + 4}`, valores, valores + 4) });
   p.pintar("B50:F50", cabeca).por("B50:C50", "Desde o começo", cabeca);
   nomes.forEach((n, k) => p.por(`${"EF"[k]}50`, n, { ...cabeca, h: "right" }));
-  const NOMES = { total: "Guardou mais", dias: "Mais dias guardando", semanas: "Mais semanas seguidas", maiorDia: "Maior valor num dia" };
+  const NOMES = { total: "Mais da própria meta", dias: "Mais dias guardando", semanas: "Mais semanas seguidas", maiorDia: "Maior parte num só dia" };
   disputas.forEach((d, i) => {
     const y = 51 + i;
-    const formato = d.chave === "total" || d.chave === "maiorDia" ? REAIS : "0";
+    const formato = d.quantias ? "0.00%" : "0";
+    const naMeta = (k: number) => `ROUND(SUMIFS(Detalhes!$F$${inicioCartelas}:$F$${fimCartelas},Detalhes!$A$${inicioCartelas}:$A$${fimCartelas},${"EF"[k]}$50),4)`;
     p.alturas.set(y, 26);
     p.pintar(`B${y}:F${y}`, linha).por(`B${y}:C${y}`, NOMES[d.chave], linha);
-    d.valores.forEach((v, k) => p.por(`${"EF"[k]}${y}`, d.chave === "total" ? { f: `${"EH"[k]}7`, v } : v, { ...numero, formato, negrito: d.vencedor === k + 1, cor: d.vencedor === k + 1 ? CORES[k] : APAGADO }));
+    d.valores.forEach((v, k) => p.por(`${"EF"[k]}${y}`, d.chave === "total" && r.cartelas.length ? { f: naMeta(k), v: v / 100 } : d.quantias ? v / 100 : v, { ...numero, formato, negrito: d.vencedor === k + 1, cor: d.vencedor === k + 1 ? CORES[k] : APAGADO }));
   });
   const pts: Estilo = { fundo: SUAVE, negrito: true, formato: "0", h: "right", recuo: 1 };
   p.alturas.set(50, 22).set(55, 26);

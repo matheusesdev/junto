@@ -9,7 +9,7 @@ export function exemplo(meses: number, quantos: number): Dados {
   const registros = Array.from({ length: quantos }, () => {
     const usuarioId = sorte() < 0.55 ? 1 : 2;
     return {
-      usuarioId, valor: VALORES[Math.floor(sorte() * 5)], numero: 1,
+      usuarioId, valor: VALORES[Math.floor(sorte() * 5)], numero: 1, meta: usuarioId === 1 ? 10000 : 8000,
       dia: new Date((fim - Math.floor(sorte() * meses * 30)) * 86_400_000).toISOString().slice(0, 10),
       hora: `${String(8 + Math.floor(sorte() * 14)).padStart(2, "0")}:${String(Math.floor(sorte() * 60)).padStart(2, "0")}`,
     };

@@ -24,14 +24,16 @@ export async function fotoDoObjetivo(): Promise<Buffer | null> {
   return rows[0]?.foto ?? null;
 }
 
+/** O navegador sempre manda JPEG; o que não for, não entra. */
+export const fotoValida = (f: Buffer) => f.length <= 700_000 && f.subarray(0, 3).toString("hex") === "ffd8ff";
+
 /** `foto`: uma imagem troca, null tira, undefined mantém. `novo` só vale se o atual já foi alcançado. */
 export async function definirObjetivo(d: { nome: string; valor: number; foto?: Buffer | null; novo: boolean }): Promise<Resultado<null>> {
   const nome = linhaUnica(d.nome);
   if (nome.length < 1 || nome.length > 40) return { ok: false, erro: "Dê um nome ao objetivo, com até 40 letras." };
   if (!Number.isInteger(d.valor) || d.valor < 100 || d.valor > 999_999)
     return { ok: false, erro: `Escolha um valor entre ${reais(100)} e ${reais(999_999)}.` };
-  // O navegador sempre manda JPEG; o que não for, não entra.
-  if (d.foto && (d.foto.length > 700_000 || d.foto.subarray(0, 3).toString("hex") !== "ffd8ff"))
+  if (d.foto && !fotoValida(d.foto))
     return { ok: false, erro: "Não consegui usar essa foto. Tente outra." };
   return transacao(async (c) => {
     await c.query("lock table objetivo in share row exclusive mode");
@@ -48,6 +50,8 @@ export async function definirObjetivo(d: { nome: string; valor: number; foto?: B
          foto = case when $5 then $4 else objetivo.foto end`,
       [nome, d.valor, base, d.foto ?? null, proximo || d.foto !== undefined],
     );
+    // Corrigir o nome vale também para o álbum. O de objetivos anteriores fica como estava.
+    await c.query("update marcos set objetivo = $2 where base = $1 and objetivo <> $2", [base, nome]);
     return { ok: true, valor: null };
   });
 }
@@ -129,6 +133,14 @@ export async function minhasProvocacoes(usuarioId: number): Promise<{ ultima: { 
     [usuarioId, PROVOCACOES_POR_DIA],
   );
   return { ultima: rows[0] ?? null, restam: PROVOCACOES_POR_DIA - rows.filter((r) => r.hoje).length };
+}
+
+/** Quantas cada um mandou em cada ano. */
+export async function provocacoesPorAno(): Promise<{ ano: string; de: number; quantas: number }[]> {
+  const { rows } = await banco().query<{ ano: string; de: number; quantas: number }>(
+    `select to_char(criada_em ${AQUI}, 'YYYY') as ano, de, count(*)::int as quantas from provocacoes group by 1, 2`,
+  );
+  return rows;
 }
 
 /** O que a janela de provocar precisa saber, ou null sem par. */

@@ -15,7 +15,7 @@ describe.skipIf(!pronto)("banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(() => banco().query("truncate usuarios, sessoes, cartelas, bolinhas restart identity cascade"));
   afterAll(() => banco().end());

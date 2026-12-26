@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calcularPlacar, campeoes, ajustarMeta, gerarBolinhas, lerMeta, milhar, validarMeta, type Marca } from "@/lib/regras";
 
-const m = (usuarioId: number, valor: number, dia: string): Marca => ({ usuarioId, valor, dia });
+const m = (usuarioId: number, valor: number, dia: string, meta = 1000): Marca => ({ usuarioId, valor, dia, meta });
 
 describe("gerarBolinhas", () => {
   it("soma exatamente qualquer meta válida, só com os valores permitidos", () => {
@@ -36,10 +36,22 @@ describe("placar", () => {
   it("separa valor de frequência", () => {
     const p = calcularPlacar([m(1, 100, "2026-12-01"), m(1, 100, "2026-12-01"), m(2, 5, "2026-12-01"), m(2, 5, "2026-12-08")], [1, 2]);
     expect(p.disputas.map((d) => [d.chave, d.valores, d.vencedor])).toEqual([
-      ["total", [200, 10], 1], ["dias", [1, 2], 2], ["semanas", [1, 2], 2], ["maiorDia", [200, 5], 1],
+      ["total", [20, 1], 1], ["dias", [1, 2], 2], ["semanas", [1, 2], 2], ["maiorDia", [20, 0.5], 1],
     ]);
     expect(p.pontos).toEqual([2, 2]);
     expect(p.lider).toBe(1);
+  });
+  it("compara com a meta de cada um, e não com os reais", () => {
+    const p = calcularPlacar([m(1, 100, "2026-12-01", 10000), m(1, 100, "2026-12-01", 10000), m(2, 50, "2026-12-01", 1000)], [1, 2]);
+    expect(p.disputas[0]).toEqual({ chave: "total", valores: [2, 5], quantias: [200, 50], vencedor: 2 });
+    expect(p.disputas[3]).toMatchObject({ valores: [2, 5], quantias: [200, 50], vencedor: 2 });
+    expect(p.lider).toBe(2);
+  });
+  it("mesma parte da meta empata, em qualquer ordem, e R$ 5 da maior meta não some", () => {
+    const p = calcularPlacar([20, 5, 100, 10].map((v) => m(1, v * 2, "2026-12-01", 8000)).concat([10, 100, 5, 20].map((v) => m(2, v, "2026-12-01", 4000))), [1, 2]);
+    expect(p.disputas[0].vencedor).toBeNull();
+    expect(p.lider).toBeNull();
+    expect(calcularPlacar([m(1, 5, "2026-12-01", 20000)], [1, 2]).disputas[0].valores).toEqual([0.03, 0]);
   });
   it("empate total não tem líder, e nada guardado também não", () => {
     expect(calcularPlacar([m(1, 10, "2026-12-01"), m(2, 10, "2026-12-01")], [1, 2]).lider).toBeNull();

@@ -76,7 +76,7 @@ export async function definirMarca(usuarioId: number, bolinhaId: string, marcada
 /** Tudo o que está marcado, do mais antigo ao mais novo. */
 export async function todasAsMarcas(): Promise<MarcaCompleta[]> {
   const { rows } = await banco().query<MarcaCompleta>(
-    `select c.usuario_id as "usuarioId", b.valor, c.numero,
+    `select c.usuario_id as "usuarioId", b.valor, c.numero, c.meta,
             to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia,
             to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'HH24:MI') as hora,
             sum(b.valor) over (partition by c.id order by b.marcada_em, b.id)::float8 / c.meta as parte
@@ -117,6 +117,7 @@ export async function versao(): Promise<string> {
               (select coalesce(max(id), 0) from provocacoes), (select count(vista_em) from provocacoes),
               (select extract(epoch from mudado_em) from objetivo), (select extract(epoch from max(mudada_em)) from apostas),
               (select concat(count(*), '.', max(id)) from retiradas), (select coalesce(max(id), 0) from conferencias),
+              (select concat(count(*), '.', extract(epoch from max(mudado_em))) from marcos),
               count(*), sum(valor), extract(epoch from max(marcada_em)),
               to_char(now() at time zone 'America/Sao_Paulo', 'YYYYMMDD')) as v
        from bolinhas where marcada_em is not null`,

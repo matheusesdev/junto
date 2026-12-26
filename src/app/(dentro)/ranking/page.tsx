@@ -4,20 +4,24 @@ import Link from "next/link";
 import { Aposta } from "@/componentes/Aposta";
 import { AnimatedNumber } from "@/componentes/easyui/AnimatedNumber";
 import { Periodos } from "@/componentes/Periodos";
+import { Retrospectiva } from "@/componentes/retrospectiva/Retrospectiva";
 import { Provocar } from "@/componentes/Provocar";
 import { todasAsMarcas } from "@/lib/cartelas";
+import { retrospectivas } from "@/lib/anos";
+import { retiradas } from "@/lib/dinheiro";
+import { anosComRetrospectiva } from "@/lib/retrospectiva";
 import { apostas, dadosProvocar } from "@/lib/jogo";
-import { calcularPlacar, campeoes, hojeAqui, nomeDoMes, reais, type ChaveDisputa } from "@/lib/regras";
+import { calcularPlacar, campeoes, hojeAqui, mostrarPorcento, nomeDoMes, reais, type ChaveDisputa } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Ranking" };
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 const DISPUTAS: Record<ChaveDisputa, { nome: string; mostrar: (n: number) => string }> = {
-  total: { nome: "Guardou mais", mostrar: reais },
+  total: { nome: "Quem guardou mais da própria meta", mostrar: mostrarPorcento },
   dias: { nome: "Guardou em mais dias", mostrar: (n) => plural(n, "dia", "dias") },
   semanas: { nome: "Mais semanas seguidas", mostrar: (n) => plural(n, "semana", "semanas") },
-  maiorDia: { nome: "Maior valor num só dia", mostrar: reais },
+  maiorDia: { nome: "Maior parte da meta num só dia", mostrar: mostrarPorcento },
 };
 
 export default async function Pagina({ searchParams }: { searchParams: Promise<{ periodo?: string | string[] }> }) {
@@ -27,7 +31,9 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   const geral = periodo === "geral";
   const mes = typeof periodo === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) ? periodo : mesAtual;
 
-  const [marcas, premios, provocar] = await Promise.all([todasAsMarcas(), apostas(), dadosProvocar(eu, par)]);
+  const [marcas, premios, provocar, saidas] = await Promise.all([todasAsMarcas(), apostas(), dadosProvocar(eu, par), retiradas()]);
+  const hoje = hojeAqui();
+  const anos = await retrospectivas(anosComRetrospectiva(marcas, hoje), hoje, marcas, saidas, par !== null);
   const ids: [number, number] = [1, 2];
   const placar = calcularPlacar(geral ? marcas : marcas.filter((m) => m.dia.startsWith(mes)), ids);
   const passados = campeoes(marcas, ids, mesAtual);
@@ -81,7 +87,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
                   <div key={id} className={`cf-linha p${id}${d.vencedor === id ? " venceu" : ""}`}>
                     <span>{nome(id)}</span>
                     <span className="cf-barra" aria-hidden><i style={{ width: `${maior ? (d.valores[i] / maior) * 100 : 0}%` }} /></span>
-                    <span className="ct-num">{DISPUTAS[d.chave].mostrar(d.valores[i])}</span>
+                    <span className="ct-num">{DISPUTAS[d.chave].mostrar(d.valores[i])}{d.quantias && <small>{reais(d.quantias[i])}</small>}</span>
                     <span className="ct-num ct-sobe">{d.vencedor === id && <i>+1</i>}</span>
                   </div>
                 );
@@ -89,7 +95,8 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
             </li>
           ))}
         </ul>
-        <p className="ct-nota">Cada disputa vale 1 ponto. Empate não pontua. Com pontos iguais, fica na frente quem guardou mais.</p>
+        <p className="ct-nota">Cada disputa vale 1 ponto. Empate não pontua. Com pontos iguais, fica na frente quem guardou mais da própria meta.</p>
+        <p className="ct-nota">Nas de dinheiro, vale a parte da meta que cada um escolheu, e não os reais. Quem guarda R$ 100 de uma meta de R$ 1.000 empata com quem guarda R$ 500 de uma de R$ 5.000.</p>
       </section>
       {!par && <p className="ct-aviso">Seu par ainda não tem conta, então por enquanto você joga sem adversário.</p>}
 
@@ -106,6 +113,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
           </ul>
         </section>
       )}
+      <Retrospectiva anos={anos} nomes={[nome(1), nome(2)]} temPar={par !== null} />
     </>
   );
 }

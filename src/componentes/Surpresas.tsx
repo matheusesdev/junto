@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { surpresaVista } from "@/app/acoes";
+import type { Parte } from "@/lib/marcos";
 import { Carinha } from "./Carinha";
 import { AccessibleDialog } from "./easyui/AccessibleDialog";
 import { PressButton } from "./easyui/PressButton";
@@ -14,7 +15,10 @@ import { JanelaProvocar, type DadosProvocar } from "./Provocar";
 export type Surpresa =
   | { tipo: "provocacao"; qual: string; texto: string }
   | { tipo: "desafio"; qual: string; texto: string; passou: boolean }
+  | { tipo: "marco"; qual: string; texto: string; parte: Parte; temFoto: boolean }
   | { tipo: "mes"; qual: string; mes: string; titulo: string; placar: string; premio: string | null };
+
+const CHEGOU: Record<Parte, string> = { 25: "Um quarto do caminho!", 50: "Metade do caminho!", 75: "Falta só um quarto!", 100: "Vocês chegaram!" };
 
 /** Bolinhas que saltam da carinha: valor, para que lado, até que altura e quanto giram. */
 const CHUVA = [5, 100, 20, 50, 10, 100, 5, 20, 50, 10, 20, 100].map((valor, i) => [valor, (i - 5.5) * 27, -150 - ((i * 53) % 90), (i % 2 ? 1 : -1) * (120 + i * 20)] as const);
@@ -58,7 +62,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
   const par = provocar?.par ?? "Seu par";
   return (
     <>
-      <AccessibleDialog open={atual !== null} onOpenChange={(a) => !a && fechar()} label={atual?.tipo === "mes" ? "Resultado do mês" : atual?.tipo === "desafio" ? "Desafio da semana" : `Surpresa de ${par}`} className="cf-surpresa">
+      <AccessibleDialog open={atual !== null} onOpenChange={(a) => !a && fechar()} label={atual?.tipo === "mes" ? "Resultado do mês" : atual?.tipo === "desafio" ? "Desafio da semana" : atual?.tipo === "marco" ? "Caminho do objetivo" : `Surpresa de ${par}`} className="cf-surpresa">
         {atual && (
           <>
             <div className="cf-surpresa-fala" aria-live="polite">
@@ -69,8 +73,8 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={calmo ? { duration: 0.2 } : { type: "spring", duration: 0.55, bounce: 0.45, delay: aberta ? 0.12 : 0.5 }}
               >
-                {!aberta ? (atual.tipo === "mes" ? <>Acabou {atual.mes}. Quem será que ganhou?</> : atual.tipo === "desafio" ? <>Ei! {atual.passou ? "Semana passada vocês aprontaram" : "Olha o que vocês dois aprontaram"}…</> : <>Psiu… {par} deixou uma coisa pra você.</>)
-                  : atual.tipo === "mes" ? <>{atual.titulo}</> : atual.tipo === "desafio" ? <>Desafio cumprido!</> : <>“{atual.texto}”</>}
+                {!aberta ? (atual.tipo === "mes" ? <>Acabou {atual.mes}. Quem será que ganhou?</> : atual.tipo === "desafio" ? <>Ei! {atual.passou ? "Semana passada vocês aprontaram" : "Olha o que vocês dois aprontaram"}…</> : atual.tipo === "marco" ? <>Parem tudo. Olhem onde vocês estão…</> : <>Psiu… {par} deixou uma coisa pra você.</>)
+                  : atual.tipo === "mes" ? <>{atual.titulo}</> : atual.tipo === "desafio" ? <>Desafio cumprido!</> : atual.tipo === "marco" ? <>{CHEGOU[atual.parte]}</> : <>“{atual.texto}”</>}
               </motion.div>
             </div>
             <motion.button
@@ -86,7 +90,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
               >
                 <Carinha feliz={aberta} />
               </motion.span>
-              {aberta && atual.tipo === "desafio" && !calmo && CHUVA.map(([valor, x, y, giro], i) => (
+              {aberta && (atual.tipo === "desafio" || atual.tipo === "marco") && !calmo && CHUVA.map(([valor, x, y, giro], i) => (
                 <motion.i key={i} className="cf-bola cheia cf-voa" aria-hidden
                   initial={{ x: 0, y: 0, scale: 0.3, opacity: 1 }}
                   animate={{ x, y: [0, y, y + 260], scale: 1, rotate: giro, opacity: [1, 1, 0] }}
@@ -95,11 +99,17 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
               ))}
             </motion.button>
             {!aberta ? (
-              <PressButton size="lg" fullWidth onClick={revelar}>{atual.tipo === "mes" ? "Ver quem ganhou" : atual.tipo === "desafio" ? "O que foi?" : "Ver o que é"}</PressButton>
+              <PressButton size="lg" fullWidth onClick={revelar}>{atual.tipo === "mes" ? "Ver quem ganhou" : atual.tipo === "desafio" ? "O que foi?" : atual.tipo === "marco" ? "Onde a gente está?" : "Ver o que é"}</PressButton>
             ) : atual.tipo === "desafio" ? (
               <>
                 <p className="cf-surpresa-nota">{atual.texto}: feito, com {par} no mesmo time.</p>
                 <PressButton size="lg" fullWidth onClick={fechar}>Que venha o próximo</PressButton>
+              </>
+            ) : atual.tipo === "marco" ? (
+              <>
+                <p className="cf-surpresa-nota">{atual.temFoto ? `${atual.texto}: já tem foto deste ponto do caminho.` : `Esse ponto do caminho até ${atual.texto} merece uma foto.`}</p>
+                <PressButton size="lg" fullWidth onClick={() => { fechar(); router.push("/nos-dois#caminho"); }}>{atual.temFoto ? "Ver a foto" : "Colocar a foto"}</PressButton>
+                <PressButton size="lg" fullWidth variant="secondary" onClick={fechar}>Depois</PressButton>
               </>
             ) : atual.tipo === "mes" ? (
               <>

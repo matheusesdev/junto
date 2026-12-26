@@ -21,6 +21,9 @@ As duas pessoas criam a conta em `/criar-conta` com o `CODIGO_CONVITE`. Depois d
 - Troféus: as 30 regras ficam em `src/lib/trofeus.ts` e são calculadas das bolinhas; a tabela `trofeus` guarda só o que já foi comemorado. A taça 3D, a cerimônia e os sons (feitos na hora, sem arquivo) estão em `src/componentes/trofeu/`. Desmarcar devolve o troféu que deixou de valer.
 - Pote e retiradas: o que há no pote é a soma das bolinhas menos as retiradas (`src/lib/pote.ts`). Retirar não desmarca bolinhas nem mexe em ranking e troféus. Gasto no próprio objetivo não baixa a barra dele; em outra coisa, baixa. A conferência compara o contado com o saldo daquela hora.
 - Desafio da semana: `src/lib/desafios.ts`, um por semana em ordem fixa, calculado das bolinhas dos dois. O banco guarda só até qual semana cada um já comemorou.
+- Placar: as disputas de dinheiro comparam a parte da meta de cada um, não os reais (`calcularPlacar`). Duas casas decimais, as mesmas que aparecem na tela.
+- Caminho do objetivo: uma foto e uma frase em 25, 50, 75 e 100% (tabela `marcos`). `base` diz de qual objetivo é cada foto; as dos anteriores viram álbuns só de leitura.
+- Retrospectiva: calculada das bolinhas em `src/lib/retrospectiva.ts`, abre em 15 de dezembro. A imagem final é desenhada no próprio aparelho (`src/componentes/retrospectiva/cartaz.ts`).
 - Movimento guiado pelas skills de motion da LottieFiles, de Emil Kowalski e do Impeccable. Quem pede menos movimento no aparelho recebe só trocas de cor e opacidade.
 - Licenças em `licencas/`.
 

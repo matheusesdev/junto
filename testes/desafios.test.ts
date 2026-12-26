@@ -3,7 +3,7 @@ import { acabouDeCumprir, desafioDe, desafios, PRIMEIRA } from "@/lib/desafios";
 import { comparar, paraObjetivo, saldo, situacao } from "@/lib/pote";
 import { trofeusDe, type MarcaCompleta } from "@/lib/trofeus";
 
-const m = (dia: string, valor = 10, usuarioId = 1) => ({ dia, valor, usuarioId });
+const m = (dia: string, valor = 10, usuarioId = 1) => ({ dia, valor, usuarioId, meta: 1000 });
 const feito = (n: number, marcas: ReturnType<typeof m>[]) => desafioDe(PRIMEIRA + n, marcas).feito;
 
 describe("desafio da semana", () => {
@@ -54,7 +54,7 @@ describe("o dinheiro do pote", () => {
     expect([f(880, 1000, 880), f(880, 1000, 1000), f(1000, 1000, 1050), f(1200, 1000, 1000)]).toEqual(["Bate certinho", "Faltavam R$\u00a0120", "Bateu certinho", "Tinha R$\u00a0200 a mais"]);
   });
   it("retirada não tira o troféu do objetivo já alcançado, mas conta para o que falta", () => {
-    const marca = (dia: string, valor: number): MarcaCompleta => ({ dia, valor, usuarioId: 1, hora: "12:00", numero: 1, parte: 0.1 });
+    const marca = (dia: string, valor: number): MarcaCompleta => ({ dia, valor, usuarioId: 1, hora: "12:00", numero: 1, meta: 1000, parte: 0.1 });
     const sonho = (marcas: MarcaCompleta[], r: ReturnType<typeof saiu>[]) => trofeusDe(marcas, 1, { valor: 1000, base: 0 }, "2026-12", r).find((t) => t.chave === "sonho")!;
     const cheio = [marca("2026-12-01", 600), marca("2026-12-05", 400)];
     expect(sonho(cheio, [saiu(1000, false)]).quando).toBe("2026-12-05");

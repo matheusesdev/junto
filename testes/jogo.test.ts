@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { fotoDoMarco, guardarMarco, marcos, marcoVisto, tirarMarco, verMarco } from "@/lib/caminho";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
 import { abrirSessao, autenticar, criarConta, criarRecuperacao, temRecuperacao, trocarSenha, usuarioDaSessao } from "@/lib/contas";
@@ -15,7 +16,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "003_jogo", "004_trofeus", "005_pote"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "003_jogo", "004_trofeus", "005_pote", "006_caminho"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     await banco().query("truncate usuarios, sessoes, cartelas, bolinhas, objetivo restart identity cascade");
@@ -168,6 +169,30 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect(await versao()).not.toBe(antes);
     for (const v of [-1, 1.5, NaN, 1_000_000]) expect((await d.conferir({ id: 2 }, v)).ok).toBe(false);
     expect(await d.conferencias()).toMatchObject([{ usuarioId: 2, valor: 130, esperado: 150 }]);
+  });
+  it("fotos do caminho: só onde já chegaram, no objetivo certo, e o álbum antigo fica", async () => {
+    const foto = Buffer.from("ffd8ff01", "hex"), outra = Buffer.from("ffd8ff02", "hex");
+    const ok = async (base: number, parte: number, f: Buffer | undefined, frase = "") => (await guardarMarco({ id: 1 }, { base, parte, foto: f, frase })).ok;
+    expect(await ok(0, 25, foto)).toBe(false); // sem objetivo
+    await j.definirObjetivo({ nome: "Praia", valor: 200, novo: false });
+    expect(await ok(0, 25, foto)).toBe(false); // ainda não chegaram
+    await encher(1, 100);
+    expect([await ok(0, 25, foto, "começo"), await ok(0, 50, foto), await ok(0, 75, foto), await ok(0, 30, foto), await ok(5, 25, foto)]).toEqual([true, true, false, false, false]);
+    expect([await ok(0, 25, Buffer.from("png")), await ok(0, 25, undefined, "x".repeat(81))]).toEqual([false, false]);
+    const antes = await versao();
+    expect(await guardarMarco({ id: 2 }, { base: 0, parte: 25, frase: "só a frase" })).toEqual({ ok: true, valor: { novo: false } });
+    expect(await versao()).not.toBe(antes);
+    expect((await marcos())[0]).toMatchObject({ usuarioId: 1, frase: "só a frase", objetivo: "Praia" });
+    await guardarMarco({ id: 2 }, { base: 0, parte: 25, foto: outra, frase: "" });
+    expect(await fotoDoMarco((await marcos())[0].id)).toEqual(outra);
+    await j.definirObjetivo({ nome: "Praia em julho", valor: 100, novo: false });
+    await j.definirObjetivo({ nome: "Sofá", valor: 100, novo: true });
+    expect((await marcos()).map((m) => m.objetivo)).toEqual(["Praia em julho", "Praia em julho"]);
+    expect(await ok(0, 100, foto)).toBe(false); // o álbum antigo não ganha mais fotos
+    await tirarMarco((await marcos())[0].id);
+    expect(await marcos()).toHaveLength(1);
+    await verMarco(1, 100_025); await verMarco(1, 50); await verMarco(1, NaN);
+    expect([await marcoVisto(1), await marcoVisto(2)]).toEqual([100_025, 0]);
   });
   it("comemoração do desafio não volta para trás", async () => {
     await d.verDesafio(1, 2970);

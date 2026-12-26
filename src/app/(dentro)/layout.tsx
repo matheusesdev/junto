@@ -9,6 +9,8 @@ import { Palco } from "@/componentes/Palco";
 import { Surpresas, type Surpresa } from "@/componentes/Surpresas";
 import { bolinhasNoPote, situacaoDe, todasAsMarcas, versao } from "@/lib/cartelas";
 import { desafios } from "@/lib/desafios";
+import { marcos, marcoVisto } from "@/lib/caminho";
+import { chegaramA, ordemDo } from "@/lib/marcos";
 import { desafioVisto, retiradas } from "@/lib/dinheiro";
 import { MAXIMO } from "@/lib/fisica";
 import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual, trofeusErguidos } from "@/lib/jogo";
@@ -24,9 +26,9 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const hoje = hojeAqui();
   const mesAtual = hoje.slice(0, 7);
   const mesPassado = mesAnterior(mesAtual);
-  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos] = await Promise.all([
+  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto] = await Promise.all([
     retiradas(), desafioVisto(eu.id), bolinhasNoPote(MAXIMO), situacaoDe(eu.id), todasAsMarcas(), objetivoAtual(),
-    dadosProvocar(eu, par), naoVistas(eu.id), faltaVerMes(eu.id, mesPassado), apostas(), trofeusErguidos(eu.id),
+    dadosProvocar(eu, par), naoVistas(eu.id), faltaVerMes(eu.id, mesPassado), apostas(), trofeusErguidos(eu.id), marcos(), marcoVisto(eu.id),
   ]);
   const partes: [number, number] = [0, 0];
   for (const m of marcas) partes[m.usuarioId - 1] += m.valor;
@@ -42,7 +44,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
     surpresas.push({
       tipo: "mes", qual: mesPassado, mes: nomeDoMes(mesPassado).toLowerCase().split(" ")[0],
       titulo: fim.lider ? `${nome(fim.lider)} venceu!` : "Deu empate!",
-      placar: `Placar final: ${Math.max(...fim.pontos)} a ${Math.min(...fim.pontos)}${fim.lider && fim.pontos[0] === fim.pontos[1] ? ", e ganhou quem guardou mais" : ""}.`,
+      placar: `Placar final: ${Math.max(...fim.pontos)} a ${Math.min(...fim.pontos)}${fim.lider && fim.pontos[0] === fim.pontos[1] ? ", e ganhou quem foi mais longe na própria meta" : ""}.`,
       premio: premio ? `${nome(3 - fim.lider!)} ${premio}.` : null,
     });
   }
@@ -53,7 +55,11 @@ export default async function Dentro({ children }: { children: ReactNode }) {
     if (par && d?.cumprido && d.semana > visto) surpresas.push({ tipo: "desafio", qual: String(d.semana), texto: d.titulo, passou: d !== atual });
 
   const noPote = saldo(juntos, saidas);
-  const rumo = objetivo && paraObjetivo(juntos, objetivo.base, saidas) / objetivo.valor;
+  const guardadoParaEle = objetivo && paraObjetivo(juntos, objetivo.base, saidas);
+  const rumo = objetivo && guardadoParaEle! / objetivo.valor;
+  const parte = objetivo && chegaramA(guardadoParaEle!, objetivo.valor);
+  if (objetivo && parte && ordemDo(objetivo.base, parte) > marcoJaVisto)
+    surpresas.push({ tipo: "marco", qual: String(ordemDo(objetivo.base, parte)), texto: objetivo.nome, parte, temFoto: fotos.some((f) => f.base === objetivo.base && f.parte === parte) });
   return (
     <div className="ct-app cf-app">
       <Navegacao versao={agora} />

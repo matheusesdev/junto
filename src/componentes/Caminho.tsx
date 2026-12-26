@@ -1,0 +1,159 @@
+"use client";
+
+import { Camera } from "lucide-react";
+import { useEffect, useState, type ChangeEvent } from "react";
+import { apagarMarco, salvarMarco } from "@/app/acoes";
+import { FRASE_MAXIMA, NOMES, PARTES, valorDo, type Parte } from "@/lib/marcos";
+import { reais } from "@/lib/regras";
+import { PressButton } from "./easyui/PressButton";
+import { SettleModal } from "./easyui/SettleModal";
+import { diminuir } from "./foto";
+import { Historias, type Tela } from "./Historias";
+import { useEnvio } from "./useEnvio";
+
+export type Foto = { id: string; parte: Parte; foto: string; frase: string; dono: number; quem: string; quando: string };
+type Album = { base: number; objetivo: string; fotos: Foto[] };
+
+const endereco = (f: Foto) => `/objetivo/marco/${f.id}?v=${f.foto}`;
+const CORES = ["noite", "cobre", "noite", "cobre"] as const;
+
+const telasDo = ({ objetivo, fotos }: Album): Tela[] =>
+  fotos.map((f, i) => ({
+    id: f.id, cor: CORES[i % 4],
+    conteudo: (
+      <div className="cf-album-tela">
+        <figure>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={endereco(f)} alt={f.frase || `Foto de ${NOMES[f.parte].toLowerCase()}`} draggable={false} />
+          {f.frase && <figcaption>{f.frase}</figcaption>}
+        </figure>
+        <h2>{NOMES[f.parte]}</h2>
+        <p>{objetivo}. {f.quem}, {f.quando}.</p>
+      </div>
+    ),
+  }));
+
+function Formulario({ base, parte, foto, pronto }: { base: number; parte: Parte; foto: Foto | null; pronto: () => void }) {
+  const [nova, setNova] = useState<{ blob: Blob; url: string } | null>(null);
+  const [frase, setFrase] = useState(foto?.frase ?? "");
+  const [tirando, setTirando] = useState(false);
+  const { enviando, erro, setErro, enviar } = useEnvio();
+  const mostrada = nova?.url ?? (foto && endereco(foto));
+  useEffect(() => () => { if (nova) URL.revokeObjectURL(nova.url); }, [nova]);
+
+  async function escolher(e: ChangeEvent<HTMLInputElement>) {
+    const arquivo = e.target.files?.[0];
+    e.target.value = "";
+    if (!arquivo) return;
+    setErro(null);
+    try {
+      const blob = await diminuir(arquivo);
+      setNova({ blob, url: URL.createObjectURL(blob) });
+    } catch {
+      setErro("Não consegui abrir essa foto. Tente outra.");
+    }
+  }
+  return (
+    <form
+      className="cf-form"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!mostrada) return setErro("Escolha uma foto.");
+        const dados = new FormData();
+        dados.set("base", String(base));
+        dados.set("parte", String(parte));
+        dados.set("frase", frase);
+        if (nova) dados.set("foto", nova.blob);
+        if (await enviar(() => salvarMarco(dados))) pronto();
+      }}
+    >
+      <div className="cf-foto cf-foto-quadrada">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {mostrada && <img src={mostrada} alt="Foto escolhida" />}
+        <label className="cf-foto-escolher">
+          <Camera aria-hidden /> {mostrada ? "Trocar a foto" : "Escolher a foto"}
+          <input type="file" accept="image/*" className="ct-oculto" onChange={escolher} />
+        </label>
+      </div>
+      <div className="ct-campo">
+        <label htmlFor="marco-frase">Uma frase, se quiser</label>
+        <div className="cf-entrada">
+          <input id="marco-frase" value={frase} maxLength={FRASE_MAXIMA} autoComplete="off" autoCapitalize="sentences" placeholder="O dia em que paramos de pedir pizza" onChange={(e) => setFrase(e.target.value)} />
+        </div>
+      </div>
+      <p className="cf-erro" role="alert">{erro}</p>
+      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Salvando…" : "Guardar no caminho"}</PressButton>
+      {foto && (
+        <button type="button" className="cf-link" disabled={enviando}
+          onClick={async () => { if (!tirando) return setTirando(true); if (await enviar(() => apagarMarco(foto.id))) pronto(); }}>
+          {tirando ? "Tirar mesmo? A foto some para os dois" : "Tirar esta foto"}
+        </button>
+      )}
+    </form>
+  );
+}
+
+/** A trilha do objetivo atual: uma foto a cada quarto. No fim, vira o álbum. */
+export function Caminho({ objetivo, anteriores }: { objetivo: { nome: string; base: number; valor: number; guardado: number; fotos: Foto[] }; anteriores: Album[] }) {
+  const { nome, base, valor, guardado, fotos } = objetivo;
+  const [mexendo, setMexendo] = useState<Parte | null>(null);
+  const [vendo, setVendo] = useState<{ base: number; inicio: number } | null>(null);
+  const atual: Album = { base, objetivo: nome, fotos };
+  const album = vendo && [atual, ...anteriores].find((a) => a.base === vendo.base);
+  return (
+    <section className="ct-cartao cf-caminho" id="caminho">
+      <h2 className="ct-h2">O caminho até lá</h2>
+      <p>Uma foto a cada quarto do objetivo. No fim, vira o álbum de como vocês chegaram.</p>
+      <ol className="cf-trilha">
+        {PARTES.map((parte, i) => {
+          const foto = fotos.find((f) => f.parte === parte) ?? null;
+          const alvo = valorDo(parte, valor);
+          const chegou = guardado >= alvo;
+          // Quantos quartos já foram andados: o trecho entre duas pedras se divide entre a linha de cima e a de baixo.
+          const andou = (guardado / valor) * 4;
+          const cheio = (de: number) => ({ height: `${Math.max(0, Math.min(1, (andou - de) * 2)) * 100}%` });
+          return (
+            <li key={parte} className={`${chegou ? "is-chegou" : ""}${foto ? " tem-foto" : ""}`}>
+              <span className="cf-trecho" aria-hidden><i style={cheio(i + 0.5)} /></span>
+              {i < 3 && <span className="cf-trecho is-saida" aria-hidden><i style={cheio(i + 1)} /></span>}
+              <span className="cf-pedra ct-num">{parte}%</span>
+              {foto ? (
+                <button type="button" className="cf-polaroide" onClick={() => setVendo({ base, inicio: fotos.indexOf(foto) })} aria-label={`Ver a foto de ${NOMES[parte].toLowerCase()}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={endereco(foto)} alt="" loading="lazy" />
+                </button>
+              ) : chegou ? (
+                <button type="button" className="cf-polaroide is-vaga" onClick={() => setMexendo(parte)}><Camera aria-hidden /><span>Colocar a foto</span></button>
+              ) : (
+                <span className="cf-polaroide is-longe" aria-hidden />
+              )}
+              <div className="cf-trilha-texto">
+                <h3>{NOMES[parte]}</h3>
+                {foto ? (
+                  <>
+                    {foto.frase && <p>“{foto.frase}”</p>}
+                    <p className="ct-kpi-pe"><b className={`cf-quem p${foto.dono}`}>{foto.quem}</b>, {foto.quando}</p>
+                    <button type="button" className="cf-link" onClick={() => setMexendo(parte)}>Mudar</button>
+                  </>
+                ) : (
+                  <p className="ct-kpi-pe">{chegou ? `Vocês passaram de ${reais(alvo)}.` : `Faltam ${reais(alvo - guardado)}.`}</p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {fotos.length > 1 && <PressButton size="lg" onClick={() => setVendo({ base, inicio: 0 })}>Ver o álbum</PressButton>}
+      {anteriores.length > 0 && (
+        <div className="cf-anteriores">
+          <h3 className="cf-subtitulo">Álbuns de objetivos anteriores</h3>
+          {anteriores.map((a) => <button key={a.base} type="button" className="cf-link" onClick={() => setVendo({ base: a.base, inicio: 0 })}>{a.objetivo}, {a.fotos.length} {a.fotos.length === 1 ? "foto" : "fotos"}</button>)}
+        </div>
+      )}
+      <SettleModal open={mexendo !== null} onClose={() => setMexendo(null)} title={mexendo ? NOMES[mexendo] : ""}>
+        {mexendo && <Formulario base={base} parte={mexendo} foto={fotos.find((f) => f.parte === mexendo) ?? null} pronto={() => setMexendo(null)} />}
+      </SettleModal>
+      <Historias aberta={!!album?.fotos.length} fechar={() => setVendo(null)} rotulo={`Álbum de ${album?.objetivo ?? nome}`} telas={album ? telasDo(album) : []} inicio={vendo?.inicio} />
+    </section>
+  );
+}

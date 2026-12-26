@@ -56,9 +56,11 @@ export function gerarBolinhas(meta: number, sorteio: () => number = Math.random)
 }
 
 /** Uma bolinha marcada. `dia` é AAAA-MM-DD no horário de São Paulo. */
-export type Marca = { usuarioId: number; valor: number; dia: string };
+/** `meta` é a da cartela em que a bolinha está. */
+export type Marca = { usuarioId: number; valor: number; dia: string; meta: number };
 export type ChaveDisputa = "total" | "dias" | "semanas" | "maiorDia";
-export type Disputa = { chave: ChaveDisputa; valores: [number, number]; vencedor: number | null };
+/** Nas de dinheiro, `valores` é a porcentagem da própria meta e `quantias` são os reais. */
+export type Disputa = { chave: ChaveDisputa; valores: [number, number]; quantias: [number, number] | null; vencedor: number | null };
 export type Placar = { disputas: Disputa[]; pontos: [number, number]; lider: number | null };
 
 // 1970-01-05 foi segunda-feira (dia 4 da época): semanas vão de segunda a domingo.
@@ -75,30 +77,44 @@ function maiorSequencia(dias: string[]): number {
   return maior;
 }
 
-function numerosDe(marcas: Marca[], usuarioId: number): Record<ChaveDisputa, number> {
-  const porDia = new Map<string, number>();
-  for (const m of marcas)
-    if (m.usuarioId === usuarioId) porDia.set(m.dia, (porDia.get(m.dia) ?? 0) + m.valor);
-  const somas = [...porDia.values()];
+/** Com duas casas, que é o que aparece na tela: quem parece empatado está empatado. O empurrãozinho anula o erro de soma. */
+const porcento = (parte: number) => Math.round(parte * 10_000 + 1e-6) / 100;
+export const mostrarPorcento = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
+
+function numerosDe(marcas: Marca[], usuarioId: number) {
+  const porDia = new Map<string, { valor: number; parte: number }>();
+  for (const m of marcas) {
+    if (m.usuarioId !== usuarioId) continue;
+    const d = porDia.get(m.dia) ?? { valor: 0, parte: 0 };
+    porDia.set(m.dia, { valor: d.valor + m.valor, parte: d.parte + m.valor / m.meta });
+  }
+  const dias = [...porDia.values()];
+  const maior = dias.reduce((a, d) => (d.parte > a.parte ? d : a), { valor: 0, parte: 0 });
+  const valor = dias.reduce((a, d) => a + d.valor, 0);
   return {
-    total: somas.reduce((a, v) => a + v, 0),
-    dias: porDia.size,
-    semanas: maiorSequencia([...porDia.keys()]),
-    maiorDia: Math.max(0, ...somas),
+    valores: {
+      total: porcento(dias.reduce((a, d) => a + d.parte, 0)),
+      dias: porDia.size,
+      semanas: maiorSequencia([...porDia.keys()]),
+      maiorDia: porcento(maior.parte),
+    } satisfies Record<ChaveDisputa, number>,
+    quantias: { total: valor, maiorDia: maior.valor } as Partial<Record<ChaveDisputa, number>>,
   };
 }
 
+/** Cada um compete contra a própria meta: guardar 10% de uma meta pequena vale o mesmo que 10% de uma grande. */
 export function calcularPlacar(marcas: Marca[], ids: [number, number]): Placar {
   const a = numerosDe(marcas, ids[0]);
   const b = numerosDe(marcas, ids[1]);
   const quemTemMais = (x: number, y: number) => (x === y ? null : x > y ? ids[0] : ids[1]);
   const disputas = (["total", "dias", "semanas", "maiorDia"] as const).map((chave) => ({
     chave,
-    valores: [a[chave], b[chave]] as [number, number],
-    vencedor: quemTemMais(a[chave], b[chave]),
+    valores: [a.valores[chave], b.valores[chave]] as [number, number],
+    quantias: a.quantias[chave] === undefined ? null : ([a.quantias[chave], b.quantias[chave]] as [number, number]),
+    vencedor: quemTemMais(a.valores[chave], b.valores[chave]),
   }));
   const pontos = ids.map((id) => disputas.filter((d) => d.vencedor === id).length) as [number, number];
-  return { disputas, pontos, lider: quemTemMais(pontos[0], pontos[1]) ?? quemTemMais(a.total, b.total) };
+  return { disputas, pontos, lider: quemTemMais(pontos[0], pontos[1]) ?? quemTemMais(a.valores.total, b.valores.total) };
 }
 
 /** Placar final de cada mês já encerrado em que alguém guardou, do mais recente ao mais antigo. */

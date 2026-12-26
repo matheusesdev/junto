@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CHAVES, esconder, trofeusDe, type MarcaCompleta } from "@/lib/trofeus";
 import { exemplo } from "./exemplo";
 
-const m = (dia: string, valor = 10, usuarioId = 1, resto: Partial<MarcaCompleta> = {}): MarcaCompleta => ({ dia, valor, usuarioId, hora: "12:00", numero: 1, parte: 0.1, ...resto });
+const m = (dia: string, valor = 10, usuarioId = 1, resto: Partial<MarcaCompleta> = {}): MarcaCompleta => ({ dia, valor, usuarioId, hora: "12:00", numero: 1, meta: 1000, parte: 0.1, ...resto });
 const de = (marcas: MarcaCompleta[], id = 1, mes = "2026-12", objetivo: { valor: number; base: number } | null = null) =>
   Object.fromEntries(trofeusDe(marcas, id, objetivo, mes).map((t) => [t.chave, t]));
 const ganhos = (t: ReturnType<typeof de>) => Object.values(t).filter((x) => x.ganhou).map((x) => x.chave);

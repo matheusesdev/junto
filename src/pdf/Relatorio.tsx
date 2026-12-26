@@ -1,7 +1,7 @@
 import path from "node:path";
 import { Circle, Defs, Document, Font, G, Image, Line, LinearGradient, Page, Path, RadialGradient, Rect, Stop, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
-import { milhar, nomeDoMes } from "@/lib/regras";
+import { milhar, mostrarPorcento, nomeDoMes } from "@/lib/regras";
 import { diaCurto, mesCurto, type Relatorio as Dados } from "@/lib/relatorio";
 
 const TINTA = "#1f1c18", APAGADO = "#6f685e", ACENTO = "#a5662a", SUAVE = "#efdfcb", PAPEL = "#f5f2ec", LINHA = "#ddd6cb";
@@ -138,7 +138,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
   const doze = r.meses.slice(-12);
   const passados = r.meses.filter((m) => m.encerrado && m.total).reverse();
   const maiorQuantia = Math.max(1, ...r.valores.flatMap((v) => v.quantas));
-  const DISPUTAS = { total: ["Guardou mais", reais], dias: ["Guardou em mais dias", (n: number) => plural(n, "dia", "dias")], semanas: ["Mais semanas seguidas", (n: number) => plural(n, "semana", "semanas")], maiorDia: ["Maior valor num só dia", reais] } as const;
+  const DISPUTAS = { total: ["Mais da própria meta", mostrarPorcento], dias: ["Guardou em mais dias", (n: number) => plural(n, "dia", "dias")], semanas: ["Mais semanas seguidas", (n: number) => plural(n, "semana", "semanas")], maiorDia: ["Maior parte num só dia", mostrarPorcento] } as const;
   const registros = [...r.registros].reverse();
   const colunas = Array.from({ length: Math.ceil(registros.length / POR_COLUNA) }, (_, i) => registros.slice(i * POR_COLUNA, (i + 1) * POR_COLUNA));
   const folhas = Array.from({ length: Math.ceil(colunas.length / 2) }, (_, i) => colunas.slice(i * 2, i * 2 + 2));
@@ -214,7 +214,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
                 <Text style={{ width: 128 }}>{nome}</Text>
                 {d.valores.map((v, k) => (
                   <View key={k} style={{ flex: 1 }}>
-                    <Text style={[{ fontSize: 9, marginBottom: 3 }, d.vencedor === k + 1 ? { fontWeight: 700, color: CORES[k] } : { color: APAGADO }]}>{curtos[k]}: {mostrar(v)}</Text>
+                    <Text style={[{ fontSize: 9, marginBottom: 3 }, d.vencedor === k + 1 ? { fontWeight: 700, color: CORES[k] } : { color: APAGADO }]}>{curtos[k]}: {mostrar(v)}{d.quantias ? ` (${reais(d.quantias[k])})` : ""}</Text>
                     <Barra altura={5} partes={[{ parte: v / maior, cor: CORES[k] }]} />
                   </View>
                 ))}

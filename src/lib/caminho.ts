@@ -1,0 +1,75 @@
+import { aparelhosDe, enviar } from "./avisos";
+import { banco, transacao } from "./banco";
+import { parceiroDe, type Resultado } from "./contas";
+import { fotoValida } from "./jogo";
+import { FRASE_MAXIMA, NOMES, PARTES, valorDo, type Marco, type Parte } from "./marcos";
+import { linhaUnica, reais } from "./regras";
+
+export async function marcos(): Promise<Marco[]> {
+  const { rows } = await banco().query<Marco>(
+    `select id::text, base, objetivo, parte, usuario_id as "usuarioId", md5(foto) as foto, frase,
+            to_char(criado_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia from marcos order by base, parte`,
+  );
+  return rows;
+}
+
+export async function fotoDoMarco(id: string): Promise<Buffer | null> {
+  if (!/^\d{1,18}$/.test(id)) return null;
+  const { rows } = await banco().query<{ foto: Buffer }>("select foto from marcos where id = $1", [id]);
+  return rows[0]?.foto ?? null;
+}
+
+/** `base` é o objetivo que a pessoa tinha na tela. Sem `foto`, muda só a frase. Devolve se o marco é novo. */
+export async function guardarMarco(eu: { id: number }, d: { base: number; parte: number; foto?: Buffer; frase: string }): Promise<Resultado<{ novo: boolean }>> {
+  const parte = PARTES.find((p) => p === d.parte);
+  const frase = linhaUnica(d.frase);
+  if (!parte) return { ok: false, erro: "Esse ponto do caminho não existe." };
+  if (frase.length > FRASE_MAXIMA) return { ok: false, erro: `A frase pode ter até ${FRASE_MAXIMA} letras.` };
+  if (d.foto && !fotoValida(d.foto)) return { ok: false, erro: "Não consegui usar essa foto. Tente outra." };
+  return transacao(async (c) => {
+    // O objetivo não troca enquanto a foto entra.
+    await c.query("lock table objetivo in share mode");
+    const { rows } = await c.query<{ nome: string; valor: number; guardado: number; tem: boolean }>(
+      `select nome, valor, exists (select 1 from marcos m where m.base = o.base and m.parte = $2) as tem,
+              (select coalesce(sum(valor), 0)::int from bolinhas where marcada_em is not null)
+              - (select coalesce(sum(valor), 0)::int from retiradas where not do_objetivo) - base as guardado
+         from objetivo o where base = $1`,
+      [d.base, parte],
+    );
+    const o = rows[0];
+    if (!o) return { ok: false, erro: "Vocês já estão em outro objetivo. Feche e abra de novo." };
+    if (o.tem && !d.foto) {
+      await c.query("update marcos set frase = $3, mudado_em = clock_timestamp() where base = $1 and parte = $2", [d.base, parte, frase]);
+      return { ok: true, valor: { novo: false } };
+    }
+    if (!d.foto) return { ok: false, erro: "Escolha uma foto." };
+    const alvo = valorDo(parte, o.valor);
+    if (!o.tem && o.guardado < alvo) return { ok: false, erro: `Ainda faltam ${reais(alvo - o.guardado)} para chegar aqui.` };
+    await c.query(
+      `insert into marcos (base, objetivo, parte, usuario_id, foto, frase) values ($1, $2, $3, $4, $5, $6)
+       on conflict (base, parte) do update set usuario_id = $4, foto = $5, frase = $6, mudado_em = clock_timestamp()`,
+      [d.base, o.nome, parte, eu.id, d.foto, frase],
+    );
+    return { ok: true, valor: { novo: !o.tem } };
+  });
+}
+
+/** Qualquer um dos dois pode tirar: o álbum é dos dois. */
+export async function tirarMarco(id: string): Promise<void> {
+  if (/^\d{1,18}$/.test(id)) await banco().query("delete from marcos where id = $1", [id]);
+}
+
+export async function avisarMarco(eu: { id: number; nome: string }, parte: number): Promise<void> {
+  const par = await parceiroDe(eu.id);
+  if (par) await enviar(await aparelhosDe(par.id), { titulo: `${eu.nome} colocou uma foto no caminho 📷`, corpo: `${NOMES[parte as Parte]}. Toque para ver.`, url: "/nos-dois#caminho" });
+}
+
+/* ---------- Comemoração ---------- */
+export async function marcoVisto(usuarioId: number): Promise<number> {
+  const { rows } = await banco().query<{ v: string | null }>("select marco_visto as v from usuarios where id = $1", [usuarioId]);
+  return Number(rows[0]?.v ?? 0);
+}
+export async function verMarco(usuarioId: number, ordem: number): Promise<void> {
+  if (!Number.isSafeInteger(ordem) || ordem < 1) return;
+  await banco().query("update usuarios set marco_visto = greatest(coalesce(marco_visto, 0), $2::bigint) where id = $1", [usuarioId, ordem]);
+}

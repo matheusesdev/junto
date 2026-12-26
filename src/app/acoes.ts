@@ -7,6 +7,7 @@ import { avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } fr
 import { criarCartela, definirMarca } from "@/lib/cartelas";
 import { autenticar, criarConta, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
 import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
+import { avisarMarco, guardarMarco, tirarMarco, verMarco } from "@/lib/caminho";
 import { avisarRetirada, conferir, desfazerRetirada, retirar, verDesafio } from "@/lib/dinheiro";
 import { lerLembrete } from "@/lib/regras";
 import { encerrarSessao, exigirUsuario, iniciarSessao, tokenAtual } from "@/lib/sessao";
@@ -119,9 +120,9 @@ export async function mandarProvocacao(frase: string): Promise<string | null> {
   return null;
 }
 
-export async function surpresaVista(tipo: "provocacao" | "mes" | "desafio", qual: string): Promise<void> {
+export async function surpresaVista(tipo: "provocacao" | "mes" | "desafio" | "marco", qual: string): Promise<void> {
   const eu = await exigirUsuario();
-  await (tipo === "desafio" ? verDesafio(eu.id, Number(qual)) : (tipo === "mes" ? verMes : verProvocacao)(eu.id, String(qual)));
+  await (tipo === "marco" ? verMarco(eu.id, Number(qual)) : tipo === "desafio" ? verDesafio(eu.id, Number(qual)) : (tipo === "mes" ? verMes : verProvocacao)(eu.id, String(qual)));
   revalidatePath("/", "layout");
 }
 
@@ -163,4 +164,27 @@ export async function conferirDinheiro(valor: number): Promise<Resultado<{ valor
   const r = await conferir(eu, Number(valor));
   if (r.ok) revalidatePath("/", "layout");
   return r;
+}
+
+export async function salvarMarco(dados: FormData): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const foto = dados.get("foto");
+  const parte = Number(texto(dados, "parte") || NaN);
+  const r = await guardarMarco(eu, {
+    base: Number(texto(dados, "base") || NaN),
+    parte,
+    frase: texto(dados, "frase"),
+    foto: foto instanceof File ? Buffer.from(await foto.arrayBuffer()) : undefined,
+  });
+  if (!r.ok) return r.erro;
+  if (r.valor.novo) after(() => avisarMarco(eu, parte).catch((e) => console.error("Aviso da foto falhou", e)));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function apagarMarco(id: string): Promise<string | null> {
+  await exigirUsuario();
+  await tirarMarco(String(id));
+  revalidatePath("/", "layout");
+  return null;
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { sair } from "@/app/acoes";
 import { Avisos } from "@/componentes/Avisos";
 import { PressButton } from "@/componentes/easyui/PressButton";
+import { Caminho } from "@/componentes/Caminho";
 import { Dinheiro } from "@/componentes/Dinheiro";
 import { Lembrete } from "@/componentes/Lembrete";
 import { Objetivo } from "@/componentes/Objetivo";
@@ -12,6 +13,8 @@ import { Seguranca } from "@/componentes/Seguranca";
 import { cartelaAtual, todasAsMarcas, ultimosRegistros } from "@/lib/cartelas";
 import { temRecuperacao } from "@/lib/contas";
 import { dadosProvocar, lembreteDe, minhasProvocacoes, objetivoAtual } from "@/lib/jogo";
+import { marcos } from "@/lib/caminho";
+import { albuns, type Marco } from "@/lib/marcos";
 import { conferencias, retiradas } from "@/lib/dinheiro";
 import { paraObjetivo, saldo } from "@/lib/pote";
 import { fraseDaPrevisao, hojeAqui, prever, reais } from "@/lib/regras";
@@ -27,10 +30,10 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartelas, registros, marcas, objetivo, provocar, minhas, lembrete, temCodigo, saidas, contadas] = await Promise.all([
+  const [cartelas, registros, marcas, objetivo, provocar, minhas, lembrete, temCodigo, saidas, contadas, fotos] = await Promise.all([
     Promise.all([cartelaAtual(1), cartelaAtual(2)]), ultimosRegistros(), todasAsMarcas(), objetivoAtual(),
     dadosProvocar(eu, par), minhasProvocacoes(eu.id), lembreteDe(eu.id), temRecuperacao(eu.id),
-    retiradas(), conferencias(),
+    retiradas(), conferencias(), marcos(),
   ]);
   const hoje = hojeAqui();
   const juntos = marcas.reduce((a, m) => a + m.valor, 0);
@@ -38,6 +41,7 @@ export default async function Pagina() {
   const noPote = saldo(juntos, saidas);
   const nomeDe = (id: number) => pessoas[id - 1]?.nome ?? "Seu par";
   const dia = (d: string) => `${Number(d.slice(8))} de ${MESES[Number(d.slice(5, 7)) - 1]}${d.startsWith(hoje.slice(0, 4)) ? "" : ` de ${d.slice(0, 4)}`}`;
+  const foto = (m: Marco) => ({ id: m.id, parte: m.parte, foto: m.foto, frase: m.frase, dono: m.usuarioId, quem: nomeDe(m.usuarioId), quando: dia(m.dia) });
   const ultima = contadas.at(-1);
   // Guardar e retirar na mesma linha do tempo.
   const linhas = [
@@ -51,6 +55,12 @@ export default async function Pagina() {
         dados={objetivo && { nome: objetivo.nome, valor: objetivo.valor, foto: objetivo.foto, guardado: guardadoParaEle }}
         previsao={objetivo && marcas.length > 0 ? fraseDaPrevisao(prever(marcas, objetivo.valor - guardadoParaEle, hoje), hoje, "vocês chegam lá") : null}
       />
+      {objetivo && (
+        <Caminho
+          objetivo={{ nome: objetivo.nome, base: objetivo.base, valor: objetivo.valor, guardado: guardadoParaEle, fotos: fotos.filter((m) => m.base === objetivo.base).map(foto) }}
+          anteriores={albuns(fotos.filter((m) => m.base < objetivo.base)).map((a) => ({ ...a, fotos: a.fotos.map(foto) }))}
+        />
+      )}
       {marcas.length > 0 && (
         <Dinheiro
           saldo={noPote} guardado={juntos} retirado={juntos - noPote} quantas={saidas.length}
