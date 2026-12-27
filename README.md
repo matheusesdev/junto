@@ -10,7 +10,7 @@ Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marco
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
-**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 158 testes automáticos**
+**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 162 testes automáticos**
 
 [![Trecho do vídeo de apresentação](docs/video/junto.gif)](docs/video/junto.mp4)
 
@@ -142,7 +142,6 @@ flowchart LR
 | Telas e servidor | Next.js, React, TypeScript | As telas são montadas no servidor e as gravações usam Server Actions, sem uma API separada |
 | Dados | Postgres com SQL direto (`pg`) | As regras que não podem falhar ficam no banco, em restrições e transações |
 | 3D | Three.js e física própria | O pote carrega depois da página e para de desenhar quando as bolinhas param |
-| Passeio guiado | Driver.js | Destaca as partes reais da tela e não tem dependências |
 | Movimento | Framer Motion e animações do navegador | Respondem ao toque e respeitam a preferência por menos movimento |
 | Avisos | Web Push | Chegam sem aplicativo de loja |
 | Relatórios | React PDF e gerador próprio de `.xlsx` | PDF e planilha usam os mesmos números |
@@ -211,7 +210,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 158 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 162 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

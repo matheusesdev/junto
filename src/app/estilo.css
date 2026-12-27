@@ -708,15 +708,24 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 .cf-outro-jeito[open] { display: grid; gap: 12px; }
 @media (max-width: 359px) { .cf-chave svg { display: none; } }
 
-/* Passeio guiado: o balão do Driver.js com a cara do Juntô */
+/* Passeio guiado. A posição da luz e do balão vem do useLugar.ts, a cada quadro. */
 .ct-topo { gap: 10px; }
-.driver-popover.cf-balao { --driver-popover-font-family: inherit; width: min(340px, calc(100vw - 24px)); min-width: 0; max-width: none; padding: 20px 20px 16px; border-radius: 22px; background: var(--ct-papel-2); color: var(--ct-tinta); font-family: inherit; box-shadow: 0 18px 50px rgb(0 0 0 / .4); }
-.cf-balao .driver-popover-arrow { border-width: 9px; border-color: var(--ct-papel-2); }
-.cf-balao .driver-popover-arrow-side-top { border-bottom-color: transparent; border-left-color: transparent; border-right-color: transparent; }
-.cf-balao .driver-popover-arrow-side-bottom { border-top-color: transparent; border-left-color: transparent; border-right-color: transparent; }
-.cf-balao .driver-popover-arrow-side-left { border-top-color: transparent; border-bottom-color: transparent; border-right-color: transparent; }
-.cf-balao .driver-popover-arrow-side-right { border-top-color: transparent; border-bottom-color: transparent; border-left-color: transparent; }
-.cf-balao .driver-popover-description { margin: 0; font-size: 16px; }
+.cf-guia { position: fixed; inset: 0; z-index: 70; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); pointer-events: none; }
+.cf-luz { position: absolute; left: 50%; top: 50%; border-radius: 22px; box-shadow: 0 0 0 200vmax rgb(20 17 13 / .72); }
+.cf-luz[data-indo] { transition: left .32s cubic-bezier(.23, 1, .32, 1), top .32s cubic-bezier(.23, 1, .32, 1), width .32s cubic-bezier(.23, 1, .32, 1), height .32s cubic-bezier(.23, 1, .32, 1); }
+.cf-balao { position: absolute; visibility: hidden; box-sizing: border-box; width: min(340px, calc(100vw - 24px)); padding: 20px 20px 16px; border-radius: 22px; background: var(--ct-papel-2); color: var(--ct-tinta); font-size: 16px; box-shadow: 0 18px 50px rgb(0 0 0 / .4); animation: cf-balao-vem .22s ease-out; }
+@keyframes cf-balao-vem { from { opacity: 0; } }
+.cf-balao::before { content: ""; position: absolute; top: -8px; left: var(--seta, 50%); width: 18px; height: 18px; border-radius: 4px 0 0; background: inherit; transform: translateX(-50%) rotate(45deg); }
+.cf-balao[data-sem-seta]::before { display: none; }
+/* Tela pequena demais para o texto todo: ele rola dentro do balão, em vez de passar da borda. */
+.cf-balao[data-aperta] { display: flex; }
+.cf-balao[data-aperta] .cf-balao-corpo { flex: 1; min-height: 0; overflow-y: auto; pointer-events: auto; touch-action: pan-y; }
+/* Só o balão responde ao toque, e o destaque nos passos em que a pessoa mexe nele. */
+body:has(> .cf-guia) * { pointer-events: none; }
+body:has(> .cf-guia) :is(.cf-balao, .cf-balao *, [data-alvo], [data-alvo] *) { pointer-events: auto; }
+/* Folga no fim, para a última parte da página poder subir até o balão caber embaixo dela. */
+body:has(> .cf-guia) { padding-bottom: 60vh; }
+html[data-passeio=preso] { touch-action: pinch-zoom; }
 .cf-balao-corpo { display: grid; gap: 8px; }
 .cf-balao-corpo h2 { min-height: 40px; display: flex; align-items: center; margin: 0; padding-right: 64px; font: 600 21px/1.2 var(--ct-titulo); outline: 0; overflow-wrap: anywhere; }
 .cf-balao-corpo p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
@@ -735,22 +744,23 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 .cf-passeio-cena { gap: 10px; }
 .cf-passeio-cena .cf-link { color: #fff; min-height: 44px; }
 .cf-passeio-fundo { background: rgb(20 17 13 / .86); }
-@media (prefers-reduced-motion: reduce) { .cf-balao-cara { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cf-balao, .cf-balao-cara { animation: none; } .cf-luz[data-indo] { transition: none; } }
 [data-passeio] .cf-pilula { display: none; }
-/* Em telas baixas o menu de baixo sai da frente durante o passeio. */
-@media (max-height: 640px) and (max-width: 900px) { [data-passeio] .ct-trilho { visibility: hidden; } }
-/* Celular deitado: o balão vai para o canto, para não tapar o que mostra. */
-@media (max-height: 500px) { .driver-popover.cf-balao { left: auto !important; right: 12px !important; width: 320px; max-height: calc(100dvh - 16px); padding: 14px 16px 10px; } .cf-balao .driver-popover-arrow { display: none; } .cf-balao-cara { top: -4px; } }
-/* Com o teclado aberto, o balão vira uma tira logo acima dele, e o campo fica no espaço que sobra (Passeio.tsx mede as duas coisas). */
-[data-digitando] body { padding-bottom: 70vh; }
-[data-digitando] .ct-trilho { visibility: hidden; }
-[data-digitando] .driver-popover.cf-balao { inset: calc(var(--vis-topo) + var(--vis-altura) - 8px) 8px auto !important; width: auto; max-width: 480px; margin-inline: auto; max-height: none; padding: 10px 12px 12px 16px; border-radius: 18px; transform: translateY(-100%); }
-[data-digitando] .cf-balao :is(.driver-popover-arrow, .cf-balao-cara, .cf-balao-fim, .cf-balao-pe .cf-link) { display: none; }
-[data-digitando] .cf-balao-corpo { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
-[data-digitando] .cf-balao-corpo h2 { min-height: 0; padding: 0; font-size: 18px; }
-[data-digitando] .cf-balao-corpo > p { grid-column: 1; font-size: 14px; line-height: 1.35; }
-[data-digitando] .cf-balao-corpo:has(.cf-erro) > p:not(.cf-erro) { display: none; }
-[data-digitando] .cf-balao-pe { grid-area: 1 / 2 / span 2; margin: 0; }
+/* O menu de baixo sai da frente: o lugar é do balão. */
+@media (max-width: 860px) { body:has(> .cf-guia) .ct-trilho { visibility: hidden; } }
+/* Teclado aberto ou celular deitado: o balão vira uma tira. */
+.cf-balao[data-tira] { width: min(480px, calc(100vw - 16px)); padding: 10px 12px 12px 16px; border-radius: 18px; }
+.cf-balao[data-tira] :is(.cf-balao-cara, .cf-balao-fim .cf-barra, .cf-balao-fim:not(:has(.cf-link))) { display: none; }
+[data-digitando] .cf-balao :is(.cf-balao-fim, .cf-balao-pe .cf-link) { display: none; }
+[data-passeio]:not([data-digitando]) .cf-balao[data-tira] .cf-balao-corpo { gap: 4px 12px; }
+[data-passeio]:not([data-digitando]) .cf-balao[data-tira] .cf-balao-corpo > :is(h2, p) { order: -2; grid-column: 1 / -1; }
+[data-passeio]:not([data-digitando]) .cf-balao[data-tira] .cf-balao-pe { grid-area: auto / 2; }
+[data-passeio]:not([data-digitando]) .cf-balao[data-tira] .cf-balao-fim { order: -1; grid-area: auto / 1; }
+.cf-balao[data-tira] .cf-balao-corpo { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
+.cf-balao[data-tira] .cf-balao-corpo h2 { min-height: 0; padding: 0; font-size: 18px; }
+.cf-balao[data-tira] .cf-balao-corpo > p { grid-column: 1; font-size: 14px; line-height: 1.35; }
+.cf-balao[data-tira] .cf-balao-corpo:has(.cf-erro) > p:not(.cf-erro) { display: none; }
+.cf-balao[data-tira] .cf-balao-pe { grid-area: 1 / 2 / span 2; margin: 0; }
 .cf-dividir { grid-template-columns: minmax(0, 1fr); }
 .cf-dividir .cf-sugestoes button { min-width: 0; padding-inline: 2px; }
 @media (max-width: 359px) { .cf-cores { column-gap: 2px; } .cf-cores span { font-size: 13px; letter-spacing: -.02em; } .cf-dividir .cf-sugestoes { gap: 4px; } .cf-dividir .cf-sugestoes button { font-size: 12.5px; letter-spacing: -.04em; } }
