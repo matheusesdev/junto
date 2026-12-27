@@ -1,34 +1,25 @@
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
-import { abrirSessao, autenticar, criarConta, fecharSessao, usuarioDaSessao } from "@/lib/contas";
+import { abrirSessao, autenticar, fecharSessao, usuarioDaSessao } from "@/lib/contas";
 import { aparelhosDe, esquecerAparelho, guardarAparelho, lerInscricao, novidadeDe } from "@/lib/avisos";
+import { pessoa } from "./pessoa";
 import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas, versao } from "@/lib/cartelas";
 
 // Apaga tudo a cada teste: só roda contra um banco cujo nome termina em _teste.
 const url = process.env.DATABASE_URL_TESTE ?? "";
 const pronto = /_teste$/.test(url);
 const somaDe = async (id: number) => (await todasAsMarcas(1)).reduce((a, m) => a + (m.lado === id ? m.valor : 0), 0);
-const conta = (login: string, codigo = "convite") => criarConta({ nome: login, login, senha: "senha-boa-1", codigo });
+const conta = (nome: string) => pessoa(nome, nome === "ana" ? null : 1);
 
 describe.skipIf(!pronto)("banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(() => banco().query("truncate casais, usuarios, sessoes, cartelas, bolinhas restart identity cascade"));
   afterAll(() => banco().end());
 
-  it("aceita só duas contas, mesmo criadas ao mesmo tempo", async () => {
-    const r = await Promise.all([conta("ana"), conta("beto"), conta("caio")]);
-    expect(r.filter((x) => x.ok)).toHaveLength(2);
-  });
-  it("exige o código de convite e recusa usuário repetido", async () => {
-    expect((await conta("ana", "chute")).ok).toBe(false);
-    expect((await conta("ana")).ok).toBe(true);
-    expect((await conta("ANA")).ok).toBe(false);
-  });
   it("entra com a senha certa e bloqueia após 8 erros", async () => {
     await conta("ana");
     expect((await autenticar(" Ana ", "senha-boa-1")).ok).toBe(true);

@@ -578,3 +578,21 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 .cf-entrada input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; text-align: left; }
 .cf-entrada input::-webkit-date-and-time-value { text-align: left; }
 .ct-campo .cf-link { justify-self: start; font: 600 15px var(--ct-texto); letter-spacing: 0; text-transform: none; }
+
+/* Cadastro */
+.ct-aviso a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.cf-entrada.is-errado { border-color: var(--ct-desce); }
+.cf-olho { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; background: none; color: var(--ct-apagado); cursor: pointer; }
+.cf-olho svg { width: 20px; height: 20px; }
+.ct-campo .cf-erro { font: 600 14px/1.4 var(--ct-texto); letter-spacing: 0; text-transform: none; }
+.cf-forca { display: grid; gap: 6px; --cor: var(--ct-desce); }
+.cf-forca[data-nota="2"] { --cor: var(--ct-acento); }
+.cf-forca[data-nota="3"], .cf-forca[data-nota="4"] { --cor: var(--ct-sobe); }
+.cf-forca > span { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.cf-forca i { height: 5px; border-radius: 99px; background: var(--ct-linha); }
+.cf-forca i.is-cheio { background: var(--cor); }
+.cf-forca b { color: var(--ct-tinta); }
+.ct .cf-entrada input.cf-seis { font-size: 26px; letter-spacing: .3em; text-align: center; }
+.cf-reenviar { display: grid; justify-items: center; gap: 4px; }
+.cf-link-convite { padding: 16px; font-size: 14px; overflow-wrap: anywhere; }
+.cf-email { overflow-wrap: anywhere; }

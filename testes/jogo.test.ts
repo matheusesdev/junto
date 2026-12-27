@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { fotoDoMarco, guardarMarco, marcos, marcoVisto, tirarMarco, verMarco } from "@/lib/caminho";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco, transacao } from "@/lib/banco";
-import { abrirSessao, autenticar, criarConta, criarRecuperacao, parceiroDe, porNoCasal, temRecuperacao, travarCasal, trocarSenha, usuarioDaSessao, type Eu } from "@/lib/contas";
+import { abrirSessao, autenticar, criarRecuperacao, dadosDaConta, parceiroDe, porNoCasal, travarCasal, trocarSenha, usuarioDaSessao, type Eu } from "@/lib/contas";
 import { bolinhasNoPote, cartelaAtual, criarCartela, definirMarca, definirMarcas, historico, todasAsMarcas, ultimosRegistros, versao } from "@/lib/cartelas";
 import * as d from "@/lib/dinheiro";
 import * as j from "@/lib/jogo";
@@ -13,11 +13,12 @@ import { esconderPassos, sobrePassos } from "@/lib/passos";
 import { combinar, descombinar, duplas } from "@/lib/dupla";
 import { restaurar } from "../scripts/restaurar.mjs";
 import type { PoolClient } from "pg";
+import { pessoa } from "./pessoa";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { emQueMes, hojeAqui, lerLembrete, mesAnterior, prever } from "@/lib/regras";
 
 const url = process.env.DATABASE_URL_TESTE ?? "";
-const conta = (login: string) => criarConta({ nome: login, login, senha: "senha-boa-1", codigo: "convite" });
+
 // Os números das pessoas de propósito não são 1 e 2, os lados delas: quem confundir os dois quebra aqui.
 const CASAL = 6, ANA = { id: 11, casal: CASAL, nome: "ana" }, BETO = { id: 12, casal: CASAL, nome: "beto" };
 // Outro casal, com de tudo um pouco, em todos os testes. No fim de cada um, nada dele pode ter mudado.
@@ -27,8 +28,7 @@ const jpeg = Buffer.from("ffd8ffe000", "hex");
 describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "001_inicial", "009_supabase", "010_casais"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "001_inicial", "009_supabase", "010_casais", "011_cadastro"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   const limpar = () => banco().query("truncate casais, usuarios, sessoes, cartelas, bolinhas, objetivo, copias, bilhetes restart identity cascade");
   const encher = async (id: number, meta: number) => {
@@ -55,8 +55,8 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeEach(async () => {
     await limpar();
     await banco().query("select setval(pg_get_serial_sequence('casais', 'id'), 5), setval(pg_get_serial_sequence('usuarios', 'id'), 10)");
-    await conta("ana");
-    await conta("beto");
+    await pessoa("ana", null);
+    await pessoa("beto", CASAL);
     await transacao(async (c) => {
       const caio = (await porNoCasal(c, null, { nome: "caio", login: "caio", senhaHash: "x" }))!;
       await porNoCasal(c, caio.casal, { nome: "duda", login: "duda", senhaHash: "x" });
@@ -375,15 +375,15 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     const novo = await criarRecuperacao(ANA.id, "senha-boa-1");
     if (!velho.ok || !novo.ok) throw new Error();
     const { token } = await abrirSessao(ANA.id);
-    const troca = (codigo: string, login = "ana") => trocarSenha({ login, codigo, senha: "outra-senha" });
+    const troca = (codigo: string, login = "ana") => trocarSenha({ login, codigo, senha: "outra-senha-longa", confirmaSenha: "outra-senha-longa" });
     expect((await troca(velho.valor)).ok).toBe(false);
     expect((await troca(novo.valor, "beto")).ok).toBe(false);
     expect((await troca("", "beto")).ok).toBe(false);
     expect((await troca(` ${novo.valor.toLowerCase().replaceAll("-", " ")} `, "Ana")).ok).toBe(true);
     expect((await troca(novo.valor)).ok).toBe(false);
     expect(await usuarioDaSessao(token)).toBeNull();
-    expect(await temRecuperacao(ANA.id)).toBe(false);
-    expect((await autenticar("ana", "outra-senha")).ok).toBe(true);
+    expect((await dadosDaConta(ANA.id)).temCodigo).toBe(false);
+    expect((await autenticar("ana", "outra-senha-longa")).ok).toBe(true);
     expect((await autenticar("ana", "senha-boa-1")).ok).toBe(false);
   });
   it("troféus: ergue uma vez, e desmarcar devolve só o que deixou de valer", async () => {

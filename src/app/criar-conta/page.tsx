@@ -1,30 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { cadastrar } from "@/app/acoes";
-import { Formulario } from "@/componentes/Formulario";
+import { CriarConta } from "@/componentes/CriarConta";
 import { Porta } from "@/componentes/Porta";
+import { cadastroAberto } from "@/lib/cadastro";
 import { usuarioAtual } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Criar conta" };
 
 export default async function Pagina() {
   if (await usuarioAtual()) redirect("/");
-  return (
-    <Porta titulo="Criar sua conta" texto="São só duas contas: a sua e a do seu par.">
-      <Formulario
-        acao={cadastrar}
-        botao="Criar conta"
-        enviando="Criando…"
-        campos={[
-          { nome: "codigo", rotulo: "Código de convite", dica: "Vocês dois usam o mesmo código." },
-          { nome: "nome", rotulo: "Seu nome", autoComplete: "given-name", dica: "É como você aparece no ranking." },
-          { nome: "login", rotulo: "Usuário", autoComplete: "username", dica: "Para entrar. Sem espaços nem acentos." },
-          { nome: "senha", rotulo: "Senha", tipo: "password", autoComplete: "new-password", dica: "Pelo menos 8 caracteres." },
-        ]}
-      >
+  if (!cadastroAberto())
+    return (
+      <Porta titulo="Ainda não abriu" texto="Estamos terminando os últimos detalhes. Se o seu par já usa o Juntô, peça o link do convite.">
         <Link className="cf-link justify-self-center" href="/entrar">Já tenho conta</Link>
-      </Formulario>
+      </Porta>
+    );
+  return (
+    <Porta titulo="Criar sua conta" texto="Primeiro a sua. Depois você chama o seu par por um link.">
+      <CriarConta />
     </Porta>
   );
 }

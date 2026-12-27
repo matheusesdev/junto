@@ -164,7 +164,8 @@ Preencha o `.env.local`:
 | Variável | Para quê | Obrigatória |
 | --- | --- | --- |
 | `DATABASE_URL` | Endereço do Postgres. No Supabase, o do *transaction pooler* (porta 6543) | Sim |
-| `CODIGO_CONVITE` | Código pedido para criar as duas contas | Sim |
+| `EMAIL_USUARIO` e `EMAIL_SENHA` | Conta do Gmail que manda os códigos e a [senha de app](https://myaccount.google.com/apppasswords) dela | Para criar conta e recuperar a senha |
+| `CADASTRO_ABERTO` | `sim` abre o cadastro para todos. Sem ela, só entra quem recebe um convite do par | Não |
 | `VAPID_PUBLICA` e `VAPID_PRIVADA` | Avisos no celular | Não |
 | `CRON_SECRET` | Protege a chamada de hora em hora | Para os lembretes, a cópia diária e o sinal de vida do banco |
 | `BLOB_READ_WRITE_TOKEN` | Cópia diária no Vercel Blob | Não |
@@ -179,7 +180,9 @@ DATABASE_URL="postgres://..." npm run migrar
 npm run dev
 ```
 
-Abra `http://localhost:3000/criar-conta` e crie as duas contas com o código de convite. Depois da segunda, o cadastro se fecha.
+Abra `http://localhost:3000/criar-conta` e crie a sua conta (com `CADASTRO_ABERTO=sim`). Em Nós dois, gere o link e mande para o seu par.
+
+Para testar sem um Gmail, `EMAIL_SERVIDOR=smtp://127.0.0.1:2525` aponta para um servidor de e-mail local.
 
 Para publicar uma cópia sua, troque também o endereço em `src/lib/avisos.ts`. Ele identifica o site nos avisos do celular.
 
@@ -189,14 +192,17 @@ Para publicar uma cópia sua, troque também o endereço em `src/lib/avisos.ts`.
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 95 testes: montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 109 testes: cadastro, convites, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
 ## Segurança e privacidade
 
 - Cada casal só vê o que é seu. O casal vem da sessão, nunca do navegador, e os testes mantêm um casal vizinho no banco para provar que nada dele aparece nem muda.
-- Um casal tem no máximo duas pessoas, e é o banco que garante. Por enquanto, o cadastro só abre as duas contas do primeiro, com código de convite.
+- Um casal tem no máximo duas pessoas, e é o banco que garante. O par entra por um link que vale 7 dias e serve uma vez.
+- A conta só nasce depois que a pessoa digita o código enviado ao e-mail dela. O código tem 6 números, vale 30 minutos e morre com 5 erros.
+- O cadastro e a recuperação de senha não revelam se um e-mail já tem conta. Quem fica sabendo é só o dono do e-mail.
+- Senhas fáceis de adivinhar são recusadas. Trocar a senha fecha a conta em todos os aparelhos.
 - As senhas são guardadas com `scrypt` e sal próprio. As sessões ficam no banco só como resumo criptográfico.
 - Tentativas seguidas de senha errada bloqueiam a entrada por 5 minutos.
 - As notificações de provocação não trazem o texto.

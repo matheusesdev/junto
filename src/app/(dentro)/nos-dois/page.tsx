@@ -5,13 +5,16 @@ import { sair } from "@/app/acoes";
 import { Avisos } from "@/componentes/Avisos";
 import { PressButton } from "@/componentes/easyui/PressButton";
 import { Caminho } from "@/componentes/Caminho";
+import { Conta } from "@/componentes/Conta";
+import { Convidar } from "@/componentes/Convite";
 import { Dinheiro } from "@/componentes/Dinheiro";
 import { Lembrete } from "@/componentes/Lembrete";
 import { Objetivo } from "@/componentes/Objetivo";
 import { Provocar } from "@/componentes/Provocar";
 import { Seguranca } from "@/componentes/Seguranca";
 import { cartelaAtual, todasAsMarcas, ultimosRegistros } from "@/lib/cartelas";
-import { temRecuperacao } from "@/lib/contas";
+import { dadosDaConta } from "@/lib/contas";
+import { conviteDe } from "@/lib/convites";
 import { dadosProvocar, lembreteDe, minhasProvocacoes, objetivoAtual } from "@/lib/jogo";
 import { marcos } from "@/lib/caminho";
 import { bilhetes } from "@/lib/bilhetes";
@@ -34,10 +37,10 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartelas, registros, marcas, objetivo, provocar, minhas, lembrete, temCodigo, saidas, contadas, fotos, rendeu, cartas, copia] = await Promise.all([
+  const [cartelas, registros, marcas, objetivo, provocar, minhas, lembrete, conta, saidas, contadas, fotos, rendeu, cartas, copia, convite] = await Promise.all([
     Promise.all(pessoas.map((p) => (p ? cartelaAtual(p.id) : null))), ultimosRegistros(eu.casal), todasAsMarcas(eu.casal), objetivoAtual(eu.casal),
-    dadosProvocar(eu, par), minhasProvocacoes(eu.id), lembreteDe(eu.id), temRecuperacao(eu.id),
-    retiradas(eu.casal), conferencias(eu.casal), marcos(eu.casal), rendimentos(eu.casal), bilhetes(eu), ultimaCopia(),
+    dadosProvocar(eu, par), minhasProvocacoes(eu.id), lembreteDe(eu.id), dadosDaConta(eu.id),
+    retiradas(eu.casal), conferencias(eu.casal), marcos(eu.casal), rendimentos(eu.casal), bilhetes(eu), ultimaCopia(), par ? null : conviteDe(eu.casal),
   ]);
   const hoje = hojeAqui();
   const juntos = marcas.reduce((a, m) => a + m.valor, 0);
@@ -60,7 +63,7 @@ export default async function Pagina() {
   ].sort((a, b) => b.quando.getTime() - a.quando.getTime()).slice(0, 15);
   return (
     <>
-      {!par && <p className="ct-aviso">Seu par ainda não tem conta. Passe o endereço do site e o código de convite para começar a disputa.</p>}
+      {!par && <Convidar token={convite} />}
       <Objetivo
         dados={objetivo && { nome: objetivo.nome, valor: objetivo.valor, foto: objetivo.foto, guardado: guardadoParaEle, prazo: objetivo.prazo?.ate ?? null }}
         plano={fraseDaData && doPrazo ? {
@@ -116,7 +119,8 @@ export default async function Pagina() {
 
       {process.env.VAPID_PUBLICA && <Avisos chave={process.env.VAPID_PUBLICA} par={par?.nome ?? "seu par"} />}
       {process.env.VAPID_PUBLICA && <Lembrete key={JSON.stringify(lembrete)} atual={lembrete} />}
-      <Seguranca temCodigo={temCodigo} copia={temCofre() ? { ultima: copia && dia(copia.dia) } : null} />
+      <Conta email={conta.email} />
+      <Seguranca temCodigo={conta.email ? null : conta.temCodigo} copia={temCofre() ? { ultima: copia && dia(copia.dia) } : null} />
       <section className="ct-cartao is-claro">
       <h2 className="ct-h2">Últimos registros</h2>
       {linhas.length === 0 ? (

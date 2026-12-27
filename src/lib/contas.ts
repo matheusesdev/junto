@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "nod
 import { promisify } from "node:util";
 import type { PoolClient } from "pg";
 import { banco, transacao } from "./banco";
+import { problemaNaSenha } from "./validar";
 
 const derivar = promisify(scrypt) as (senha: string, sal: Buffer, tamanho: number) => Promise<Buffer>;
 const DIAS_DE_SESSAO = 90;
@@ -18,7 +19,7 @@ export type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string };
 const sha = (texto: string) => createHash("sha256").update(texto).digest();
 export const hashDoToken = (token: string) => sha(token).toString("hex");
 
-async function gerarHash(senha: string): Promise<string> {
+export async function gerarHash(senha: string): Promise<string> {
   const sal = randomBytes(16);
   return `${sal.toString("hex")}:${(await derivar(senha, sal, 64)).toString("hex")}`;
 }
@@ -29,15 +30,15 @@ async function confere(senha: string, hash: string): Promise<boolean> {
 }
 
 /** Coloca a pessoa num casal que já existe, no lado livre, ou começa um casal novo. Devolve null se ele já tem os dois. */
-export async function porNoCasal(c: PoolClient, casal: number | null, d: { nome: string; login: string; senhaHash: string }): Promise<Usuario | null> {
+export async function porNoCasal(c: PoolClient, casal: number | null, d: { nome: string; sobrenome?: string; login?: string; email?: string; senhaHash: string }): Promise<Usuario | null> {
   const doCasal = casal ?? (await c.query<{ id: number }>("insert into casais default values returning id")).rows[0].id;
   await travarCasal(c, doCasal); // duas pessoas entrando ao mesmo tempo
   const { rows } = await c.query<Usuario>(
-    `insert into usuarios as u (nome, login, senha_hash, casal_id, lado)
-     select $2, $3, $4, $1, min(l) from unnest(array[1, 2]) l
+    `insert into usuarios as u (nome, login, senha_hash, sobrenome, email, casal_id, lado)
+     select $2, $3, $4, $5, $6, $1, min(l) from unnest(array[1, 2]) l
       where not exists (select 1 from usuarios where casal_id = $1 and lado = l) having count(*) > 0
      returning ${PESSOA}`,
-    [doCasal, d.nome, d.login, d.senhaHash],
+    [doCasal, d.nome, d.login ?? null, d.senhaHash, d.sobrenome ?? null, d.email ?? null],
   );
   return rows[0] ?? null;
 }
@@ -47,42 +48,16 @@ export async function travarCasal(c: PoolClient, casal: number): Promise<void> {
   await c.query("select 1 from casais where id = $1 for no key update", [casal]);
 }
 
-/** Por enquanto o código do site só completa o primeiro casal. */
-export async function criarConta(d: {
-  nome: string;
-  login: string;
-  senha: string;
-  codigo: string;
-}): Promise<Resultado<Usuario>> {
-  const nome = d.nome.trim();
-  const login = d.login.trim().toLowerCase();
-  const esperado = process.env.CODIGO_CONVITE;
-  if (!esperado) throw new Error("Falta a variável CODIGO_CONVITE");
-  if (!timingSafeEqual(sha(d.codigo.trim()), sha(esperado))) return { ok: false, erro: "Código de convite incorreto." };
-  if (nome.length < 1 || nome.length > 30) return { ok: false, erro: "Digite seu nome, com até 30 letras." };
-  if (!/^[a-z0-9._-]{3,30}$/.test(login))
-    return { ok: false, erro: "O usuário precisa ter de 3 a 30 letras ou números, sem espaços nem acentos." };
-  if (d.senha.length < 8 || d.senha.length > 200) return { ok: false, erro: "A senha precisa ter pelo menos 8 caracteres." };
-
-  const hash = await gerarHash(d.senha);
-  return transacao(async (c) => {
-    await c.query("lock table usuarios in share row exclusive mode"); // duas criações ao mesmo tempo
-    const { rows } = await c.query<{ login: string; casal: number }>("select login, casal_id as casal from usuarios");
-    if (rows.length >= 2) return { ok: false, erro: "As duas contas já foram criadas. Entre com a sua." };
-    if (rows.some((u) => u.login === login)) return { ok: false, erro: "Esse usuário já existe. Escolha outro." };
-    return { ok: true, valor: (await porNoCasal(c, rows[0]?.casal ?? null, { nome, login, senhaHash: hash }))! };
-  });
-}
-
 let hashFalso: Promise<string> | undefined;
 
-export async function autenticar(loginDigitado: string, senha: string): Promise<Resultado<Usuario>> {
-  const errado = { ok: false, erro: "Usuário ou senha incorretos." } as const;
+/** Entra com o e-mail ou, nas contas de antes dele, com o usuário. */
+export async function autenticar(digitado: string, senha: string): Promise<Resultado<Usuario>> {
+  const errado = { ok: false, erro: "E-mail ou senha incorretos." } as const;
   if (senha.length > 200) return errado;
   const { rows } = await banco().query<Usuario & { senha_hash: string; bloqueado: boolean }>(
     `select ${PESSOA}, senha_hash, coalesce(bloqueado_ate > now(), false) as bloqueado
-       from usuarios u where login = $1`,
-    [loginDigitado.trim().toLowerCase()],
+       from usuarios u where login = $1 or email = $1`,
+    [digitado.trim().toLowerCase()],
   );
   const u = rows[0];
   if (!u) {
@@ -142,34 +117,41 @@ export async function parceiroDe(usuarioId: number): Promise<Usuario | null> {
 const LETRAS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const limparCodigo = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
-/** Código que troca a senha uma vez. Só o resumo dele fica no banco; criar outro cancela o anterior. */
+/** Pede a senha de novo antes de algo delicado. Conta as tentativas erradas, como na entrada. */
+export async function conferirSenha(usuarioId: number, senha: string): Promise<Resultado<Usuario>> {
+  const { rows } = await banco().query<{ entra: string }>("select coalesce(email, login) as entra from usuarios where id = $1", [usuarioId]);
+  const r = await autenticar(rows[0].entra, senha);
+  return r.ok ? r : { ok: false, erro: r.erro.replace("E-mail ou senha incorretos.", "Senha incorreta.") };
+}
+
+/** Código que troca a senha uma vez, para quem ainda não cadastrou um e-mail. Só o resumo dele fica no banco; criar outro cancela o anterior. */
 export async function criarRecuperacao(usuarioId: number, senha: string): Promise<Resultado<string>> {
-  const { rows } = await banco().query<{ login: string }>("select login from usuarios where id = $1", [usuarioId]);
-  const conferida = await autenticar(rows[0].login, senha);
-  if (!conferida.ok) return { ok: false, erro: conferida.erro.replace("Usuário ou senha incorretos.", "Senha incorreta.") };
+  const conferida = await conferirSenha(usuarioId, senha);
+  if (!conferida.ok) return conferida;
   const codigo = Array.from({ length: 16 }, () => LETRAS[randomInt(LETRAS.length)]).join("");
   await banco().query("update usuarios set recuperacao_hash = $2 where id = $1", [usuarioId, hashDoToken(codigo)]);
   return { ok: true, valor: codigo.match(/.{4}/g)!.join("-") };
 }
 
-export async function temRecuperacao(usuarioId: number): Promise<boolean> {
-  const { rowCount } = await banco().query("select 1 from usuarios where id = $1 and recuperacao_hash is not null", [usuarioId]);
-  return rowCount === 1;
+export async function dadosDaConta(usuarioId: number): Promise<{ email: string | null; temCodigo: boolean }> {
+  const { rows } = await banco().query(`select email, recuperacao_hash is not null as "temCodigo" from usuarios where id = $1`, [usuarioId]);
+  return rows[0];
 }
 
 /** Troca a senha com o código, gasta o código e sai de todos os aparelhos. */
-export async function trocarSenha(d: { login: string; codigo: string; senha: string }): Promise<Resultado<Usuario>> {
-  if (d.senha.length < 8 || d.senha.length > 200) return { ok: false, erro: "A senha precisa ter pelo menos 8 caracteres." };
+export async function trocarSenha(d: { login: string; codigo: string; senha: string; confirmaSenha: string }): Promise<Resultado<Usuario> | { ok: false; erro: string; campo?: string }> {
+  const problema = problemaNaSenha(d.senha, d.confirmaSenha, [d.login]);
+  if (problema) return { ok: false, ...problema };
   const login = d.login.trim().toLowerCase();
   const resumo = hashDoToken(limparCodigo(d.codigo.slice(0, 100)));
   const errado = { ok: false, erro: "Usuário ou código incorretos. O código só serve uma vez." } as const;
-  const existe = await banco().query("select 1 from usuarios where login = $1 and recuperacao_hash = $2", [login, resumo]);
+  const existe = await banco().query("select 1 from usuarios where (login = $1 or email = $1) and recuperacao_hash = $2", [login, resumo]);
   if (existe.rowCount !== 1) return errado;
   const hash = await gerarHash(d.senha);
   return transacao(async (c) => {
     const { rows } = await c.query<Usuario>(
       `update usuarios u set senha_hash = $3, recuperacao_hash = null, falhas = 0, bloqueado_ate = null
-        where login = $1 and recuperacao_hash = $2 returning ${PESSOA}`,
+        where (login = $1 or email = $1) and recuperacao_hash = $2 returning ${PESSOA}`,
       [login, resumo, hash],
     );
     if (!rows[0]) return errado;

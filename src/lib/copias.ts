@@ -55,6 +55,7 @@ export async function montarCopia(so?: { casal: number; planilha: Uint8Array }):
     provocacoes: dados.provocacoes.filter((p) => !p.vista_em),
   };
   dados.usuarios = dados.usuarios.map(({ senha_hash: _s, recuperacao_hash: _r, ...u }) => u);
+  if (so) dados.usuarios = dados.usuarios.map(({ email: _e, login: _l, falhas: _f, bloqueado_ate: _b, ...u }) => u); // o par também baixa esta cópia
   dados.bilhetes = dados.bilhetes.filter((b) => b.aberto_em);
   dados.provocacoes = dados.provocacoes.filter((p) => p.vista_em);
   zip["dados.json"] = strToU8(JSON.stringify(dados));

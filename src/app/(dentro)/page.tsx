@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react";
+import Link from "next/link";
 import { Cartela } from "@/componentes/Cartela";
 import { RocketPartyPopper } from "@/componentes/easyui/RocketPartyPopper";
 import { Meta } from "@/componentes/Meta";
@@ -6,6 +7,7 @@ import { Hoje, LembrarDeConferir, PrimeirosPassos, type ItemDeHoje } from "@/com
 import { Retrospectiva } from "@/componentes/retrospectiva/Retrospectiva";
 import { DesafioDaSemana } from "@/componentes/DesafioDaSemana";
 import { cartelaAtual, todasAsMarcas } from "@/lib/cartelas";
+import { dadosDaConta } from "@/lib/contas";
 import { desafios } from "@/lib/desafios";
 import { retrospectivas } from "@/lib/anos";
 import { assuntosDeHoje, primeirosPassos, type Assunto } from "@/lib/hoje";
@@ -22,7 +24,7 @@ import { casal } from "@/lib/sessao";
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id)]);
+  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id)]);
 
   if (!cartela)
     return (
@@ -79,6 +81,7 @@ export default async function Pagina() {
           <Meta key="proxima" botao="Começar nova cartela" />
         </section>
       )}
+      {!conta.email && <p className="ct-aviso"><span>Agora o Juntô entra com e-mail. <Link href="/nos-dois#conta">Cadastre o seu</Link>, leva um minuto.</span></p>}
       <Hoje itens={lista} />
       <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} />
       {marcadas === 0 && (
