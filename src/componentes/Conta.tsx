@@ -29,14 +29,14 @@ export function Conta({ nome, sobrenome, email }: { nome: string; sobrenome: str
       </ul>
       <p className="cf-dica" role="status">{trocou && `Senha trocada. Os outros aparelhos saíram da conta${email ? ", e mandamos um aviso para o seu e-mail" : ""}.`}</p>
       <SettleModal open={aberta === "senha"} onClose={() => setAberta(null)} title="Trocar a senha" description="Os outros aparelhos saem da conta.">
-        <Formulario acao={async (e, d) => { const r = await trocarMinhaSenha(e, d); if (!r) { setAberta(null); setTrocou(true); } return r; }} conferir="senha" botao="Trocar a senha" enviando="Trocando…" campos={[
+        <Formulario acao={trocarMinhaSenha} feito="Senha trocada!" pronto={() => { setAberta(null); setTrocou(true); }} conferir="senha" botao="Trocar a senha" enviando="Trocando…" campos={[
           { nome: "senhaAtual", rotulo: "Senha atual", tipo: "password", autoComplete: "current-password" },
           { nome: "senha", rotulo: "Senha nova", tipo: "password", autoComplete: "new-password", forca: true, dica: "Pelo menos 8 caracteres." },
           { nome: "confirmaSenha", rotulo: "Confirme a senha nova", tipo: "password", autoComplete: "new-password" },
         ]} />
       </SettleModal>
       <SettleModal open={aberta === "nome"} onClose={() => setAberta(null)} title="Mudar meu nome" description="O nome aparece para o seu par. O sobrenome, só no convite e nas cópias.">
-        <Formulario acao={async (e, d) => { const r = await trocarNome(e, d); if (!r) setAberta(null); return r; }} conferir="nome" botao="Salvar" enviando="Salvando…" campos={[
+        <Formulario acao={trocarNome} feito="Nome salvo!" pronto={() => setAberta(null)} conferir="nome" botao="Salvar" enviando="Salvando…" campos={[
           { nome: "nome", rotulo: "Nome", autoComplete: "given-name", inicial: nome },
           { nome: "sobrenome", rotulo: "Sobrenome", autoComplete: "family-name", inicial: sobrenome ?? "" },
         ]} />

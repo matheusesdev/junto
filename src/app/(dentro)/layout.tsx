@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Aceite } from "@/componentes/Aceite";
 import { RenovarAvisos } from "@/componentes/Avisos";
+import { Confirmacao } from "@/componentes/Confirmacao";
 import { Chave, SoDoCasal } from "@/componentes/DasDuas";
 import { Cerimonia } from "@/componentes/Cerimonia";
 import { Juntos } from "@/componentes/Juntos";
@@ -146,6 +147,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
         eu: eu.nome, par: par?.nome ?? null, convidou: convite !== null, objetivo: objetivo && { nome: objetivo.nome, valor: objetivo.valor },
         proposta: Boolean(par && objetivo?.proposta && objetivo.propostaDe !== eu.lado), temCartela: situacao.temCartela, temMarcas: marcas.length > 0,
       }} />}
+      <Confirmacao />
       <Surpresas lista={surpresas} provocar={provocar} />
     </div>
   );

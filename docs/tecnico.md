@@ -16,6 +16,21 @@ O porquê e o onde de cada parte. Para rodar o projeto, veja o [README](../READM
 - Movimento guiado pelas skills de motion da LottieFiles, de Emil Kowalski e do Impeccable. Quem pede menos movimento no aparelho recebe só trocas de cor e opacidade.
 - Licenças em `licencas/`.
 
+### Resposta dos botões
+
+- `useEnvio()` envia a ação e devolve `fase` (`indo`, `ok`, `erro`), que vai para o `PressButton`. O `ok` só aparece depois que a ação volta do servidor sem erro.
+- `enviar(acao)` espera 0,9 s com o botão em `ok` antes de devolver `true`, para a janela fechar depois do pulso. `enviar(acao, "texto")` não espera: mostra o texto em `Confirmacao`, para quando o botão some junto com o que mudou. `enviar(acao, null)` não mostra nada, para quando a próxima tela já é a resposta.
+- Durante essa espera os dados da página já são os novos. Uma janela que depende de uma lista guarda a lista de quando abriu (`EmDupla`, `Bilhete`, `Caminho`).
+- Um componente que muda de `key` ao salvar perde o pulso, porque o botão é outro.
+- `Formulario` faz o mesmo com `feito` e `pronto`. Sem internet, ele mostra a mensagem no próprio formulário (`semInternet`).
+- No passeio guiado os avisos curtos não aparecem: o próximo passo é a resposta.
+
+### Menu e deslize
+
+- `useCurto` (`Navegacao.tsx`) põe `is-curto` no menu ao descer mais de 10 px, abaixo dos primeiros 40. O CSS só usa a classe até 860 px de largura.
+- `useDeslizar` escuta o toque na página; `src/lib/telas.ts` diz qual é a tela vizinha e quando o gesto valeu. Ficam de fora: 24 px de cada borda (gesto do celular), campos, o pote, o menu, janelas, listas que rolam para o lado, texto selecionado, tela ampliada e o passeio.
+- `touch-action: pan-y pinch-zoom` em `.cf-app` deixa a rolagem com o navegador e o dedo para o lado com o Juntô.
+
 ## Tempo real e avisos
 
 - Com o site aberto, `/novidades` é consultado a cada 2,5 s (10 s para quem está sem par ou há mais de 1 minuto sem tocar) e a tela só é refeita se algo mudou. Para com a tela escondida ou após 10 minutos sem toque.

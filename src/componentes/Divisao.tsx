@@ -38,22 +38,26 @@ export type DadosDaDivisao = {
 
 /** O pedido de mudança, para quem recebeu decidir e para quem mandou acompanhar. */
 export function Proposta({ dados: d }: { dados: DadosDaDivisao }) {
-  const { enviando, erro, enviar } = useEnvio();
+  const { fase, enviando, erro, enviar } = useEnvio();
+  const [tocado, setTocado] = useState<boolean | null>(null);
   if (!d.proposta || !d.par) return null;
   const { parte1, minha } = d.proposta;
   const nova = minhaParte(parte1, d.lado), atual = minhaParte(d.parte1, d.lado);
   const valores = emReais(d.valor, parte1);
-  const responder = (aceita: boolean) => enviar(() => responderProposta(aceita, parte1));
+  const responder = (aceita: boolean) => {
+    setTocado(aceita);
+    enviar(() => responderProposta(aceita, parte1), aceita ? "Divisão aceita. Já está valendo" : minha ? "Proposta retirada" : "Ficou como estava");
+  };
   return (
     <div className="cf-proposta">
       <h3 className="ct-h2">{minha ? `Esperando ${d.par} responder` : `${d.par} propôs outra divisão`}</h3>
       <p>{minha ? "Você propôs " : "Ficaria "}<b>{nova}% para você ({reais(valores[d.lado - 1])})</b> e <b>{100 - nova}% para {d.par} ({reais(valores[2 - d.lado])})</b>. Por enquanto vale {atual}% e {100 - atual}%.</p>
       <div className="cf-baixar-dois">
         {minha
-          ? <PressButton size="lg" variant="outline" disabled={enviando} onClick={() => responder(false)}>Desistir da proposta</PressButton>
+          ? <PressButton size="lg" variant="outline" fase={fase} indo="Retirando…" onClick={() => responder(false)}>Desistir da proposta</PressButton>
           : <>
-              <PressButton size="lg" disabled={enviando} onClick={() => responder(true)}>Aceitar a divisão</PressButton>
-              <PressButton size="lg" variant="outline" disabled={enviando} onClick={() => responder(false)}>Manter como está</PressButton>
+              <PressButton size="lg" fase={tocado ? fase : undefined} disabled={enviando} onClick={() => responder(true)}>Aceitar a divisão</PressButton>
+              <PressButton size="lg" variant="outline" fase={tocado === false ? fase : undefined} disabled={enviando} onClick={() => responder(false)}>Manter como está</PressButton>
             </>}
       </div>
       <p className="cf-erro" role="alert">{erro}</p>
@@ -66,7 +70,7 @@ export function Divisao({ dados: d }: { dados: DadosDaDivisao }) {
   const [aberta, setAberta] = useState(false);
   const atual = minhaParte(d.parte1, d.lado);
   const [minha, setMinha] = useState(atual);
-  const { enviando, erro, setErro, enviar } = useEnvio();
+  const { fase, erro, setErro, enviar } = useEnvio();
   const valores = emReais(d.valor, d.parte1);
   const par = d.par ?? "Seu par";
   return (
@@ -93,7 +97,7 @@ export function Divisao({ dados: d }: { dados: DadosDaDivisao }) {
         <form className="cf-form" onSubmit={async (e) => { e.preventDefault(); if (await enviar(() => mudarDivisao(minha))) setAberta(false); }}>
           <EscolherDivisao valor={d.valor} minha={minha} mudar={setMinha} lado={d.lado} par={par} />
           <p className="cf-erro" role="alert">{erro}</p>
-          <PressButton type="submit" size="lg" fullWidth disabled={enviando || (minha === atual && !d.proposta)}>{enviando ? "Enviando…" : d.par ? `Propor a ${d.par}` : "Salvar a divisão"}</PressButton>
+          <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Enviando…" feito={d.par ? "Proposta enviada!" : "Divisão salva!"} disabled={minha === atual && !d.proposta}>{d.par ? `Propor a ${d.par}` : "Salvar a divisão"}</PressButton>
         </form>
       </SettleModal>
     </section>

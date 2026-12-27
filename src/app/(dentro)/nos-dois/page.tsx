@@ -82,7 +82,7 @@ export default async function Pagina() {
         } : null}
         previsao={objetivo && marcas.length > 0 ? fraseDaPrevisao(prever(marcas, objetivo.valor - guardadoParaEle, hoje), hoje, "vocês chegam lá") : null}
       />
-      {objetivo && <Divisao key={`${objetivo.parte1}-${objetivo.proposta}`} dados={dadosDaDivisao(objetivo, marcas, mexeu, guardadoParaEle, eu.lado, par?.nome ?? null)} />}
+      {objetivo && <Divisao dados={dadosDaDivisao(objetivo, marcas, mexeu, guardadoParaEle, eu.lado, par?.nome ?? null)} />}
       {objetivo && (
         <Caminho
           objetivo={{ nome: objetivo.nome, base: objetivo.base, valor: objetivo.valor, guardado: guardadoParaEle, fotos: fotos.filter((m) => m.base === objetivo.base).map(foto), cartas: cartas.filter((c) => c.base === objetivo.base).map(carta) }}
@@ -129,7 +129,7 @@ export default async function Pagina() {
       </ul>
 
       {process.env.VAPID_PUBLICA && <Avisos chave={process.env.VAPID_PUBLICA} par={par?.nome ?? "seu par"} />}
-      {process.env.VAPID_PUBLICA && <Lembrete key={JSON.stringify(lembrete)} atual={lembrete} />}
+      {process.env.VAPID_PUBLICA && <Lembrete atual={lembrete} />}
       <SuaCor lado={eu.lado} minha={corDe(eu.cor)} doPar={corDe(par?.cor)} par={par?.nome ?? null} />
       <Conta nome={conta.nome} sobrenome={conta.sobrenome} email={conta.email} />
       <Seguranca temCodigo={conta.email ? null : conta.temCodigo} copia={temCofre() ? { ultima: copia && dia(copia.dia) } : null} />

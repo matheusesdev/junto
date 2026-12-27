@@ -84,8 +84,8 @@ export function Cerimonia({ novos, eu, tem, ao, provocar }: { novos: Novo[]; eu:
           <p className="cf-palco-fala">“{t.fala}”</p>
           <PressButton size="lg" fullWidth onClick={fechar}>{restam ? "Tem mais um!" : "Guardar na estante"}</PressButton>
           {provocar && provocar.restam > 0 && t.grupo !== "Os dois juntos" && (
-            <button type="button" className="cf-gabar" disabled={enviando || contou}
-              onClick={async () => { if (await enviar(() => mandarProvocacao(`Ganhei o troféu ${t.nome}. E você, vai deixar?`))) setContou(true); }}>
+            <button type="button" className={`cf-gabar${contou ? " is-feito" : ""}`} disabled={enviando || contou}
+              onClick={async () => { if (await enviar(() => mandarProvocacao(`Ganhei o troféu ${t.nome}. E você, vai deixar?`), null)) setContou(true); }}>
               {contou ? "Provocação mandada" : `Se gabar para ${provocar.par}`}
             </button>
           )}

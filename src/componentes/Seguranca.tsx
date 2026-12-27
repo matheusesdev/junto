@@ -13,7 +13,7 @@ export function Seguranca({ temCodigo, copia }: { temCodigo: boolean | null; cop
   const [senha, setSenha] = useState("");
   const [codigo, setCodigo] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
-  const { enviando, erro, enviar } = useEnvio();
+  const { fase, erro, enviar } = useEnvio();
   const abrir = () => { setSenha(""); setCodigo(null); setCopiado(false); setAberta(true); };
   return (
     <section className="ct-cartao is-claro cf-avisos">
@@ -42,7 +42,7 @@ export function Seguranca({ temCodigo, copia }: { temCodigo: boolean | null; cop
         {codigo ? (
           <div className="cf-form">
             <output className="cf-codigo">{codigo}</output>
-            <PressButton size="lg" fullWidth variant="outline" onClick={() => navigator.clipboard.writeText(codigo).then(() => setCopiado(true)).catch(() => {})}>{copiado ? "Copiado" : "Copiar"}</PressButton>
+            <PressButton size="lg" fullWidth variant="outline" fase={copiado ? "ok" : undefined} feito="Copiado!" onClick={() => navigator.clipboard.writeText(codigo).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 1800); }).catch(() => {})}>Copiar</PressButton>
             <PressButton size="lg" fullWidth onClick={() => setAberta(false)}>Já guardei</PressButton>
           </div>
         ) : (
@@ -53,14 +53,14 @@ export function Seguranca({ temCodigo, copia }: { temCodigo: boolean | null; cop
               if (!r.ok) return r.erro;
               setCodigo(r.valor);
               return null;
-            });
+            }, null);
           }}>
             <div className="ct-campo">
               <label htmlFor="senha-atual">Sua senha</label>
               <div className="cf-entrada"><input id="senha-atual" type="password" autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} /></div>
             </div>
             <p className="cf-erro" role="alert">{erro}</p>
-            <PressButton type="submit" size="lg" fullWidth disabled={enviando || !senha}>{enviando ? "Criando…" : "Criar código"}</PressButton>
+            <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Criando…" disabled={!senha}>Criar código</PressButton>
           </form>
         )}
       </SettleModal>

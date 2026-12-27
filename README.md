@@ -10,7 +10,7 @@ Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marco
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
-**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 153 testes automáticos**
+**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 158 testes automáticos**
 
 [![Trecho do vídeo de apresentação](docs/video/junto.gif)](docs/video/junto.mp4)
 
@@ -51,6 +51,13 @@ O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele �
 - **Meta logo no começo:** o passeio leva quem chega primeiro a criar a meta do casal, campo por campo, e a montar a cartela. O par encontra tudo pronto e responde à divisão.
 - **Treino:** a pessoa marca bolinhas de mentira para entender a lógica, sem salvar nada.
 - **Volta completa:** pote, meta pessoal, Nós dois, avisos, ranking e troféus. Dá para pular depois da cartela e rever pelo botão **?** em Metas.
+
+### Menu e botões
+
+- O menu encolhe quando a página desce e volta inteiro quando ela sobe. Encolhido, ficam só os ícones, com a mesma área de toque.
+- Cada ícone tem a própria animação ao chegar na aba: os quadros montam, o casal se aproxima, as espadas se cruzam, a taça sobe.
+- Arrastar o dedo para o lado troca de tela, na ordem do menu. A página acompanha o dedo e volta se a pessoa desistir.
+- Todo botão que salva responde: gira enquanto envia, pulsa com um ✓ quando o servidor confirma e treme quando não deu certo. O que some da tela, como um convite cancelado, vira um aviso curto.
 
 ### Guardar
 
@@ -204,7 +211,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 153 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 158 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

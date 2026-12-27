@@ -15,7 +15,7 @@ export type MesAberto = { mes: string; nome: string; combinado: { meta: number; 
 function Formulario({ meses, inicial, sugestao, pronto }: { meses: MesAberto[]; inicial: MesAberto; sugestao: number; pronto: () => void }) {
   const [mes, setMes] = useState(inicial.mes);
   const { valor, setValor, texto, campo, digitar } = useReais(inicial.combinado?.meta ?? sugestao);
-  const { enviando, erro, setErro, enviar } = useEnvio();
+  const { fase, erro, setErro, enviar } = useEnvio();
   return (
     <form className="cf-form" onSubmit={async (e) => {
       e.preventDefault();
@@ -38,14 +38,15 @@ function Formulario({ meses, inicial, sugestao, pronto }: { meses: MesAberto[]; 
         <p className="cf-dica">Pelo ritmo de vocês, {reais(sugestao)} dá trabalho sem ser impossível.</p>
       </div>
       <p className="cf-erro" role="alert">{erro}</p>
-      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Combinando…" : "Jogar em dupla"}</PressButton>
+      <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Combinando…" feito="Combinado!">Jogar em dupla</PressButton>
     </form>
   );
 }
 
 /** Convite para um mês sem disputa, ou o que já está combinado e ainda pode mudar. */
 export function CombinarDupla({ meses, sugestao, par }: { meses: MesAberto[]; sugestao: number; par: string }) {
-  const [abrindo, setAbrindo] = useState<MesAberto | null>(null);
+  // A lista fica como estava ao abrir: o mês combinado sai de `livres` antes de a janela fechar.
+  const [abrindo, setAbrindo] = useState<{ inicial: MesAberto; meses: MesAberto[] } | null>(null);
   const { enviando, erro, enviar } = useEnvio();
   const livres = meses.filter((m) => !m.combinado);
   return (
@@ -56,20 +57,20 @@ export function CombinarDupla({ meses, sugestao, par }: { meses: MesAberto[]; su
           <Handshake aria-hidden />
           <p>Em {m.nome} vocês jogam no mesmo time. A meta é <b>{reais(m.combinado!.meta)}</b>, combinada por {m.combinado!.quem}.</p>
           <span>
-            <button type="button" className="cf-link" onClick={() => setAbrindo(m)}>Mudar a meta</button>
-            <button type="button" className="cf-link" disabled={enviando} onClick={() => enviar(() => descombinarDupla(m.mes))}>Voltar à disputa</button>
+            <button type="button" className="cf-link" onClick={() => setAbrindo({ inicial: m, meses: [m] })}>Mudar a meta</button>
+            <button type="button" className="cf-link" disabled={enviando} onClick={() => enviar(() => descombinarDupla(m.mes), "Voltou a ser mês de disputa")}>Voltar à disputa</button>
           </span>
         </div>
       ))}
       {livres.length > 0 && (
         <>
           <p>{livres.length < meses.length ? `${livres[0].nome[0].toUpperCase() + livres[0].nome.slice(1)} ainda é de disputa.` : `Um mês sem disputa: você e ${par} contra uma meta só. Não tem campeão nem aposta, mas tem um troféu que só sai assim.`}</p>
-          <PressButton size="lg" variant="outline" onClick={() => setAbrindo(livres[0])}>{livres.length === 1 ? `Jogar ${livres[0].nome} em dupla` : "Combinar um mês em dupla"}</PressButton>
+          <PressButton size="lg" variant="outline" onClick={() => setAbrindo({ inicial: livres[0], meses: livres })}>{livres.length === 1 ? `Jogar ${livres[0].nome} em dupla` : "Combinar um mês em dupla"}</PressButton>
         </>
       )}
       {erro && <p className="cf-erro" role="alert">{erro}</p>}
       <SettleModal open={abrindo !== null} onClose={() => setAbrindo(null)} title="Mês em dupla" description={`${par} recebe um aviso. Dá para mudar até o dia 5 do mês combinado; depois, está valendo.`}>
-        {abrindo && <Formulario meses={abrindo.combinado ? [abrindo] : livres} inicial={abrindo} sugestao={sugestao} pronto={() => setAbrindo(null)} />}
+        {abrindo && <Formulario {...abrindo} sugestao={sugestao} pronto={() => setAbrindo(null)} />}
       </SettleModal>
     </section>
   );

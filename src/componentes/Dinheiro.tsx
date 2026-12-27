@@ -29,7 +29,7 @@ type Props = {
 
 function Conferir({ pronto, retirar }: { pronto: () => void; retirar: (valor: number) => void }) {
   const { valor, texto, campo, digitar } = useReais(null);
-  const { enviando, erro, setErro, enviar } = useEnvio();
+  const { fase, erro, setErro, enviar } = useEnvio();
   const [resultado, setResultado] = useState<ReturnType<typeof comparar> | null>(null);
   const [anotou, setAnotou] = useState(false);
   const router = useRouter();
@@ -52,7 +52,7 @@ function Conferir({ pronto, retirar }: { pronto: () => void; retirar: (valor: nu
         {resultado.tipo === "falta" && <p>Pode ser uma bolinha marcada antes de guardar o dinheiro, ou uma saída que ninguém anotou.</p>}
         {resultado.tipo === "sobra" && <p>Se foi a conta que rendeu, anote como rendimento. Se alguém guardou e esqueceu de marcar, é só marcar a bolinha.</p>}
         {resultado.tipo === "falta" && <PressButton size="lg" fullWidth onClick={() => retirar(resultado.quanto)}>Anotar uma retirada</PressButton>}
-        {resultado.tipo === "sobra" && <PressButton size="lg" fullWidth disabled={enviando} onClick={async () => { if (await enviar(() => anotarRendimento(resultado.quanto))) setAnotou(true); }}>{enviando ? "Anotando…" : `Anotar ${reais(resultado.quanto)} de rendimento`}</PressButton>}
+        {resultado.tipo === "sobra" && <PressButton size="lg" fullWidth fase={fase} indo="Anotando…" onClick={async () => { if (await enviar(() => anotarRendimento(resultado.quanto), null)) setAnotou(true); }}>{`Anotar ${reais(resultado.quanto)} de rendimento`}</PressButton>}
         {resultado.tipo === "sobra" && <PressButton size="lg" fullWidth variant="outline" onClick={() => { pronto(); router.push("/"); }}>Marcar bolinha</PressButton>}
         {erro && <p className="cf-erro" role="alert">{erro}</p>}
         <PressButton size="lg" fullWidth variant={resultado.tipo === "bateu" ? "primary" : "outline"} onClick={pronto}>{resultado.tipo === "bateu" ? "Fechar" : "Resolver depois"}</PressButton>
@@ -67,7 +67,7 @@ function Conferir({ pronto, retirar }: { pronto: () => void; retirar: (valor: nu
         if (!r.ok) return r.erro;
         setResultado(comparar(r.valor));
         return null;
-      });
+      }, null);
     }}>
       <div className="ct-campo">
         <label htmlFor="contado">Quanto há de verdade</label>
@@ -77,7 +77,7 @@ function Conferir({ pronto, retirar }: { pronto: () => void; retirar: (valor: nu
         </div>
       </div>
       <p className="cf-erro" role="alert">{erro}</p>
-      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Conferindo…" : "Conferir"}</PressButton>
+      <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Conferindo…">Conferir</PressButton>
     </form>
   );
 }
@@ -86,7 +86,7 @@ function Retirar({ inicial, saldo, objetivo, pronto }: { inicial: number | null;
   const { valor, texto, campo, digitar } = useReais(inicial);
   const [motivo, setMotivo] = useState("");
   const [destino, setDestino] = useState<"objetivo" | "outra" | null>(null);
-  const { enviando, erro, setErro, enviar } = useEnvio();
+  const { fase, erro, setErro, enviar } = useEnvio();
   return (
     <form className="cf-form" onInput={() => setErro(null)} onSubmit={async (e) => {
       e.preventDefault();
@@ -121,7 +121,7 @@ function Retirar({ inicial, saldo, objetivo, pronto }: { inicial: number | null;
         </div>
       )}
       <p className="cf-erro" role="alert">{erro}</p>
-      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Anotando…" : "Anotar retirada"}</PressButton>
+      <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Anotando…" feito="Retirada anotada!">Anotar retirada</PressButton>
     </form>
   );
 }
@@ -130,7 +130,7 @@ function Retirar({ inicial, saldo, objetivo, pronto }: { inicial: number | null;
 export function Dinheiro({ saldo, guardado, retirado, retiradas, quantas, rendeu, rendimentos, quantosRendimentos, ultima, objetivo }: Props) {
   const [janela, setJanela] = useState<{ tipo: "conferir" } | { tipo: "retirar"; valor: number | null } | null>(null);
   const [desfazer, setDesfazer] = useState<{ tipo: "retirada" | "rendimento"; id: string; valor: number; texto: string } | null>(null);
-  const { enviando, erro, setErro, enviar } = useEnvio();
+  const { fase, erro, setErro, enviar } = useEnvio();
   const fechar = () => setJanela(null);
   const r = ultima && situacao(ultima, saldo);
   return (
@@ -190,7 +190,7 @@ export function Dinheiro({ saldo, guardado, retirado, retiradas, quantas, rendeu
         footer={
           <>
             <PressButton size="lg" variant="outline" className="px-5" onClick={() => setDesfazer(null)}>Manter</PressButton>
-            <PressButton size="lg" className="px-5" disabled={enviando} onClick={async () => { if (desfazer && (await enviar(() => (desfazer.tipo === "rendimento" ? apagarRendimento : apagarRetirada)(desfazer.id)))) setDesfazer(null); }}>Desfazer</PressButton>
+            <PressButton size="lg" className="px-5" fase={fase} indo="Desfazendo…" feito="Desfeito!" onClick={async () => { if (desfazer && (await enviar(() => (desfazer.tipo === "rendimento" ? apagarRendimento : apagarRetirada)(desfazer.id)))) setDesfazer(null); }}>Desfazer</PressButton>
           </>
         }>
         {erro && <p className="cf-erro" role="alert">{erro}</p>}

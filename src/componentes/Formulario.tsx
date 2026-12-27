@@ -5,6 +5,7 @@ import { startTransition, useActionState, useEffect, useRef, useState, type Reac
 import type { EstadoFormulario } from "@/app/acoes";
 import { forcaDaSenha, problemaNaSenha, problemaNoAceite, problemaNoCadastro, problemaNoConvidado, problemaNoNome, problemaNoEmail, type DadosDoCadastro, type DadosDoConvidado, type Problema } from "@/lib/validar";
 import { PressButton } from "./easyui/PressButton";
+import { pausa, semInternet } from "./useEnvio";
 
 type Campo = {
   nome: string;
@@ -35,7 +36,7 @@ const CAIXAS = [
   { nome: "aceite", texto: <>Li a <a href="/privacidade" target="_blank">Política de privacidade</a> e aceito os <a href="/termos" target="_blank">Termos de uso</a>.</> },
 ];
 
-export function Formulario({ acao, campos, botao, enviando, conferir, caixas, children }: {
+export function Formulario({ acao, campos, botao, enviando, conferir, caixas, feito, pronto, children }: {
   acao: (e: EstadoFormulario, d: FormData) => Promise<EstadoFormulario>;
   campos: Campo[];
   botao: string;
@@ -43,9 +44,21 @@ export function Formulario({ acao, campos, botao, enviando, conferir, caixas, ch
   conferir?: keyof typeof CONFERIR;
   /** As duas caixas dos termos, logo antes do botão. */
   caixas?: boolean;
+  /** Para quando a página continua a mesma: o botão mostra `feito` e só então chama `pronto`. */
+  feito?: string;
+  pronto?: () => void;
   children?: ReactNode;
 }) {
-  const [estado, enviar, pendente] = useActionState(acao, null);
+  const [ok, setOk] = useState(false);
+  const [estado, enviar, pendente] = useActionState(async (antes: EstadoFormulario, dados: FormData) => {
+    const r = await acao(antes, dados).catch((e): EstadoFormulario => ({ erro: semInternet(e), campos: Object.fromEntries([...dados].filter(([k]) => !/senha/i.test(k)).map(([k, v]) => [k, String(v)])) }));
+    if (r || !pronto) return r;
+    setOk(true);
+    navigator.vibrate?.(12);
+    await pausa();
+    pronto();
+    return r;
+  }, null);
   const [daqui, setDaqui] = useState<Problema | null>(null);
   const [visiveis, setVisiveis] = useState(false);
   const [valores, setValores] = useState<Record<string, string>>({});
@@ -118,7 +131,7 @@ export function Formulario({ acao, campos, botao, enviando, conferir, caixas, ch
         );
       })}
       <p className="cf-erro" role="alert">{problema && ![...campos, ...(caixas ? CAIXAS : [])].some((c) => c.nome === problema.campo) ? problema.erro : null}</p>
-      <PressButton type="submit" size="lg" fullWidth disabled={pendente}>{pendente ? enviando : botao}</PressButton>
+      <PressButton type="submit" size="lg" fullWidth fase={ok ? "ok" : pendente ? "indo" : estado?.erro ? "erro" : undefined} indo={enviando} feito={feito}>{botao}</PressButton>
       {children}
     </form>
   );

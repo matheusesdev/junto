@@ -14,7 +14,8 @@ export function Lembrete({ atual }: { atual: Dados | null }) {
   const [tipo, setTipo] = useState(atual?.tipo ?? "mes");
   const [dia, setDia] = useState(atual?.dia ?? 5);
   const [hora, setHora] = useState(atual?.hora ?? 19);
-  const { enviando, erro, enviar } = useEnvio();
+  const { fase, enviando, erro, enviar } = useEnvio();
+  const desligar = useEnvio();
   const igual = atual !== null && atual.tipo === tipo && atual.hora === hora && (tipo === "dia" || atual.dia === dia);
   const mudarTipo = (t: Dados["tipo"]) => { setTipo(t); setDia(5); };
   return (
@@ -48,10 +49,10 @@ export function Lembrete({ atual }: { atual: Dados | null }) {
           </div>
         </div>
         <p className="cf-dica">Pode chegar até 15 minutos depois. Precisa dos avisos no celular ligados.</p>
-        <p className="cf-erro" role="alert">{erro}</p>
-        <PressButton type="submit" size="lg" disabled={enviando || igual}>{enviando ? "Salvando…" : igual ? "Lembrete ligado" : atual ? "Mudar lembrete" : "Ligar lembrete"}</PressButton>
+        <p className="cf-erro" role="alert">{erro ?? desligar.erro}</p>
+        <PressButton type="submit" size="lg" fase={fase} indo="Salvando…" feito="Lembrete salvo!" disabled={igual}>{igual ? "Lembrete ligado" : atual ? "Mudar lembrete" : "Ligar lembrete"}</PressButton>
       </form>
-      {atual && <button type="button" className="cf-link" disabled={enviando} onClick={() => enviar(() => salvarLembrete(null))}>Desligar lembrete</button>}
+      {atual && <button type="button" className="cf-link" disabled={enviando || desligar.enviando} onClick={() => desligar.enviar(() => salvarLembrete(null), "Lembrete desligado")}>{desligar.enviando ? "Desligando…" : "Desligar lembrete"}</button>}
     </section>
   );
 }
