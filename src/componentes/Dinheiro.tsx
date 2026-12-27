@@ -39,7 +39,7 @@ function Conferir({ pronto, retirar }: { pronto: () => void; retirar: (valor: nu
       <div className="cf-mandou" role="status">
         <Carinha humor="feliz" />
         <p className="cf-premio">{reais(resultado.quanto)} de graça!</p>
-        <p>Entrou no pote como bolinha dourada e conta para o objetivo. Ninguém ganha ponto por isso.</p>
+        <p>Entrou no pote como bolinha dourada e conta para a meta do casal. Ninguém ganha ponto por isso.</p>
         <PressButton size="lg" fullWidth onClick={pronto}>Fechar</PressButton>
       </div>
     );
@@ -93,7 +93,7 @@ function Retirar({ inicial, saldo, objetivo, pronto }: { inicial: number | null;
       if (!valor) return setErro("Digite quanto saiu.");
       if (valor > saldo) return setErro(`O pote tem ${reais(saldo)}. Não dá para tirar mais do que isso.`);
       if (!motivo.trim()) return setErro("Escreva para que foi.");
-      if (objetivo && !destino) return setErro("Escolha se foi gasto no objetivo ou em outra coisa.");
+      if (objetivo && !destino) return setErro("Escolha se foi gasto na meta ou em outra coisa.");
       if (await enviar(() => anotarRetirada({ valor, motivo, doObjetivo: destino === "objetivo" }))) pronto();
     }}>
       <div className="ct-campo">
@@ -110,13 +110,13 @@ function Retirar({ inicial, saldo, objetivo, pronto }: { inicial: number | null;
       {objetivo && (
         <div className="cf-destino">
           <div className="cf-escolha" role="group" aria-label="Onde foi gasto">
-            <button type="button" aria-pressed={destino === "objetivo"} onClick={() => { setDestino("objetivo"); setErro(null); }}>No objetivo</button>
+            <button type="button" aria-pressed={destino === "objetivo"} onClick={() => { setDestino("objetivo"); setErro(null); }}>Na meta do casal</button>
             <button type="button" aria-pressed={destino === "outra"} onClick={() => { setDestino("outra"); setErro(null); }}>Em outra coisa</button>
           </div>
           <p className="cf-dica" aria-live="polite">
-            {destino === "objetivo" ? <>Já foi gasto em {objetivo.nome}{objetivo.tevePassados && ", ou em um objetivo anterior"}: a barra do objetivo não desce.</>
+            {destino === "objetivo" ? <>Já foi gasto em {objetivo.nome}{objetivo.tevePassados && ", ou em uma meta anterior"}: a barra da meta não desce.</>
               : destino === "outra" ? <>A barra de {objetivo.nome} desce {valor ? reais(valor) : "esse valor"}.</>
-              : <>O objetivo de agora é {objetivo.nome}.</>}
+              : <>A meta de agora é {objetivo.nome}.</>}
           </p>
         </div>
       )}
@@ -172,7 +172,7 @@ export function Dinheiro({ saldo, guardado, retirado, retiradas, quantas, rendeu
               <li key={s.id}>
                 <span><b>Rendimento</b><small><span className={`cf-quem p${s.dono}`}>{s.quem}</span>, {s.quando}</small></span>
                 <em>+{reais(s.valor)}</em>
-                <button type="button" className="cf-link" aria-label={`Desfazer o rendimento de ${reais(s.valor)}`} onClick={() => { setErro(null); setDesfazer({ tipo: "rendimento", id: s.id, valor: s.valor, texto: `${reais(s.valor)} saem do pote e do objetivo.` }); }}>Desfazer</button>
+                <button type="button" className="cf-link" aria-label={`Desfazer o rendimento de ${reais(s.valor)}`} onClick={() => { setErro(null); setDesfazer({ tipo: "rendimento", id: s.id, valor: s.valor, texto: `${reais(s.valor)} saem do pote e da meta.` }); }}>Desfazer</button>
               </li>
             ))}
           </ul>

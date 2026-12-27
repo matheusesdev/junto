@@ -8,8 +8,8 @@ import { useReais } from "./useReais";
 
 const SUGESTOES = [500, 1000, 2000, 5000, 10000];
 
-/** Escolha da meta: o valor ganha os pontos de milhar enquanto a pessoa digita. */
-export function Meta({ inicial, botao }: { inicial?: number; botao: string }) {
+/** Escolha do valor da cartela: ele ganha os pontos de milhar enquanto a pessoa digita. */
+export function Meta({ inicial, botao }: { inicial?: number | null; botao: string }) {
   const [estado, enviar, pendente] = useActionState(novaCartela, null);
   const { valor, setValor, texto, campo, digitar } = useReais(inicial ?? null);
   // Enquanto digita "2" a caminho de "2.000", ainda não é erro.
@@ -36,7 +36,7 @@ export function Meta({ inicial, botao }: { inicial?: number; botao: string }) {
       }}
     >
       <div className="ct-campo">
-        <label htmlFor="meta">Sua meta</label>
+        <label htmlFor="meta">Valor desta cartela</label>
         <div className={`cf-entrada${erro ? " is-erro" : ""}`} onClick={() => campo.current?.focus()}>
           <span aria-hidden>R$</span>
           <input
@@ -56,7 +56,7 @@ export function Meta({ inicial, botao }: { inicial?: number; botao: string }) {
           <span aria-hidden className="cf-centavos">,00</span>
         </div>
       </div>
-      <div className="cf-sugestoes" role="group" aria-label="Metas prontas">
+      <div className="cf-sugestoes" role="group" aria-label="Valores prontos">
         {SUGESTOES.map((v) => (
           <button key={v} type="button" aria-pressed={valor === v} aria-label={reais(v)} onClick={() => escolher(v)}>{milhar(v)}</button>
         ))}

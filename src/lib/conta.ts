@@ -4,6 +4,7 @@ import { banco, DO_CASAL, transacao } from "./banco";
 import { conferirSenha, travarCasal, type Eu, type Resultado } from "./contas";
 import { VERSAO } from "./termos";
 import { PARA_OBJETIVO } from "./dinheiro";
+import { acertarRegua } from "./divisao";
 import { ordemDo } from "./marcos";
 import { limparNome, problemaNoNome, type Problema } from "./validar";
 
@@ -25,7 +26,7 @@ export async function mudarNome(usuarioId: number, d: { nome: string; sobrenome:
 /** Tudo o que o Juntô tem de uma pessoa, e só dela. O que o par escreveu para ela não entra: é do par. */
 export async function dadosDaPessoa(usuarioId: number): Promise<Record<string, unknown>> {
   const um = async (sql: string) => (await banco().query(sql, [usuarioId])).rows;
-  const [conta, sessoes, aparelhos, cartelas, bolinhas, retiradas, rendimentos, conferencias, apostas, provocacoes, bilhetes, fotos, meses, trofeus, lembrete, objetivo] = await Promise.all([
+  const [conta, sessoes, aparelhos, cartelas, bolinhas, retiradas, rendimentos, conferencias, apostas, provocacoes, bilhetes, fotos, meses, trofeus, lembrete, objetivo, pessoais, convite] = await Promise.all([
     um("select nome, sobrenome, email, login as usuario, criado_em, termos_versao, termos_em from usuarios where id = $1"),
     um("select expira_em from sessoes where usuario_id = $1 and expira_em > now() order by 1"),
     um("select a.endpoint as endereco from aparelhos a join sessoes s on s.token_hash = a.sessao_hash where s.usuario_id = $1"),
@@ -41,12 +42,15 @@ export async function dadosDaPessoa(usuarioId: number): Promise<Record<string, u
     um("select to_jsonb(t) - 'casal_id' - 'usuario_id' as l from meses_em_dupla t where usuario_id = $1 order by mes"),
     um("select to_jsonb(t) - 'usuario_id' as l from trofeus t where usuario_id = $1 order by chave"),
     um("select to_jsonb(t) - 'usuario_id' as l from lembretes t where usuario_id = $1"),
-    um("select o.nome, o.valor, o.prazo::text from objetivo o join usuarios u on u.casal_id = o.casal_id where u.id = $1"),
+    um("select o.nome, o.valor, o.prazo::text, case u.lado when 1 then o.parte1 else 100 - o.parte1 end as minha_porcentagem from objetivo o join usuarios u on u.casal_id = o.casal_id where u.id = $1"),
+    um(`select m.nome, m.valor, m.criada_em, m.terminada_em, coalesce((select json_agg(json_build_object('valor', b.valor, 'marcada_em', b.marcada_em) order by b.marcada_em) from bolinhas_pessoais b where b.meta_id = m.id and b.marcada_em is not null), '[]') as bolinhas_marcadas
+          from metas_pessoais m where m.usuario_id = $1 order by m.id`),
+    um("select email, expira_em from convites where de = $1 and email is not null and expira_em > now()"),
   ]);
   const soltar = (linhas: { l: unknown }[]) => linhas.map((x) => x.l);
   return {
     conta: conta[0], entradas_abertas: sessoes, aparelhos_com_avisos: aparelhos, cartelas, bolinhas_marcadas: bolinhas, retiradas, rendimentos: soltar(rendimentos), conferencias,
-    apostas, provocacoes_enviadas: provocacoes, bilhetes_escritos: bilhetes, fotos_do_caminho: fotos, meses_em_dupla: soltar(meses), trofeus: soltar(trofeus), lembrete: soltar(lembrete)[0] ?? null, objetivo_do_casal: objetivo[0] ?? null,
+    apostas, provocacoes_enviadas: provocacoes, bilhetes_escritos: bilhetes, fotos_do_caminho: fotos, meses_em_dupla: soltar(meses), trofeus: soltar(trofeus), lembrete: soltar(lembrete)[0] ?? null, meta_do_casal: objetivo[0] ?? null, metas_pessoais: pessoais, convite_enviado: convite[0] ?? null,
   };
 }
 
@@ -107,7 +111,12 @@ export async function apagarConta(eu: Eu, senha: string): Promise<Resultado<{ em
     await c.query("delete from usuarios where id = $1", [eu.id]);
     const par = pessoas.find((p) => p.id !== eu.id)?.id ?? null;
     if (par === null) await c.query("delete from casais where id = $1", [conferida.valor.casal]);
-    else await acertarBase(c, conferida.valor.casal, total);
+    else {
+      await acertarBase(c, conferida.valor.casal, total);
+      // A divisão era um acordo dos dois. Se outra pessoa entrar, combinam de novo.
+      await c.query("update objetivo set parte1 = 50, proposta = null, proposta_de = null where casal_id = $1", [conferida.valor.casal]);
+      await acertarRegua(c, conferida.valor.casal);
+    }
     return { ok: true, valor: { email: quem.email, par } };
   });
 }

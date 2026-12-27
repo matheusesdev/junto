@@ -32,7 +32,7 @@ export async function escreverBilhete(eu: Eu, d: { base: number; parte: number; 
       `select o.nome, ${CHEGOU} as chegou from objetivo o, (select $2::int as base, $3::int as parte) b where o.casal_id = $1 and o.base = b.base`,
       [eu.casal, d.base, d.parte],
     );
-    if (!rows[0]) return { ok: false, erro: "Vocês já estão em outro objetivo. Feche e abra de novo." };
+    if (!rows[0]) return { ok: false, erro: "Vocês já estão em outra meta. Feche e abra de novo." };
     if (rows[0].chegou) return { ok: false, erro: "Vocês já chegaram neste ponto. Escreva para o próximo." };
     const r = await c.query<{ novo: boolean }>(
       `insert into bilhetes (de, base, objetivo, parte, texto) values ($1, $2, $3, $4, $5)
@@ -53,5 +53,5 @@ export async function abrirBilhete(eu: Eu, id: string): Promise<void> {
 }
 export async function avisarBilhete(eu: { id: number; nome: string }, parte: number): Promise<void> {
   const par = await parceiroDe(eu.id);
-  if (par) await enviar(await aparelhosDe(par.id), { titulo: `${eu.nome} escreveu um bilhete para você ✉️`, corpo: `Ele só abre quando vocês chegarem a ${parte}% do objetivo.`, url: "/nos-dois#caminho" });
+  if (par) await enviar(await aparelhosDe(par.id), { titulo: `${eu.nome} escreveu um bilhete para você ✉️`, corpo: `Ele só abre quando vocês chegarem a ${parte}% da meta.`, url: "/nos-dois#caminho" });
 }

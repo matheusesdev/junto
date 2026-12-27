@@ -2,17 +2,17 @@ import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { PoolClient } from "pg";
 import { banco, transacao } from "./banco";
 import { conferirSenha, gerarHash, hashDoToken, porNoCasal, type Resultado, type Usuario } from "./contas";
-import { gastarConvite, lerConvite } from "./convites";
+import { gastarConvite, gastarConviteDoEmail, lerConvite, lerConviteDoEmail } from "./convites";
+import { chegou } from "./divisao";
 import { mandar, type Carta } from "./email";
+import { podeEnviar } from "./envios";
 import { VERSAO } from "./termos";
-import { limparEmail, limparNome, problemaNaSenha, problemaNoCadastro, problemaNoEmail, type DadosDoCadastro, type Problema } from "./validar";
+import { limparEmail, limparNome, problemaNaSenha, problemaNoCadastro, problemaNoConvidado, problemaNoEmail, type DadosDoCadastro, type DadosDoConvidado, type Problema } from "./validar";
 
 const MINUTOS = 10, TENTATIVAS = 5, REENVIOS = 4, ESPERA = 60;
-/** Por endereço, a cada hora; e no total, por dia. O Gmail para em 500 por dia. */
-const POR_HORA = 5, POR_DIA = 450;
 
 type Tipo = "conta" | "senha" | "email";
-type NovaConta = { nome: string; sobrenome: string; senhaHash: string; convite: string | null; termos: { versao: string; em: string } };
+type NovaConta = { nome: string; sobrenome: string; senhaHash: string; convite: string | null; par?: string | null; termos: { versao: string; em: string } };
 export type Pedido = { tipo: Tipo; email: string };
 export type Falha = { ok: false; erro: string; campo?: string };
 type Mandar = (c: Carta) => Promise<boolean>;
@@ -40,23 +40,6 @@ function carta(tipo: Tipo, para: string, serve: boolean, codigo: string): Carta 
   return { para, assunto, codigo, linhas: [abertura, `Ele vale por ${MINUTOS} minutos. O Juntô nunca pede este código por mensagem ou ligação.`, "Se não foi você, ignore este e-mail. Sem o código, nada acontece."] };
 }
 
-/** Anota mais um envio, ou diz por que não dá. */
-async function podeEnviar(email: string, deVerdade: boolean): Promise<string | null> {
-  return transacao(async (c) => {
-    await c.query("select pg_advisory_xact_lock(110011)"); // um de cada vez, para o limite valer com pedidos juntos
-    await c.query("delete from envios where em < now() - interval '1 day'");
-    const para = hashDoToken(email);
-    const { rows } = await c.query<{ hora: number; dia: number }>(
-      "select (count(*) filter (where para = $1 and em > now() - interval '1 hour'))::int as hora, (count(*) filter (where de_verdade))::int as dia from envios",
-      [para],
-    );
-    if (rows[0].hora >= POR_HORA) return "Já enviamos vários códigos para esse e-mail. Espere uma hora e tente de novo.";
-    if (rows[0].dia >= POR_DIA) return "Muita gente entrou no Juntô hoje e chegamos ao limite de e-mails. Tente de novo amanhã.";
-    await c.query("insert into envios (para, de_verdade) values ($1, $2)", [para, deVerdade]);
-    return null;
-  });
-}
-
 async function guardar(d: { tipo: Tipo; email: string; serve: boolean; usuarioId?: number; dados?: NovaConta }): Promise<{ token: string; codigo: string }> {
   const token = randomBytes(32).toString("base64url"), codigo = novoCodigo();
   await apagarVencidas();
@@ -72,6 +55,7 @@ export async function apagarVencidas(): Promise<void> {
   await banco().query("delete from envios where em < now() - interval '1 day'");
   await banco().query("delete from tentativas where em < now() - interval '1 day'");
   await banco().query("delete from confirmacoes where expira_em < now()");
+  await banco().query("delete from convites where expira_em < now()"); // leva junto o e-mail de quem não aceitou
 }
 export const esquecerPedido = (token: string) => banco().query("delete from confirmacoes where token_hash = $1", [hashDoToken(token)]);
 
@@ -88,7 +72,7 @@ export async function pedirConta(d: DadosDoCadastro & { convite: string | null }
   const serve = !(await temConta(email));
   const limite = await podeEnviar(email, true);
   if (limite) return { ok: false, erro: limite };
-  const { token, codigo } = await guardar({ tipo: "conta", email, serve, dados: serve ? { nome: limparNome(d.nome), sobrenome: limparNome(d.sobrenome), senhaHash, convite: d.convite, termos: { versao: VERSAO, em: new Date().toISOString() } } : undefined });
+  const { token, codigo } = await guardar({ tipo: "conta", email, serve, dados: serve ? { nome: limparNome(d.nome), sobrenome: limparNome(d.sobrenome), senhaHash, convite: d.convite, par: d.convite ? null : limparEmail(d.emailPar ?? "") || null, termos: { versao: VERSAO, em: new Date().toISOString() } } : undefined });
   if (await enviar(carta("conta", email, serve, codigo))) return { ok: true, valor: token };
   await esquecerPedido(token);
   return { ok: false, erro: NAO_FOI };
@@ -151,7 +135,7 @@ export async function reenviar(token: string, enviar: Mandar = mandar): Promise<
   return { ok: true, valor: null };
 }
 
-export type Confirmado = { tipo: Tipo; usuario: Usuario; comPar: boolean; emailAntigo: string | null; senhaDe: string | null };
+export type Confirmado = { tipo: Tipo; usuario: Usuario; comPar: boolean; convidar: string | null; emailAntigo: string | null; senhaDe: string | null };
 
 /** Confere o código e faz o que ele autoriza: criar a conta, trocar a senha ou trocar o e-mail. */
 export async function confirmar(token: string, digitado: string, nova?: { senha: string; confirmaSenha: string }): Promise<Resultado<Confirmado> | Falha> {
@@ -187,11 +171,12 @@ async function cumprir(c: PoolClient, tokenHash: string, { tipo, email }: Pedido
   if (!(await c.query("delete from confirmacoes where token_hash = $1", [tokenHash])).rowCount) return { ok: false, erro: "Esse código já foi usado." };
   const PESSOA = "id, nome, casal_id as casal, lado";
   if (tipo === "conta") {
-    const { convite, ...conta } = p.dados!;
+    const { convite, par, ...conta } = p.dados!;
     const casal = convite ? await gastarConvite(c, convite) : null;
     const usuario = convite && !casal ? null : await porNoCasal(c, casal, { ...conta, email });
     if (!usuario) return { ok: false, erro: "Esse convite não vale mais. Peça outro link ao seu par." };
-    return { ok: true, valor: { tipo, usuario, comPar: casal !== null, emailAntigo: null, senhaDe: null } };
+    if (casal !== null) await chegou(c, casal, usuario.lado);
+    return { ok: true, valor: { tipo, usuario, comPar: casal !== null, convidar: par ?? null, emailAntigo: null, senhaDe: null } };
   }
   const antes = (await c.query<{ email: string | null }>("select email from usuarios where id = $1 for update", [p.usuario_id])).rows[0];
   const { rows } = tipo === "senha"
@@ -201,7 +186,34 @@ async function cumprir(c: PoolClient, tokenHash: string, { tipo, email }: Pedido
   if (!rows[0]) return { ok: false, erro: "Esse código não vale mais. Comece de novo." };
   if (tipo === "senha") await c.query("delete from sessoes where usuario_id = $1", [p.usuario_id]);
   await c.query("delete from confirmacoes where usuario_id = $1", [p.usuario_id]);
-  return { ok: true, valor: { tipo, usuario: rows[0], comPar: false, emailAntigo: tipo === "email" ? antes.email : null, senhaDe: tipo === "senha" ? email : null } };
+  return { ok: true, valor: { tipo, usuario: rows[0], comPar: false, convidar: null, emailAntigo: tipo === "email" ? antes.email : null, senhaDe: tipo === "senha" ? email : null } };
+}
+
+/**
+ * Quem recebeu o convite por e-mail: a prova que veio na mensagem já mostra que o endereço é da pessoa, então a conta nasce sem código.
+ * O e-mail é o do convite, nunca o que vier da tela.
+ */
+export async function aceitarPeloEmail(d: DadosDoConvidado & { convite: string; prova: string }): Promise<Resultado<Usuario> | Falha> {
+  const vencido = { ok: false, erro: "Esse convite não vale mais. Peça outro ao seu par." } as const;
+  const convite = await lerConviteDoEmail(d.convite, d.prova);
+  if (!convite) return vencido;
+  const problema = problemaNoConvidado(d, convite.email);
+  if (problema) return falha(problema);
+  const senhaHash = await gerarHash(d.senha);
+  try {
+    return await transacao(async (c): Promise<Resultado<Usuario>> => {
+      const gasto = await gastarConviteDoEmail(c, d.convite, d.prova);
+      if (!gasto) return vencido;
+      const usuario = await porNoCasal(c, gasto.casal, { nome: limparNome(d.nome), sobrenome: limparNome(d.sobrenome), senhaHash, email: gasto.email, termos: { versao: VERSAO, em: new Date().toISOString() } });
+      if (!usuario) return vencido;
+      await c.query("delete from confirmacoes where email = $1 and tipo = 'conta'", [gasto.email]);
+      await chegou(c, gasto.casal, usuario.lado);
+      return { ok: true, valor: usuario };
+    });
+  } catch (erro) {
+    if ((erro as { constraint?: string }).constraint === "usuarios_email") return { ok: false, erro: "Esse e-mail já tem conta. Toque em \"Já tenho conta\" para entrar e aceitar o convite." };
+    throw erro;
+  }
 }
 
 /** Quem tinha o e-mail antigo fica sabendo, para o caso de não ter sido a própria pessoa. */

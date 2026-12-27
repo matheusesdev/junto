@@ -6,7 +6,11 @@ import { Meta } from "@/componentes/Meta";
 import { Hoje, LembrarDeConferir, PrimeirosPassos, type ItemDeHoje } from "@/componentes/Hoje";
 import { Retrospectiva } from "@/componentes/retrospectiva/Retrospectiva";
 import { DesafioDaSemana } from "@/componentes/DesafioDaSemana";
+import { Objetivo } from "@/componentes/Objetivo";
+import { Proposta } from "@/componentes/Divisao";
 import { cartelaAtual, todasAsMarcas } from "@/lib/cartelas";
+import { conviteDe } from "@/lib/convites";
+import { cartelaSugerida, dadosDaDivisao, emReais, minhaParte } from "@/lib/partes";
 import { dadosDaConta } from "@/lib/contas";
 import { desafios } from "@/lib/desafios";
 import { retrospectivas } from "@/lib/anos";
@@ -17,22 +21,44 @@ import { PlacarDaDupla } from "@/componentes/PlacarDaDupla";
 import { conferencias, rendimentos, retiradas } from "@/lib/dinheiro";
 import { duplas } from "@/lib/dupla";
 import { andamentoDaDupla, faltaDoMes } from "@/lib/duplas";
-import { movimentos } from "@/lib/pote";
+import { movimentos, paraObjetivo } from "@/lib/pote";
 import { anoEmDestaque, anosComRetrospectiva } from "@/lib/retrospectiva";
-import { fraseDaPrevisao, hojeAqui, nomeDoMes, prever, reais, semanaDe } from "@/lib/regras";
+import { fraseDaPrevisao, hojeAqui, META_MAXIMA, nomeDoMes, prever, reais, semanaDe } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id)]);
+  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal)]);
+
+  const mexeu = movimentos(saidas, rendeu);
+  const divisao = objetivo && dadosDaDivisao(objetivo, marcas, mexeu, paraObjetivo(marcas.reduce((a, m) => a + m.valor, 0), objetivo.base, mexeu), eu.lado, par?.nome ?? null);
+  const minhaFatia = objetivo && emReais(objetivo.valor, objetivo.parte1)[eu.lado - 1];
+  const jaFiz = divisao?.guardou[eu.lado - 1] ?? 0;
+  const faltaNaParte = minhaFatia === null ? 0 : Math.max(0, minhaFatia - jaFiz);
+  const sugerida = cartelaSugerida(faltaNaParte);
+  // Uma parte grande não cabe numa cartela só: explica antes, para o valor preenchido não parecer engano.
+  const emEtapas = sugerida !== null && faltaNaParte > META_MAXIMA && ` Cada cartela vai até ${reais(META_MAXIMA)}: ao completar uma, você monta a próxima.`;
+  const pedido = divisao?.proposta && !divisao.proposta.minha && <section className="ct-cartao is-claro"><Proposta dados={divisao} /></section>;
 
   if (!cartela)
-    return (
-      <section className="ct-cartao is-claro cf-pilha">
-        <h2 className="ct-h2">Quanto você quer guardar, {eu.nome}?</h2>
-        <p>As bolinhas de 5, 10, 20, 50 e 100 da sua cartela vão somar esse valor.</p>
-        <Meta key="primeira" botao="Montar minha cartela" />
-      </section>
+    return objetivo ? (
+      <>
+        {pedido}
+        <section className="ct-cartao is-claro cf-pilha">
+          <h2 className="ct-h2">Sua parte é {reais(minhaFatia!)}</h2>
+          <p>São {minhaParte(objetivo.parte1, eu.lado)}% de <b>{objetivo.nome}</b>, que custa {reais(objetivo.valor)}. Monte a cartela com as bolinhas que você vai marcar.{emEtapas}</p>
+          <Meta key={`parte-${sugerida}`} inicial={sugerida} botao="Montar minha cartela" />
+        </section>
+      </>
+    ) : (
+      <>
+        <Objetivo dados={null} previsao={null} plano={null} dupla={{ lado: eu.lado, par: par?.nome ?? null }} />
+        <details className="ct-cartao is-claro cf-trocar">
+          <summary><span className="ct-h2">Começar sem uma meta</span><ChevronDown aria-hidden /></summary>
+          <p>Monte só a sua cartela agora e escolham a meta do casal depois.</p>
+          <Meta key="primeira" botao="Montar minha cartela" />
+        </details>
+      </>
     );
 
   const falta = cartela.bolinhas.reduce((a, b) => a + (b.marcada ? 0 : b.valor), 0);
@@ -46,10 +72,10 @@ export default async function Pagina() {
   const jaFez = (lado: number) => marcas.filter((m) => m.lado === lado && (desafio.atual.chave === "mesmoDia" ? m.dia === hoje : semanaDe(m.dia) === desafio.atual.semana)).length >= pedeOsDois!;
   const quemFalta = !pedeOsDois || !par ? null : jaFez(eu.lado) && !jaFez(par.lado) ? `Você já fez a sua parte. Falta ${par.nome}.` : !jaFez(eu.lado) && jaFez(par.lado) ? `${par.nome} já guardou. Falta você.` : null;
   const destaque = anoEmDestaque(hoje);
-  const anos = await retrospectivas(eu.casal, anosComRetrospectiva(marcas, hoje).filter((a) => a === destaque), hoje, marcas, movimentos(saidas, rendeu), par !== null);
+  const anos = await retrospectivas(eu.casal, anosComRetrospectiva(marcas, hoje).filter((a) => a === destaque), hoje, marcas, mexeu, par !== null);
   const dupla = par && emDupla.get(hoje.slice(0, 7));
   const faltaConferir = marcas.length > 0 && !contadas.at(-1)?.dia.startsWith(hoje.slice(0, 7));
-  const passos = primeirosPassos({ bolinha: minhas.length > 0, objetivo: objetivo !== null, bilhete: sobre.bilhete, avisos: sobre.avisos }, par?.nome ?? null);
+  const passos = primeirosPassos({ bolinha: minhas.length > 0, objetivo: objetivo !== null, bilhete: sobre.bilhete, avisos: sobre.avisos, convidou: convite !== null }, par?.nome ?? null);
   const feitos = passos.filter((p) => p.feito).length;
   const nomes: [string, string] = [pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"];
   const andou = dupla && andamentoDaDupla(marcas, dupla);
@@ -77,17 +103,24 @@ export default async function Pagina() {
         <section className="ct-cartao cf-pilha">
           <RocketPartyPopper />
           <h2 className="ct-h2">Cartela completa, {eu.nome}!</h2>
-          <p>Você bateu a meta. O valor continua no total de vocês; escolha a meta da próxima cartela.</p>
-          <Meta key="proxima" botao="Começar nova cartela" />
+          <p>{objetivo && faltaNaParte === 0 ? `E a sua parte de ${objetivo.nome} está completa. Se quiser, siga guardando.` : objetivo ? `Faltam ${reais(faltaNaParte)} para a sua parte de ${objetivo.nome}.` : "O valor continua no total de vocês. Escolha o valor da próxima."}{emEtapas}</p>
+          <Meta key={`proxima-${sugerida}`} inicial={sugerida} botao="Começar nova cartela" />
         </section>
       )}
       {!conta.email && <p className="ct-aviso"><span>Agora o Juntô entra com e-mail. <Link href="/nos-dois#conta">Cadastre o seu</Link>, leva um minuto.</span></p>}
+      {pedido}
       <Hoje itens={lista} />
-      <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} />
+      <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} parte={objetivo && (
+        <Link href="/nos-dois#divisao" className="cf-minha-parte">
+          <span>Sua parte de <b>{objetivo.nome}</b>, {minhaParte(objetivo.parte1, eu.lado)}%</span>
+          {/* Com a cartela do tamanho da parte, os dois números seriam os mesmos. */}
+          {cartela.meta !== minhaFatia && <span className="ct-num"><b>{reais(jaFiz)}</b> de {reais(minhaFatia!)}</span>}
+        </Link>
+      )} />
       {marcadas === 0 && (
         <details className="ct-cartao is-claro cf-trocar" key={`trocar-${cartela.id}`}>
-          <summary><span className="ct-h2">Mudar a meta</span><ChevronDown aria-hidden /></summary>
-          <p>Hoje ela é de {reais(cartela.meta)}. Dá para trocar enquanto nenhuma bolinha estiver marcada.</p>
+          <summary><span className="ct-h2">Mudar o valor da cartela</span><ChevronDown aria-hidden /></summary>
+          <p>Hoje ele é de {reais(cartela.meta)}. Dá para trocar enquanto nenhuma bolinha estiver marcada.</p>
           <Meta inicial={cartela.meta} botao="Montar outra cartela" />
         </details>
       )}

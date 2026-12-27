@@ -63,7 +63,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
   const par = provocar?.par ?? "Seu par";
   return (
     <>
-      <AccessibleDialog open={atual !== null} onOpenChange={(a) => !a && fechar()} label={atual?.tipo === "mes" ? "Resultado do mês" : atual?.tipo === "desafio" ? "Desafio da semana" : atual?.tipo === "marco" ? "Caminho do objetivo" : atual?.tipo === "bilhete" ? `Bilhete de ${par}` : `Surpresa de ${par}`} className="cf-surpresa">
+      <AccessibleDialog open={atual !== null} onOpenChange={(a) => !a && fechar()} label={atual?.tipo === "mes" ? "Resultado do mês" : atual?.tipo === "desafio" ? "Desafio da semana" : atual?.tipo === "marco" ? "Caminho da meta" : atual?.tipo === "bilhete" ? `Bilhete de ${par}` : `Surpresa de ${par}`} className="cf-surpresa">
         {atual && (
           <>
             <div className="cf-surpresa-fala" aria-live="polite">

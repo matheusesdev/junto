@@ -10,6 +10,8 @@ import * as b from "@/lib/bilhetes";
 import { apagarConta, meusDados } from "@/lib/conta";
 import { acordar } from "@/lib/acordar";
 import { copiarSeFalta, lacradoDe, montarCopia, TABELAS } from "@/lib/copias";
+import { apagarMetaPessoal, criarMetaPessoal, marcarPessoal, metaPessoal, metasFeitas, mudarMetaPessoal, proximaEtapa, terminarMetaPessoal } from "@/lib/pessoal";
+import { proporDivisao, responderDivisao } from "@/lib/divisao";
 import { esconderPassos, sobrePassos } from "@/lib/passos";
 import { combinar, descombinar, duplas } from "@/lib/dupla";
 import { restaurar } from "../scripts/restaurar.mjs";
@@ -29,7 +31,7 @@ const jpeg = Buffer.from("ffd8ffe000", "hex");
 describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   const limpar = () => banco().query("truncate casais, usuarios, sessoes, cartelas, bolinhas, objetivo, copias, bilhetes restart identity cascade");
   const encher = async (id: number, meta: number) => {
@@ -49,7 +51,8 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   /** Tudo o que há de um casal no banco. */
   const tudoDe = async (casal: number) => {
     const { zip, lacrado } = await montarCopia({ casal, planilha: new Uint8Array() });
-    return { dados: JSON.parse(strFromU8(unzipSync(zip)["dados.json"])), lacrado: JSON.parse(strFromU8(lacrado)) };
+    const pessoais = (await banco().query("select m.*, b.id as bolinha, b.marcada_em from metas_pessoais m join bolinhas_pessoais b on b.meta_id = m.id join usuarios u on u.id = m.usuario_id where u.casal_id = $1 order by b.id", [casal])).rows;
+    return { dados: JSON.parse(strFromU8(unzipSync(zip)["dados.json"])), lacrado: JSON.parse(strFromU8(lacrado)), pessoais };
   };
   const comConexao = async (fazer: (c: PoolClient) => Promise<void>) => { const c = await banco().connect(); try { await fazer(c); } finally { c.release(); } };
   let vizinhos: Awaited<ReturnType<typeof tudoDe>>;
@@ -73,6 +76,8 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     await d.retirar(DUDA, { valor: 15, motivo: "Feira", doObjetivo: false });
     await combinar(DUDA, { mes: "2027-01", meta: 500 }, "2026-12-20");
     await j.erguerTrofeus(CAIO.id, ["primeira"]);
+    await criarMetaPessoal(CAIO.id, { nome: "Segredo do Caio", valor: 300 });
+    await marcarPessoal(CAIO.id, [(await metaPessoal(CAIO.id))!.bolinhas[0].id], true);
     vizinhos = await tudoDe(VIZINHOS);
   });
   afterEach(async () => { expect(await tudoDe(VIZINHOS)).toEqual(vizinhos); });
@@ -331,6 +336,94 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     await expect(banco().query("insert into apostas (mes, premio, usuario_id, casal_id) values ('2026-01', 'x', $1, $2)", [ANA.id, VIZINHOS])).rejects.toThrow(/apostas_usuario_id_fkey/);
   });
 
+  it("divisão: com os dois, só vale quando o outro aceita", async () => {
+    const ana = { ...ANA, lado: 1 as const }, beto = { ...BETO, lado: 2 as const };
+    const como = async () => { const o = (await j.objetivoAtual(CASAL))!; return [o.parte1, o.proposta, o.propostaDe]; };
+    expect((await proporDivisao(ana, 30)).ok).toBe(false); // ainda sem meta
+    // Criar já com 30/70 não decide pelo outro.
+    expect(await j.definirObjetivo(CASAL, { nome: "Casa", valor: 40000, novo: false, divisao: { lado: 1, minha: 30 } })).toEqual({ ok: true, valor: { propos: true } });
+    expect(await como()).toEqual([50, 30, 1]);
+    for (const p of [5, 95, 33, NaN]) expect((await proporDivisao(ana, p)).ok).toBe(false);
+    expect((await responderDivisao(ana, true, 30)).ok).toBe(false); // ninguém aceita a própria proposta
+    expect((await responderDivisao(beto, true, 40)).ok).toBe(false); // mudou enquanto ele olhava
+    expect((await responderDivisao(beto, true, 30)).ok).toBe(true);
+    expect(await como()).toEqual([30, null, null]);
+    // A porcentagem é sempre a de quem pede: 60 para o Beto é 40 para a Ana.
+    await proporDivisao(beto, 60);
+    expect(await como()).toEqual([30, 40, 2]);
+    expect((await responderDivisao(ana, false, 40)).ok).toBe(true);
+    expect(await como()).toEqual([30, null, null]);
+    // Propor o mesmo que o outro já propôs é aceitar.
+    await proporDivisao(ana, 45);
+    expect(await proporDivisao(beto, 55)).toEqual({ ok: true, valor: { valeu: true, mudou: true } });
+    expect(await como()).toEqual([45, null, null]);
+    // Editar a meta não mexe na divisão, e quem sai leva o acordo junto.
+    await j.definirObjetivo(CASAL, { nome: "Casa nova", valor: 50000, novo: false, divisao: { lado: 1, minha: 80 } });
+    expect(await como()).toEqual([45, null, null]);
+    expect((await apagarConta(BETO, "senha-boa-1")).ok).toBe(true);
+    expect(await como()).toEqual([50, null, null]);
+    expect(await proporDivisao(ana, 70)).toEqual({ ok: true, valor: { valeu: true, mudou: true } }); // sozinha, vale na hora
+  });
+  it("divisão: o ranking mede a própria parte, e mês encerrado não muda", async () => {
+    const reguas = async () => (await todasAsMarcas(CASAL)).map((m) => m.meta);
+    await encher(ANA.id, 100);
+    await banco().query("update bolinhas set marcada_em = now() - interval '40 days' where cartela_id in (select id from cartelas where usuario_id = $1)", [ANA.id]);
+    await encher(BETO.id, 200);
+    expect(new Set(await reguas())).toEqual(new Set([100, 200])); // sem meta do casal, vale a cartela
+    await j.definirObjetivo(CASAL, { nome: "Casa", valor: 1000, novo: false });
+    expect(new Set(await reguas())).toEqual(new Set([100, 500]));
+    await proporDivisao({ ...ANA, lado: 1 }, 30);
+    await responderDivisao({ ...BETO, lado: 2 }, true, 30);
+    expect(new Set(await reguas())).toEqual(new Set([100, 700]));
+    const ultima = (await cartelaAtual(BETO.id))!.bolinhas[0].id;
+    await definirMarca(BETO.id, ultima, false); await definirMarca(BETO.id, ultima, true);
+    expect(new Set(await reguas())).toEqual(new Set([100, 700]));
+  });
+
+  it("meta pessoal: cartelas em etapas, sem tocar no que é do casal", async () => {
+    const marcarTudo = async () => expect(await marcarPessoal(ANA.id, (await metaPessoal(ANA.id))!.bolinhas.map((x) => x.id), true)).toBe(true);
+    const soma = async () => (await metaPessoal(ANA.id))!.bolinhas.reduce((a, x) => a + x.valor, 0);
+    for (const ruim of [{ nome: " ", valor: 200 }, { nome: "x".repeat(41), valor: 200 }, { nome: "Curso", valor: 99 }, { nome: "Curso", valor: 1_000_000 }, { nome: "Curso", valor: 203 }, { nome: "Curso", valor: NaN }])
+      expect((await criarMetaPessoal(ANA.id, ruim)).ok).toBe(false);
+    const antes = await versao(CASAL);
+    const duas = await Promise.all([1, 2].map(() => criarMetaPessoal(ANA.id, { nome: " Carro ", valor: 25000 })));
+    expect(duas.filter((r) => r.ok)).toHaveLength(1); // uma de cada vez
+    expect([await soma(), (await metaPessoal(ANA.id))!.nome]).toEqual([20000, "Carro"]);
+    expect((await proximaEtapa(ANA.id)).ok).toBe(false);
+    await marcarTudo();
+    expect((await terminarMetaPessoal(ANA.id)).ok).toBe(false);
+    expect((await Promise.all([proximaEtapa(ANA.id), proximaEtapa(ANA.id)])).filter((r) => r.ok)).toHaveLength(1);
+    expect([await soma(), (await metaPessoal(ANA.id))!.etapa, (await metaPessoal(ANA.id))!.guardado]).toEqual([5000, 2, 20000]);
+    // Mudar o valor mantém o que já foi marcado.
+    const umas = (await metaPessoal(ANA.id))!.bolinhas.slice(0, 3);
+    await marcarPessoal(ANA.id, umas.map((x) => x.id), true);
+    const guardado = 20000 + umas.reduce((a, x) => a + x.valor, 0);
+    expect((await mudarMetaPessoal(ANA.id, { nome: "Carro", valor: 20000 })).ok).toBe(false);
+    expect((await mudarMetaPessoal(ANA.id, { nome: "Carro usado", valor: 22000 })).ok).toBe(true);
+    expect([(await metaPessoal(ANA.id))!.guardado, await soma()]).toEqual([guardado, 2000]);
+    await marcarTudo();
+    expect((await terminarMetaPessoal(ANA.id)).ok).toBe(true);
+    expect([await metaPessoal(ANA.id), (await metasFeitas(ANA.id)).map((m) => m.nome)]).toEqual([null, ["Carro usado"]]);
+    // Nada disso apareceu para o casal: nem marca, nem pote, nem sinal de mudança.
+    expect([await versao(CASAL), await todasAsMarcas(CASAL), await metaPessoal(BETO.id), await metasFeitas(BETO.id)]).toEqual([antes, [], null, []]);
+  });
+  it("meta pessoal: ninguém mais lê, marca, apaga ou baixa", async () => {
+    await criarMetaPessoal(ANA.id, { nome: "Surpresa do Beto", valor: 300 });
+    const dela = (await metaPessoal(ANA.id))!, umas = dela.bolinhas.map((x) => x.id);
+    await criarMetaPessoal(BETO.id, { nome: "Tênis", valor: 300 });
+    expect([await marcarPessoal(BETO.id, [umas[0]], true), await marcarPessoal(ANA.id, [umas[0], "999999"], true), await marcarPessoal(ANA.id, [], true)]).toEqual([false, false, false]);
+    await apagarMetaPessoal(BETO.id, dela.id); await apagarMetaPessoal(BETO.id, "1 or 1=1");
+    expect(await metaPessoal(ANA.id)).toEqual(dela);
+    await marcarPessoal(ANA.id, umas, true);
+    // A cópia do casal, que os dois baixam, não traz; a da própria pessoa traz.
+    expect(strFromU8(unzipSync((await montarCopia({ casal: CASAL, planilha: new Uint8Array() })).zip)["dados.json"])).not.toMatch(/Surpresa do Beto|Tênis/);
+    const deQuem = async (id: number) => Object.values(unzipSync(await meusDados(id))).map((x) => strFromU8(x)).join();
+    expect([/Surpresa do Beto/.test(await deQuem(ANA.id)), /Surpresa do Beto/.test(await deQuem(BETO.id))]).toEqual([true, false]);
+    expect((await apagarConta(ANA, "senha-boa-1")).ok).toBe(true);
+    expect((await banco().query("select 1 from metas_pessoais where usuario_id = $1", [ANA.id])).rowCount).toBe(0);
+    expect((await metaPessoal(BETO.id))?.nome).toBe("Tênis");
+  });
+
   it("objetivo: valida, mantém a foto e só recomeça depois de alcançado", async () => {
     const base = { nome: " Praia ", valor: 100, novo: false };
     expect((await j.definirObjetivo(CASAL, { ...base, nome: " " })).ok).toBe(false);
@@ -344,7 +437,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect(await j.fotoDoObjetivo(CASAL)).toEqual(jpeg);
     await encher(ANA.id, 200);
     await j.definirObjetivo(CASAL, { nome: "Sofá", valor: 500, novo: true });
-    expect(await j.objetivoAtual(CASAL)).toEqual({ nome: "Sofá", valor: 500, base: 200, foto: null, prazo: null });
+    expect(await j.objetivoAtual(CASAL)).toEqual({ nome: "Sofá", valor: 500, base: 200, foto: null, prazo: null, parte1: 50, proposta: null, propostaDe: null });
   });
   it("aposta: uma por mês, sem repetir aviso, e limpa o texto", async () => {
     expect(await j.apostar(ANA, "Quem perder  paga o jantar.")).toEqual({ ok: true, valor: { mudou: true, premio: "paga o jantar" } });

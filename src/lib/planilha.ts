@@ -68,7 +68,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
       .por(`A${y}`, serial(x.dia), { ...linha, formato: "dd/mm/yyyy" })
       .por(`B${y}`, nomes[x.lado - 1], { ...linha, negrito: true, cor: CORES[x.lado - 1] })
       .por(`C${y}`, x.motivo, { ...linha, quebra: true })
-      .por(`D${y}`, x.doObjetivo ? "Objetivo" : "Outra coisa", { ...linha, cor: APAGADO })
+      .por(`D${y}`, x.doObjetivo ? "Meta" : "Outra coisa", { ...linha, cor: APAGADO })
       .por(`E${y}`, x.valor, { ...numero, formato: REAIS });
   });
   const resumo: Estilo = { negrito: true, fundo: SUAVE, formato: REAIS, h: "right", recuo: 1 };
@@ -232,7 +232,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
 
   const o = r.objetivo;
   p.alturas.set(14, 26).set(15, 20).set(16, 22).set(17, 22).set(18, 12);
-  p.por("B14:L14", o ? `Objetivo: ${o.nome}` : "Objetivo", secao);
+  p.por("B14:L14", o ? `Meta do casal: ${o.nome}` : "Meta do casal", secao);
   if (o) {
     const guardado = `MAX(0,$B$7${r.rendimentos.length ? `+${entradas}` : ""}-${o.base}${r.retiradas.length ? `-SUMIFS(Retiradas!$E$5:$E$${fimRet},Retiradas!$D$5:$D$${fimRet},"Outra coisa")` : ""})`;
     const v: Estilo = { formato: REAIS, tam: 11 };
@@ -242,10 +242,10 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
     p.por("K15:L15", { f: "IF(H15=0,0,MIN(1,C15/H15))", v: Math.min(1, o.guardado / o.valor) }, { formato: "0%", h: "right", negrito: true, tam: 13 });
     p.por("B17:L17", o.frase, nota);
     p.graficos.push({
-      tipo: "barra", empilhado: true, semEixos: true, maximo: o.valor, de: "B16", ate: "M17", descricao: `Objetivo ${o.nome}: ${Math.round(Math.min(1, o.guardado / o.valor) * 100)}% guardado`,
+      tipo: "barra", empilhado: true, semEixos: true, maximo: o.valor, de: "B16", ate: "M17", descricao: `Meta ${o.nome}: ${Math.round(Math.min(1, o.guardado / o.valor) * 100)}% guardado`,
       series: [{ nome: "'Painel'!$B$15", cats: "'Painel'!$B$14", vals: "'Painel'!$C$15", cor: ACENTO }, { nome: "'Painel'!$E$15", cats: "'Painel'!$B$14", vals: "'Painel'!$F$15", cor: "E8E1D6" }],
     });
-  } else p.por("B15:L15", "Escolham um objetivo em Nós dois, no Juntô, para acompanhar aqui.", nota);
+  } else p.por("B15:L15", "Escolham a meta do casal em Nós dois, no Juntô, para acompanhar aqui.", nota);
 
   const doze = Math.max(5, fimMes - 11);
   const catMes = mes(`$A$${doze}:$A$${fimMes}`);

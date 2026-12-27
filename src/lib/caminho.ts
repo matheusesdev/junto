@@ -39,7 +39,7 @@ export async function guardarMarco(eu: Eu, d: { base: number; parte: number; fot
       [eu.casal, d.base, parte],
     );
     const o = rows[0];
-    if (!o) return { ok: false, erro: "Vocês já estão em outro objetivo. Feche e abra de novo." };
+    if (!o) return { ok: false, erro: "Vocês já estão em outra meta. Feche e abra de novo." };
     if (o.tem && !d.foto) {
       await c.query("update marcos set frase = $4, mudado_em = clock_timestamp() where casal_id = $1 and base = $2 and parte = $3", [eu.casal, d.base, parte, frase]);
       return { ok: true, valor: { novo: false } };

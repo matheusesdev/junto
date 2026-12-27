@@ -1,5 +1,6 @@
 import { banco, DO_CASAL, transacao } from "./banco";
 import type { Resultado } from "./contas";
+import { REGUA } from "./divisao";
 import { gerarBolinhas, validarMeta } from "./regras";
 import type { MarcaCompleta } from "./trofeus";
 
@@ -65,7 +66,8 @@ export async function criarCartela(usuarioId: number, meta: number): Promise<Res
 export async function definirMarca(usuarioId: number, bolinhaId: string, marcada: boolean): Promise<boolean> {
   if (!/^\d{1,18}$/.test(bolinhaId)) return false;
   const { rowCount } = await banco().query(
-    `update bolinhas set marcada_em = case when $3 then coalesce(marcada_em, now()) end
+    `update bolinhas set marcada_em = case when $3 then coalesce(marcada_em, now()) end,
+            regua = case when $3 then case when marcada_em is null then ${REGUA} else regua end end
       where id = $2 and cartela_id =
         (select id from cartelas where usuario_id = $1 order by numero desc limit 1)`,
     [usuarioId, bolinhaId, marcada],
@@ -79,7 +81,7 @@ export async function definirMarcas(usuarioId: number, ids: string[], marcada: b
   if (!unicos.length || unicos.length > 1000 || !unicos.every((id) => /^\d{1,18}$/.test(id))) return false;
   return transacao(async (c) => {
     const { rowCount } = await c.query(
-      `update bolinhas set marcada_em = case when $3 then now() end
+      `update bolinhas set marcada_em = case when $3 then now() end, regua = case when $3 then ${REGUA} end
         where id = any($2::bigint[]) and (marcada_em is null) = $3 and cartela_id =
           (select id from cartelas where usuario_id = $1 order by numero desc limit 1)`,
       [usuarioId, unicos, marcada],
@@ -93,7 +95,7 @@ class Mudou extends Error {}
 /** Tudo o que o casal marcou, do mais antigo ao mais novo. */
 export async function todasAsMarcas(casal: number): Promise<MarcaCompleta[]> {
   const { rows } = await banco().query<MarcaCompleta>(
-    `select u.lado, b.valor, c.numero, c.meta,
+    `select u.lado, b.valor, c.numero, coalesce(b.regua, c.meta) as meta,
             to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia,
             to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'HH24:MI') as hora,
             sum(b.valor) over (partition by c.id order by b.marcada_em, b.id)::float8 / c.meta as parte

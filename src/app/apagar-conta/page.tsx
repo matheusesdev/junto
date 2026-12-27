@@ -17,7 +17,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   }
   const par = await parceiroDe(eu.id);
   return (
-    <Porta titulo="Apagar a conta" texto={`Não dá para desfazer. Suas cartelas, retiradas, fotos do caminho, mensagens e troféus são apagados agora.${par ? ` O que você marcou sai do pote. ${par.nome} continua com o que já guardou e com o objetivo de vocês.` : " O objetivo e a foto dele também."}`}>
+    <Porta titulo="Apagar a conta" texto={`Não dá para desfazer. Suas cartelas, retiradas, fotos do caminho, mensagens e troféus são apagados agora.${par ? ` O que você marcou sai do pote. ${par.nome} continua com o que já guardou e com a meta do casal.` : " A meta do casal e a foto dela também."}`}>
       <a className="cf-link" href="/meus-dados" download>Baixar meus dados antes</a>
       <Formulario acao={apagarMinhaConta} botao="Apagar para sempre" enviando="Apagando…" campos={[{ nome: "senhaAtual", rotulo: "Sua senha", tipo: "password", autoComplete: "current-password" }]}>
         <Link className="cf-link justify-self-center" href="/nos-dois">Desistir</Link>

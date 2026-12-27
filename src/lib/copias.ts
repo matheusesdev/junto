@@ -7,7 +7,7 @@ export type Cofre = { guardar(nome: string, bytes: Uint8Array): Promise<void>; a
 export type Copia = { arquivo: string; dia: string; bytes: number };
 
 /** Na ordem em que voltam: primeiro quem é apontado pelos outros. Sessões e aparelhos ficam de fora: basta entrar de novo. */
-export const TABELAS = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla"] as const;
+export const TABELAS = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla", "metas_pessoais", "bolinhas_pessoais"] as const;
 /** Nenhuma cópia passa disto: é o prazo que a Política de privacidade promete a quem apaga a conta. */
 const DIAS = 30;
 type Linha = Record<string, unknown>;
@@ -17,18 +17,20 @@ const SO_DO_CASAL: Record<(typeof TABELAS)[number], string> = {
   casais: "t.id = $1", usuarios: PELO_CASAL, objetivo: PELO_CASAL, apostas: PELO_CASAL, marcos: PELO_CASAL, meses_em_dupla: PELO_CASAL,
   cartelas: PELA_PESSOA, lembretes: PELA_PESSOA, trofeus: PELA_PESSOA, retiradas: PELA_PESSOA, rendimentos: PELA_PESSOA, conferencias: PELA_PESSOA,
   bolinhas: `t.cartela_id in (select id from cartelas where usuario_id in ${DO_CASAL})`, provocacoes: PELO_AUTOR, bilhetes: PELO_AUTOR,
+  // O par também baixa a cópia do casal, e a meta pessoal é só de quem a criou: ela vai em "Baixar meus dados".
+  metas_pessoais: "$1::int is null", bolinhas_pessoais: "$1::int is null",
 };
 
 export const lacradoDe = (arquivo: string) => arquivo.replace(/\.zip$/, "-lacrado.json");
 
 const leia = (doCasal: boolean) => `Cópia de segurança do Juntô
 
-${doCasal ? "junto.xlsx     a planilha, para ler e guardar\n" : ""}fotos/         a foto do objetivo e as fotos do caminho${doCasal ? "" : ", com o número do casal na frente"}
+${doCasal ? "junto.xlsx     a planilha, para ler e guardar\n" : ""}fotos/         a foto da meta do casal e as fotos do caminho${doCasal ? "" : ", com o número do casal na frente"}
 dados.json     tudo o que o Juntô sabe${doCasal ? " de vocês" : ""}, para poder voltar ao que era
 
 Bilhetes ainda lacrados e surpresas que ninguém abriu não aparecem aqui, para não estragar.
 Eles ficam guardados à parte, junto com as senhas embaralhadas.
-`;
+${doCasal ? "Metas pessoais também não: cada um baixa as suas em Baixar meus dados.\n" : ""}`;
 
 /** Tudo o que há no banco, ou só o que é de um casal, num momento só. O que estragaria surpresa ou não deve circular vai em `lacrado`. */
 export async function montarCopia(so?: { casal: number; planilha: Uint8Array }): Promise<{ zip: Uint8Array; lacrado: Uint8Array }> {

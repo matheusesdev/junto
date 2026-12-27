@@ -16,7 +16,7 @@ export default function Pagina() {
           <li>O Juntô é grátis e serve para um casal acompanhar o que guarda.</li>
           <li><b>O Juntô não é banco e não guarda dinheiro.</b> Ele só anota o que vocês contam.</li>
           <li>É para maiores de 18 anos.</li>
-          <li>O seu par vê o que você registra.</li>
+          <li>O seu par vê o que você registra para o casal. A sua meta pessoal, só você vê.</li>
           <li>Você pode baixar seus dados e apagar a conta quando quiser.</li>
         </ul>
         <p>Este resumo ajuda a ler, mas o que vale é o texto completo abaixo.</p>
@@ -26,7 +26,7 @@ export default function Pagina() {
       <p>O Juntô é um projeto pessoal e gratuito de {RESPONSAVEL}, pessoa física, no Brasil. Para falar sobre qualquer assunto, escreva para <a href={`mailto:${email}`}>{email}</a>.</p>
 
       <h2>2. O que ele faz</h2>
-      <p>Cada pessoa do casal monta uma cartela com uma meta e marca as bolinhas conforme guarda dinheiro. O Juntô soma, compara, mostra o progresso do objetivo dos dois e envia lembretes, se você ligar.</p>
+      <p>Cada pessoa do casal monta uma cartela e marca as bolinhas conforme guarda dinheiro. O Juntô soma, compara, mostra o progresso da meta do casal e envia lembretes, se você ligar. Cada um também pode ter uma meta pessoal, que o outro não vê.</p>
       <p><b>O dinheiro fica com vocês, onde vocês escolherem guardar.</b> O Juntô não recebe, não transfere, não investe e não tem acesso a contas bancárias. Ele nunca pede senha de banco, número de cartão ou Pix. Os valores são os que vocês digitam, e as previsões são contas simples feitas com eles. Nada aqui é conselho financeiro ou de investimento.</p>
 
       <h2>3. Quem pode usar</h2>
@@ -40,8 +40,8 @@ export default function Pagina() {
       </ul>
 
       <h2>5. Você e o seu par</h2>
-      <p>Mande o convite só para a pessoa com quem você quer guardar dinheiro. Depois que ela entra, <b>vocês dois veem</b> os nomes, os valores guardados e retirados, os motivos, o objetivo, as fotos, as apostas e as mensagens que um deixa para o outro. Os dois podem mudar o objetivo e baixar relatórios e cópias com esses dados.</p>
-      <p>Combinados sobre o dinheiro, apostas e prêmios são entre vocês. O Juntô não participa deles e não decide quem tem razão.</p>
+      <p>Mande o convite, por link ou e-mail, só para a pessoa com quem você quer guardar dinheiro, e só se ela quiser receber. Depois que ela entra, <b>vocês dois veem</b> os nomes, os valores guardados e retirados, os motivos, a meta do casal, as fotos, as apostas e as mensagens que um deixa para o outro. Os dois podem mudar o nome, o valor, a data e a foto da meta. <b>A divisão entre vocês só muda se os dois aceitarem.</b> Os dois também podem baixar relatórios e cópias com esses dados.</p>
+      <p>A divisão, os combinados sobre o dinheiro, as apostas e os prêmios são entre vocês. O Juntô não participa deles e não decide quem tem razão.</p>
 
       <h2>6. O que não pode</h2>
       <ul>

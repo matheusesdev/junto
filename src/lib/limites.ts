@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { transacao } from "./banco";
 
 /** Por rede, em uma hora. Folgados: no celular, muita gente sai pela mesma rede da operadora. */
-const POR_HORA = { cadastro: 20, codigo: 60, senha: 20, entrada: 60, apagar: 20 };
+const POR_HORA = { cadastro: 20, codigo: 60, senha: 20, entrada: 60, apagar: 20, convite: 20, conviteDoCasal: 5 };
 export type Acao = keyof typeof POR_HORA;
 
 /** No IPv6, cada casa recebe uma faixa inteira: vale o começo do endereço. */

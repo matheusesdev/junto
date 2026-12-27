@@ -11,7 +11,7 @@ import { useEnvio } from "./useEnvio";
 /** `texto` é null no que ainda está lacrado para mim. */
 export type Carta = { id: string; parte: Parte; meu: boolean; texto: string | null; lido: boolean; quem: string; quando: string };
 
-const AONDE: Record<Parte, string> = { 25: "a um quarto do caminho", 50: "à metade do caminho", 75: "a três quartos do caminho", 100: "ao objetivo" };
+const AONDE: Record<Parte, string> = { 25: "a um quarto do caminho", 50: "à metade do caminho", 75: "a três quartos do caminho", 100: "à meta" };
 
 function Escrever({ base, parte, par, carta, pronto }: { base: number; parte: Parte; par: string; carta: Carta | null; pronto: () => void }) {
   const [texto, setTexto] = useState(carta?.texto ?? "");

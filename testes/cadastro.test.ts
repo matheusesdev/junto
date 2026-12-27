@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
-import { confirmar, pedidoDe, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
+import { aceitarPeloEmail, confirmar, pedidoDe, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas } from "@/lib/cartelas";
 import { abrirSessao, autenticar, dadosDaConta, mudarSenha, parceiroDe, usuarioDaSessao, type Usuario } from "@/lib/contas";
-import { cancelarConvite, conviteDe, criarConvite, entrarNoCasal, lerConvite } from "@/lib/convites";
+import { cancelarConvite, convidarPorEmail, conviteDe, criarConvite, entrarNoCasal, lerConvite, lerConviteDoEmail } from "@/lib/convites";
 import { aceitar, aceitou, apagarConta, mudarNome } from "@/lib/conta";
 import { cabeMais, redeDe } from "@/lib/limites";
 import type { Carta } from "@/lib/email";
@@ -33,7 +33,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     caixa = [];
@@ -182,7 +182,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
   it("convite: serve uma vez, some quando o par entra e pode ser cancelado", async () => {
     const eva = await criar("eva@exemplo.com");
     const velho = await token(criarConvite(eu(eva))), novo = await token(criarConvite(eu(eva)));
-    expect([await lerConvite(velho), await conviteDe(eva.casal)]).toEqual([null, novo]);
+    expect([await lerConvite(velho), (await conviteDe(eva.casal))?.token]).toEqual([null, novo]);
     expect(await lerConvite(novo)).toEqual({ casal: eva.casal, nome: "Eva", sobrenome: "Souza" });
     // Dois abriram o mesmo link: entra o primeiro, e o outro não vira conta solta.
     const a = await token(pedir("gil@exemplo.com", novo)), ca = codigo();
@@ -198,6 +198,68 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     const vencido = await token(criarConvite(eu(lia)));
     await banco().query("update convites set expira_em = now() - interval '1 second'");
     expect([await lerConvite(vencido), await conviteDe(lia.casal)]).toEqual([null, null]);
+  });
+  /** Convida e devolve o que veio no link da mensagem. */
+  const porEmail = async (quem: Usuario, para: string) => {
+    const r = await convidarPorEmail(eu(quem), para, mandar);
+    if (!r.ok) throw new Error(r.erro);
+    await r.entregar!();
+    const [, convite, prova] = caixa.at(-1)!.botao!.url.match(/\/convite\/([\w-]{22})\?c=([\w-]{22})$/)!;
+    return { convite, prova };
+  };
+  const dados = { nome: "Gil", sobrenome: "Reis", senha: FORTE, confirmaSenha: FORTE, maior: "sim", aceite: "sim" };
+  it("convite por e-mail: a pessoa escolhe nome e senha e já entra, sem código", async () => {
+    const eva = await criar("eva@exemplo.com");
+    const c = await porEmail(eva, " Gil@Exemplo.com ");
+    expect(caixa.at(-1)).toMatchObject({ para: "gil@exemplo.com", assunto: "Eva chamou você para o Juntô" });
+    expect(await lerConviteDoEmail(c.convite, c.prova)).toEqual({ casal: eva.casal, nome: "Eva", sobrenome: "Souza", email: "gil@exemplo.com", temConta: false });
+    // Quem só tem o link, como quem convidou, não vê a prova nem entra no lugar da pessoa.
+    expect(await conviteDe(eva.casal)).toEqual({ token: c.convite, email: "gil@exemplo.com" });
+    for (const prova of ["", "A".repeat(22), c.convite]) {
+      expect(await lerConviteDoEmail(c.convite, prova)).toBeNull();
+      expect((await aceitarPeloEmail({ ...dados, convite: c.convite, prova })).ok).toBe(false);
+    }
+    expect(await aceitarPeloEmail({ ...dados, ...c, aceite: "" })).toMatchObject({ ok: false, campo: "aceite" });
+    expect(await aceitarPeloEmail({ ...dados, ...c, senha: "12345678", confirmaSenha: "12345678" })).toMatchObject({ ok: false, campo: "senha" });
+    const r = await Promise.all([aceitarPeloEmail({ ...dados, ...c }), aceitarPeloEmail({ ...dados, ...c })]);
+    expect(r.filter((x) => x.ok)).toHaveLength(1);
+    expect(await parceiroDe(eva.id)).toMatchObject({ nome: "Gil", casal: eva.casal, lado: 2 });
+    expect([(await autenticar("gil@exemplo.com", FORTE)).ok, await conviteDe(eva.casal)]).toEqual([true, null]);
+    expect(await aceitou((await parceiroDe(eva.id))!.id)).toBe(true);
+  });
+  it("convite por e-mail: mandar de novo mantém o link, trocar de e-mail derruba o antigo", async () => {
+    const eva = await criar("eva@exemplo.com");
+    const um = await porEmail(eva, "gil@exemplo.com"), dois = await porEmail(eva, "gil@exemplo.com");
+    expect([dois.convite === um.convite, await lerConviteDoEmail(um.convite, um.prova)]).toEqual([true, null]);
+    const outro = await porEmail(eva, "ivo@exemplo.com");
+    expect([await lerConvite(um.convite), (await lerConviteDoEmail(outro.convite, outro.prova))?.email]).toEqual([null, "ivo@exemplo.com"]);
+    for (const ruim of ["", "gil", "eva@exemplo.com"]) expect((await convidarPorEmail(eu(eva), ruim, mandar)).ok).toBe(false);
+    // Um casal não usa o Juntô para encher a caixa dos outros.
+    const mais = []; for (let i = 0; i < 4; i++) mais.push((await convidarPorEmail(eu(eva), `p${i}@exemplo.com`, mandar)).ok);
+    expect(mais).toEqual([true, true, false, false]);
+  });
+  it("convite por e-mail: quem já tem conta entra com ela, e não ganha outra", async () => {
+    const eva = await criar("eva@exemplo.com"), gil = await criar("gil@exemplo.com", null, "Gil");
+    const c = await porEmail(eva, "gil@exemplo.com");
+    expect((await lerConviteDoEmail(c.convite, c.prova))?.temConta).toBe(true);
+    expect(await aceitarPeloEmail({ ...dados, ...c })).toMatchObject({ ok: false, erro: expect.stringContaining("já tem conta") });
+    expect((await lerConvite(c.convite))?.casal).toBe(eva.casal); // a tentativa não gastou o convite
+    expect((await entrarNoCasal(eu(gil), c.convite)).ok).toBe(true);
+    expect((await convidarPorEmail(eu(eva), "ivo@exemplo.com", mandar)).ok).toBe(false);
+  });
+  it("cadastro: o e-mail do par é opcional e só é usado depois da confirmação", async () => {
+    const com = (emailPar: string) => pedirConta({ nome: "Eva", sobrenome: "Souza", email: "eva@exemplo.com", confirmaEmail: "eva@exemplo.com", senha: FORTE, confirmaSenha: FORTE, convite: null, maior: "sim", aceite: "sim", emailPar }, mandar);
+    expect([await com("gil"), await com("EVA@exemplo.com")]).toMatchObject([{ ok: false, campo: "emailPar" }, { ok: false, campo: "emailPar" }]);
+    const t = await token(com(" Gil@exemplo.com"));
+    expect(caixa.map((c) => c.para)).toEqual(["eva@exemplo.com"]); // nada para o par ainda
+    expect(await confirmar(t, codigo())).toMatchObject({ ok: true, valor: { convidar: "gil@exemplo.com" } });
+  });
+  it("quem entra confirma a divisão que o outro escolheu sozinho", async () => {
+    const eva = await criar("eva@exemplo.com");
+    await definirObjetivo(eva.casal, { nome: "Casa", valor: 40000, novo: false, divisao: { lado: 1, minha: 70 } });
+    expect(await objetivoAtual(eva.casal)).toMatchObject({ parte1: 70, proposta: null });
+    expect((await aceitarPeloEmail({ ...dados, ...(await porEmail(eva, "gil@exemplo.com")) })).ok).toBe(true);
+    expect(await objetivoAtual(eva.casal)).toMatchObject({ parte1: 50, proposta: 70, propostaDe: 1 });
   });
   it("quem já tinha conta e estava sozinho entra no casal levando o que guardou", async () => {
     const eva = await criar("eva@exemplo.com"), gil = await criar("gil@exemplo.com", null, "Gil");
