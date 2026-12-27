@@ -5,6 +5,7 @@ import { sair } from "@/app/acoes";
 import { Avisos } from "@/componentes/Avisos";
 import { PressButton } from "@/componentes/easyui/PressButton";
 import { Caminho } from "@/componentes/Caminho";
+import { Documentos } from "@/componentes/Documento";
 import { Conta } from "@/componentes/Conta";
 import { Convidar } from "@/componentes/Convite";
 import { Dinheiro } from "@/componentes/Dinheiro";
@@ -119,7 +120,7 @@ export default async function Pagina() {
 
       {process.env.VAPID_PUBLICA && <Avisos chave={process.env.VAPID_PUBLICA} par={par?.nome ?? "seu par"} />}
       {process.env.VAPID_PUBLICA && <Lembrete key={JSON.stringify(lembrete)} atual={lembrete} />}
-      <Conta email={conta.email} />
+      <Conta nome={conta.nome} sobrenome={conta.sobrenome} email={conta.email} />
       <Seguranca temCodigo={conta.email ? null : conta.temCodigo} copia={temCofre() ? { ultima: copia && dia(copia.dia) } : null} />
       <section className="ct-cartao is-claro">
       <h2 className="ct-h2">Últimos registros</h2>
@@ -138,6 +139,7 @@ export default async function Pagina() {
       )}
       </section>
       <form action={sair}><PressButton type="submit" size="lg" variant="outline">Sair da conta</PressButton></form>
+      <Documentos />
     </>
   );
 }

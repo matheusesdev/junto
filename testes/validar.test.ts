@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emailValido, forcaDaSenha, problemaNoCadastro } from "@/lib/validar";
 
 describe("cadastro: o que a tela aceita", () => {
-  const bom = { nome: "Ana", sobrenome: "d'Ávila Souza-Lima", email: "Ana@Exemplo.com ", confirmaEmail: "ana@exemplo.com", senha: "girassol na janela", confirmaSenha: "girassol na janela" };
+  const bom = { nome: "Ana", sobrenome: "d'Ávila Souza-Lima", email: "Ana@Exemplo.com ", confirmaEmail: "ana@exemplo.com", senha: "girassol na janela", confirmaSenha: "girassol na janela", maior: "sim", aceite: "sim" };
   it("aceita o certo e aponta o campo errado", () => {
     expect(problemaNoCadastro(bom)).toBeNull();
     const campo = (d: Partial<typeof bom>) => problemaNoCadastro({ ...bom, ...d })?.campo;
@@ -13,6 +13,7 @@ describe("cadastro: o que a tela aceita", () => {
     expect(campo({ email: "ana@exemplo" })).toBe("email");
     expect(campo({ confirmaEmail: "ana@exemplo.com.br" })).toBe("confirmaEmail");
     expect(campo({ senha: "curta", confirmaSenha: "curta" })).toBe("senha");
+    expect([campo({ maior: "" }), campo({ aceite: undefined })]).toEqual(["maior", "aceite"]);
     expect(campo({ confirmaSenha: "girassol na janel" })).toBe("confirmaSenha");
   });
   it("e-mail: formatos", () => {

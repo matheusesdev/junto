@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { entrar } from "@/app/acoes";
 import { Formulario } from "@/componentes/Formulario";
+import { Documentos } from "@/componentes/Documento";
 import { Porta } from "@/componentes/Porta";
 import { NOME_MARCA } from "@/lib/marca";
 import { cadastroAberto } from "@/lib/cadastro";
@@ -27,9 +28,10 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         ]}
       >
         {chamado && <input type="hidden" name="convite" value={chamado} />}
+        {(chamado || cadastroAberto()) && <Link className="cf-baixar justify-center w-full" href={chamado ? `/convite/${chamado}` : "/criar-conta"}>Criar conta</Link>}
         <Link className="cf-link justify-self-center" href="/recuperar">Esqueci a senha</Link>
-        {(chamado || cadastroAberto()) && <Link className="cf-link justify-self-center" href={chamado ? `/convite/${chamado}` : "/criar-conta"}>Criar conta</Link>}
       </Formulario>
+      <Documentos />
     </Porta>
   );
 }

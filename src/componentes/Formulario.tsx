@@ -3,7 +3,7 @@
 import { Eye, EyeOff } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import type { EstadoFormulario } from "@/app/acoes";
-import { forcaDaSenha, problemaNaSenha, problemaNoCadastro, problemaNoEmail, type DadosDoCadastro, type Problema } from "@/lib/validar";
+import { forcaDaSenha, problemaNaSenha, problemaNoAceite, problemaNoCadastro, problemaNoNome, problemaNoEmail, type DadosDoCadastro, type Problema } from "@/lib/validar";
 import { PressButton } from "./easyui/PressButton";
 
 type Campo = {
@@ -11,6 +11,7 @@ type Campo = {
   rotulo: string;
   dica?: string;
   tipo?: "text" | "password" | "email" | "codigo";
+  inicial?: string;
   autoComplete?: string;
   /** Mostra a força enquanto a pessoa digita. */
   forca?: boolean;
@@ -18,17 +19,26 @@ type Campo = {
 
 /** O que dá para conferir antes de enviar. O servidor confere de novo. */
 const CONFERIR = {
+  aceite: problemaNoAceite,
+  nome: (v: Record<string, string>) => problemaNoNome(v as { nome: string; sobrenome: string }),
   cadastro: (v: Record<string, string>) => problemaNoCadastro(v as DadosDoCadastro),
   email: (v: Record<string, string>) => problemaNoEmail(v.email, v.confirmaEmail),
   senha: (v: Record<string, string>) => problemaNaSenha(v.senha, v.confirmaSenha),
 };
 
-export function Formulario({ acao, campos, botao, enviando, conferir, children }: {
+const CAIXAS = [
+  { nome: "maior", texto: "Tenho 18 anos ou mais." },
+  { nome: "aceite", texto: <>Li a <a href="/privacidade" target="_blank">Política de privacidade</a> e aceito os <a href="/termos" target="_blank">Termos de uso</a>.</> },
+];
+
+export function Formulario({ acao, campos, botao, enviando, conferir, caixas, children }: {
   acao: (e: EstadoFormulario, d: FormData) => Promise<EstadoFormulario>;
   campos: Campo[];
   botao: string;
   enviando: string;
   conferir?: keyof typeof CONFERIR;
+  /** As duas caixas dos termos, logo antes do botão. */
+  caixas?: boolean;
   children?: ReactNode;
 }) {
   const [estado, enviar, pendente] = useActionState(acao, null);
@@ -69,7 +79,7 @@ export function Formulario({ acao, campos, botao, enviando, conferir, children }
                 autoCapitalize={c.nome === "nome" || c.nome === "sobrenome" ? "words" : "none"}
                 autoCorrect="off"
                 spellCheck={false}
-                defaultValue={estado?.campos[c.nome]}
+                defaultValue={estado?.campos[c.nome] ?? c.inicial}
                 onChange={(e) => { const { value } = e.target; setValores((v) => ({ ...v, [c.nome]: value })); if (daqui?.campo === c.nome) setDaqui(null); }}
                 aria-invalid={errado ? true : undefined}
                 aria-describedby={[errado && `${c.nome}-erro`, forca?.nota && `${c.nome}-forca`, c.dica && `${c.nome}-dica`].filter(Boolean).join(" ") || undefined}
@@ -90,7 +100,18 @@ export function Formulario({ acao, campos, botao, enviando, conferir, children }
           </div>
         );
       })}
-      <p className="cf-erro" role="alert">{problema && !campos.some((c) => c.nome === problema.campo) ? problema.erro : null}</p>
+      {caixas && CAIXAS.map(({ nome, texto }) => {
+        const errado = problema?.campo === nome ? problema.erro : null;
+        return (
+          <div className="cf-caixa" key={nome}>
+            <input type="checkbox" id={nome} name={nome} value="sim" defaultChecked={estado?.campos[nome] === "sim"} required aria-invalid={errado ? true : undefined} aria-describedby={errado ? `${nome}-erro` : undefined}
+              onChange={() => { if (daqui?.campo === nome) setDaqui(null); }} />
+            <label htmlFor={nome}>{texto}</label>
+            {errado && <p className="cf-erro" id={`${nome}-erro`} role="alert">{errado}</p>}
+          </div>
+        );
+      })}
+      <p className="cf-erro" role="alert">{problema && ![...campos, ...(caixas ? CAIXAS : [])].some((c) => c.nome === problema.campo) ? problema.erro : null}</p>
       <PressButton type="submit" size="lg" fullWidth disabled={pendente}>{pendente ? enviando : botao}</PressButton>
       {children}
     </form>

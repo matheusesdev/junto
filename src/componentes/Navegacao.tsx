@@ -20,7 +20,7 @@ const em = (caminho: string, href: string) => (href === "/" ? caminho === "/" : 
 /** Sem nenhum toque por este tempo, para de perguntar, para não gastar bateria nem o plano gratuito. */
 const PAUSA = 10 * 60_000;
 
-export function Navegacao({ versao }: { versao: string }) {
+export function Navegacao({ versao, sozinho }: { versao: string; sozinho: boolean }) {
   const caminho = usePathname();
   const router = useRouter();
   const calmo = useReducedMotion();
@@ -42,7 +42,8 @@ export function Navegacao({ versao }: { versao: string }) {
       relogio = undefined;
       if (perguntando || parado()) return;
       perguntando = true;
-      let espera = 2500;
+      // Quem está mexendo vê na hora; tela esquecida aberta, ou sem par, pergunta menos.
+      let espera = sozinho || Date.now() - ultimoToque > 60_000 ? 10_000 : 2500;
       try {
         const r = await fetch("/novidades", { cache: "no-store", signal: AbortSignal.timeout(8000) });
         // 401: a sessão acabou, e a tela nova leva para a entrada.
@@ -60,8 +61,9 @@ export function Navegacao({ versao }: { versao: string }) {
     };
     const tocou = () => {
       const estavaParado = parado();
+      const lento = Date.now() - ultimoToque > 60_000;
       ultimoToque = Date.now();
-      if (estavaParado) olhar();
+      if (estavaParado || lento) olhar();
     };
     relogio = setTimeout(olhar, 2500);
     document.addEventListener("visibilitychange", voltou);
@@ -74,7 +76,7 @@ export function Navegacao({ versao }: { versao: string }) {
       window.removeEventListener("pointerdown", tocou);
       window.removeEventListener("keydown", tocou);
     };
-  }, [router]);
+  }, [router, sozinho]);
 
   return (
     <motion.nav layoutRoot className="ct-trilho" aria-label="Principal">

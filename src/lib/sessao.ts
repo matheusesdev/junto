@@ -1,7 +1,8 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { cabeMais, type Acao } from "./limites";
 import { abrirSessao, fecharSessao, parceiroDe, usuarioDaSessao, type Usuario } from "./contas";
 
 const NOME = "sessao";
@@ -48,6 +49,11 @@ const PEDIDO = "pedido";
 export const pedidoAtual = async () => (await cookies()).get(PEDIDO)?.value;
 export async function guardarPedido(token: string | null): Promise<void> {
   const loja = await cookies();
-  if (token) loja.set(PEDIDO, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 1800 });
+  if (token) loja.set(PEDIDO, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
   else loja.delete(PEDIDO);
+}
+
+/** Segura robôs: conta as tentativas da rede de quem pediu. Na Vercel, é ela que escreve este cabeçalho. */
+export async function redeDentroDoLimite(acao: Acao): Promise<boolean> {
+  return cabeMais(acao, (await headers()).get("x-real-ip") ?? "local");
 }
