@@ -4,11 +4,12 @@ import { ContaDoConvidado, CriarConta } from "@/componentes/CriarConta";
 import { AceitarConvite } from "@/componentes/Convite";
 import { Porta } from "@/componentes/Porta";
 import { lerConvite, lerConviteDoEmail } from "@/lib/convites";
+import { cartao } from "@/lib/marca";
 import { objetivoAtual } from "@/lib/jogo";
 import { usuarioAtual } from "@/lib/sessao";
 import { parceiroDe } from "@/lib/contas";
 
-export const metadata: Metadata = { title: "Convite", description: "Guardar dinheiro a dois, competindo.", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Convite", description: "Guardar dinheiro a dois, competindo.", robots: { index: false, follow: false }, openGraph: cartao("Seu par chamou você para o Juntô", "Guardem dinheiro juntos e vejam quem está na frente. Toque para aceitar o convite.") };
 
 export default async function Pagina({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ c?: string }> }) {
   const { token } = await params;

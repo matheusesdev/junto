@@ -26,3 +26,9 @@ export const POTE: Desenho = {
 };
 /** O endereço público. Vem daqui, e nunca do pedido do navegador, para ninguém conseguir trocar o link que vai num e-mail. `SITE` só muda nos testes. */
 export const SITE = process.env.SITE ?? "https://usejunto.vercel.app";
+
+/** O cartão que aparece quando alguém manda um link do Juntô. O Next não junta o cartão de uma página com o do site: cada uma monta o seu inteiro, por aqui. */
+export const cartao = (title: string, description: string) => ({
+  siteName: NOME_MARCA, locale: "pt_BR", type: "website" as const, title, description,
+  images: [{ url: "/cartao.jpg", width: 1200, height: 630, type: "image/jpeg", alt: "Juntô: juntar dinheiro virou disputa. O nome da marca entre bolinhas de R$ 5 a R$ 100." }],
+});

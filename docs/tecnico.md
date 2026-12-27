@@ -14,6 +14,7 @@ O porquê e o onde de cada parte. Para rodar o projeto, veja o [README](../READM
 - Caminho do objetivo: uma foto e uma frase em 25, 50, 75 e 100% (tabela `marcos`). `base` diz de qual objetivo é cada foto; as dos anteriores viram álbuns só de leitura.
 - Retrospectiva: calculada das bolinhas em `src/lib/retrospectiva.ts`, abre em 15 de dezembro. A imagem final é desenhada no próprio aparelho (`src/componentes/retrospectiva/cartaz.ts`).
 - Movimento guiado pelas skills de motion da LottieFiles, de Emil Kowalski e do Impeccable. Quem pede menos movimento no aparelho recebe só trocas de cor e opacidade.
+- Cartão do link: `cartao()` em `src/lib/marca.ts` e a imagem `public/cartao.jpg` (1200 × 630). O que importa fica nos 630 px do meio, porque o WhatsApp às vezes corta em quadrado. Uma página com cartão próprio precisa chamar `cartao()`: o Next troca o cartão do site inteiro, não campo a campo. Ao trocar a imagem, mude o nome do arquivo, porque os aplicativos guardam a antiga.
 - Licenças em `licencas/`.
 
 ### Resposta dos botões
