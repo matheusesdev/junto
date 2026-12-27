@@ -19,9 +19,9 @@ type Regra = { chave: string; nome: string; como: string; fala: string; nivel: N
 
 /** As chaves ficam guardadas no banco: não mude as que já existem. */
 const REGRAS: Regra[] = [
-  { chave: "primeira", nome: "Primeira bolinha", como: "Marcar uma bolinha", fala: "Ain, botou! Tudo começa assim.", nivel: "bronze", grupo: "Primeiros passos", medida: "bolinhas", alvo: 1 },
-  { chave: "dez", nome: "Esquentando", como: "Marcar 10 bolinhas", fala: "Dez! Já tô até suando.", nivel: "bronze", grupo: "Primeiros passos", medida: "bolinhas", alvo: 10, unidade: "bolinha" },
-  { chave: "colecao", nome: "Coleção completa", como: "Marcar uma bolinha de cada valor", fala: "Provou de tudo e gostou.", nivel: "bronze", grupo: "Primeiros passos", medida: "valores", alvo: 5, unidade: "valor" },
+  { chave: "primeira", nome: "Primeira bolinha", como: "Marcar uma bolinha", fala: "A primeira! Tudo começa assim.", nivel: "bronze", grupo: "Primeiros passos", medida: "bolinhas", alvo: 1 },
+  { chave: "dez", nome: "Esquentando", como: "Marcar 10 bolinhas", fala: "Dez! O pote já sentiu a diferença.", nivel: "bronze", grupo: "Primeiros passos", medida: "bolinhas", alvo: 10, unidade: "bolinha" },
+  { chave: "colecao", nome: "Coleção completa", como: "Marcar uma bolinha de cada valor", fala: "Uma de cada. Que coleção chique!", nivel: "bronze", grupo: "Primeiros passos", medida: "valores", alvo: 5, unidade: "valor" },
   { chave: "cem", nome: "Nota de cem", como: "Marcar uma bolinha de 100", fala: "Cenzão de uma vez? Que chique.", nivel: "bronze", grupo: "Primeiros passos", medida: "cem", alvo: 1 },
   { chave: "cinquenta", nome: "Mão firme", como: "Marcar 50 bolinhas", fala: "Cinquenta! O pote tá ficando pesado.", nivel: "prata", grupo: "Primeiros passos", medida: "bolinhas", alvo: 50, unidade: "bolinha" },
   { chave: "centena", nome: "Centena", como: "Marcar 100 bolinhas", fala: "Cem bolinhas. Eu rolei de emoção.", nivel: "ouro", grupo: "Primeiros passos", medida: "bolinhas", alvo: 100, unidade: "bolinha" },
@@ -30,11 +30,11 @@ const REGRAS: Regra[] = [
   { chave: "dias7", nome: "Semana perfeita", como: "Guardar 7 dias seguidos", fala: "Sete dias sem falhar. Casa comigo?", nivel: "ouro", grupo: "Constância", medida: "dias", alvo: 7, unidade: "dia" },
   { chave: "semanas4", nome: "Pegou o ritmo", como: "Guardar 4 semanas seguidas", fala: "Agora virou costume, hein?", nivel: "prata", grupo: "Constância", medida: "semanas", alvo: 4, unidade: "semana" },
   { chave: "semanas12", nome: "Não larga mais", como: "Guardar 12 semanas seguidas", fala: "Isso já é relacionamento sério.", nivel: "ouro", grupo: "Constância", medida: "semanas", alvo: 12, unidade: "semana" },
-  { chave: "semanas26", nome: "Meio ano firme", como: "Guardar 26 semanas seguidas", fala: "Meio ano! Tô sem palavras. Mentira, bota mais.", nivel: "diamante", grupo: "Constância", medida: "semanas", alvo: 26, unidade: "semana" },
+  { chave: "semanas26", nome: "Meio ano firme", como: "Guardar 26 semanas seguidas", fala: "Meio ano! Tô sem palavras. Mentira, tenho várias.", nivel: "diamante", grupo: "Constância", medida: "semanas", alvo: 26, unidade: "semana" },
 
   { chave: "dia", nome: "Dia de rei", como: `Guardar ${reais(200)} num dia só`, fala: "Hoje quem manda é você.", nivel: "prata", grupo: "Quanto guardou", medida: "maiorDia", alvo: 200, unidade: "R$" },
   { chave: "dia500", nome: "Chuva de dinheiro", como: `Guardar ${reais(500)} num dia só`, fala: "Assaltou um banco? Não quero saber.", nivel: "ouro", grupo: "Quanto guardou", medida: "maiorDia", alvo: 500, unidade: "R$" },
-  { chave: "mes500", nome: "Mês gordo", como: `Guardar ${reais(500)} num mês`, fala: "Que mês gostoso de rechonchudo.", nivel: "prata", grupo: "Quanto guardou", medida: "maiorMes", alvo: 500, unidade: "R$" },
+  { chave: "mes500", nome: "Mês gordo", como: `Guardar ${reais(500)} num mês`, fala: "O pote até engordou esse mês.", nivel: "prata", grupo: "Quanto guardou", medida: "maiorMes", alvo: 500, unidade: "R$" },
   { chave: "mil", nome: "Clube do mil", como: `Juntar ${reais(1000)}`, fala: "Bem-vindos ao clube. Sou eu na porta.", nivel: "prata", grupo: "Quanto guardou", medida: "total", alvo: 1000, unidade: "R$" },
   { chave: "cincomil", nome: "Cofre forte", como: `Juntar ${reais(5000)}`, fala: "Vou precisar de um segurança.", nivel: "ouro", grupo: "Quanto guardou", medida: "total", alvo: 5000, unidade: "R$" },
   { chave: "dezmil", nome: "Cinco dígitos", como: `Juntar ${reais(10000)}`, fala: "Dez mil. Me belisca!", nivel: "diamante", grupo: "Quanto guardou", medida: "total", alvo: 10000, unidade: "R$" },
@@ -47,13 +47,13 @@ const REGRAS: Regra[] = [
   { chave: "goleada", nome: "Goleada", como: "Vencer um mês por 4 a 0", fala: "Quatro a zero? Teve dó não?", nivel: "ouro", grupo: "Duelo", medida: "goleadas", alvo: 1 },
   { chave: "tri", nome: "É tri!", como: "Vencer 3 meses seguidos", fala: "Tricampeonato! Já pode dar entrevista.", nivel: "diamante", grupo: "Duelo", medida: "seguidas", alvo: 3, unidade: "mês" },
 
-  { chave: "dupla", nome: "Dupla dinâmica", como: "Os dois guardarem no mesmo dia", fala: "Vocês dois juntos? Ain, que fofo.", nivel: "bronze", grupo: "Os dois juntos", medida: "mesmoDia", alvo: 1 },
+  { chave: "dupla", nome: "Dupla dinâmica", como: "Os dois guardarem no mesmo dia", fala: "No mesmo dia? Que sintonia!", nivel: "bronze", grupo: "Os dois juntos", medida: "mesmoDia", alvo: 1 },
   { chave: "grude", nome: "Grude", como: "Os dois guardarem no mesmo dia 10 vezes", fala: "Nem pra guardar vocês desgrudam.", nivel: "prata", grupo: "Os dois juntos", medida: "mesmoDia", alvo: 10, unidade: "dia" },
   { chave: "time", nome: "Time dos cinco mil", como: `Juntar ${reais(5000)}, somando os dois`, fala: "Isso que é parceria.", nivel: "ouro", grupo: "Os dois juntos", medida: "juntos", alvo: 5000, unidade: "R$" },
   { chave: "umtime", nome: "Um time só", como: "Bater a meta de um mês em dupla", fala: "Largaram a briga e deram um show.", nivel: "ouro", grupo: "Os dois juntos", medida: "emDupla", alvo: 1 },
   { chave: "sonho", nome: "Sonho realizado", como: "Alcançar o objetivo de vocês", fala: "Conseguiram! Me leva junto?", nivel: "diamante", grupo: "Os dois juntos", medida: "objetivo", alvo: 100, unidade: "%" },
 
-  { chave: "coruja", nome: "Coruja", como: "Guardar entre meia-noite e 5h", fala: "Vai dormir! Mas antes, bota mais uma.", nivel: "prata", grupo: "Secretos", medida: "coruja", alvo: 1 },
+  { chave: "coruja", nome: "Coruja", como: "Guardar entre meia-noite e 5h", fala: "Guardou e agora vai dormir, vai!", nivel: "prata", grupo: "Secretos", medida: "coruja", alvo: 1 },
   { chave: "cedo", nome: "Caiu da cama", como: "Guardar entre 5h e 7h", fala: "Nem o galo acordou ainda.", nivel: "prata", grupo: "Secretos", medida: "cedo", alvo: 1 },
   { chave: "sexta", nome: "Sextou no pote", como: "Guardar numa sexta, depois das 18h", fala: "Trocou o barzinho por mim? Chorei.", nivel: "prata", grupo: "Secretos", medida: "sexta", alvo: 1 },
 ];

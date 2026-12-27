@@ -167,8 +167,8 @@ export function fraseDaPrevisao(p: Previsao, hoje: string, fim: string): string 
 }
 
 export const PROVOCACOES = [
-  "Ain, bota!",
-  "Vem me pegar!",
+  "Sua vez de guardar!",
+  "Vem me alcançar!",
   "Já separei o troféu. Pra mim.",
   "Só eu que guardo nessa casa?",
   "Seu lado do pote tá com eco…",

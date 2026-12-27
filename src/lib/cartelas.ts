@@ -148,7 +148,7 @@ export async function versao(): Promise<string> {
   return rows[0].v;
 }
 
-/** Se a pessoa já montou cartela e se já guardou hoje, para a carinha saber quando e o que pedir. */
+/** Se a pessoa já montou cartela e se já guardou hoje, para o mascote saber quando e o que pedir. */
 export async function situacaoDe(usuarioId: number): Promise<{ temCartela: boolean; guardouHoje: boolean }> {
   const { rows } = await banco().query<{ temCartela: boolean; guardouHoje: boolean }>(
     `select exists (select 1 from cartelas where usuario_id = $1) as "temCartela",

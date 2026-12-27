@@ -9,26 +9,25 @@ import { ouvirPote } from "./pote/avisos";
 type Cena = "fora" | "pedindo" | "feliz" | "tirou";
 const FALAS = {
   pedindo: [
-    "Ain, bota!", "Só cincão, vai…", "Bota no pote!", "Tá me olhando? Bota!", "Um dezinho, vai?",
-    "Tô com fome de bolinha!", "Bota que eu paro de rolar.", "Eu vi você pedindo delivery…",
-    "Pix pro pote, confia!", "O pote tá fazendo eco.", "Vai, ninguém tá olhando.",
-    "Bota uma, eu finjo surpresa.", "Seu dinheiro quer morar aqui.", "Cinquentinha? Sonhei alto?",
-    "Já rolei até aqui, bota!", "Não me faz fazer cara de choro.", "Esse cafezinho cabia no pote…",
-    "Bota logo, tô ficando tonta!", "Era promoção ou era cilada?", "Carrinho cheio, pote vazio…",
-    "Eu não julgo. Mentira, julgo.", "Bota hoje, se gaba amanhã.", "Vou contar pro seu amor, hein?",
-    "Me alimenta, por favor!",
+    "Tem lugar pra mais uma aqui!", "Só cincão, vai…", "Ô, lembra de mim?", "Um dezinho hoje, que tal?",
+    "Eu vi você olhando o delivery…", "Pix pro pote, confia!", "O pote tá fazendo eco.",
+    "Uma bolinha por dia já faz festa.", "Seu dinheiro quer morar aqui.", "Cinquentinha? Sonhei alto?",
+    "Rolei até aqui só pra te lembrar.", "Esse cafezinho cabia no pote…", "Era promoção ou era cilada?",
+    "Carrinho cheio, pote vazio…", "Eu não julgo. Mentira, julgo.", "Guarda hoje, se gaba amanhã.",
+    "Vou contar pro seu par, hein?", "O sonho de vocês mandou um oi.", "Tô guardando seu lugar no ranking.",
+    "Me apresenta uma bolinha nova?", "O você do futuro agradece.", "Trouxe até chapéu pra ocasião.",
   ],
   mais: [
-    "Bota mais!", "Só mais uma…", "Ain, bota outra!", "Cabe mais, viu?", "Já botou? Nem senti.",
-    "Repete que eu gostei!", "Uma é pouco, duas é bom…", "Tá com a mão boa hoje!",
-    "Mais uma e eu te deixo em paz. Mentira.", "Essa foi de aquecimento, né?", "O pote pediu bis!",
-    "Bota outra só pra provocar.", "Hoje você tá impossível!", "Quem bota uma, bota duas.",
+    "Já guardou hoje! Que orgulho.", "Cabe mais uma, viu?", "Hoje tem bis?", "Dia bom pra fazer gracinha no ranking.",
+    "Uma é bom, duas é ranking.", "Tá com a mão boa hoje!", "Mais uma e eu te deixo em paz. Mentira.",
+    "Essa foi de aquecimento, né?", "O pote pediu bis!", "Hoje você tá impossível!",
+    "Seu par já viu isso?", "Quem guarda uma, guarda duas.",
   ],
   feliz: [
-    "Ain, botou!", "Assim que eu gosto!", "Botou bonito!", "Isso, bota mais!", "Que delícia de barulhinho!",
-    "Chama que tá rendendo!", "Rica! Tô ficando rica!", "Orgulho desse casal!", "Nham! Outra?",
+    "Guardou! O sonho ficou mais perto.", "É isso aí!", "Que barulhinho bom!", "Entrou bonito no pote!",
+    "Tá rendendo, hein?", "Orgulho desse casal!", "Mais uma pra família!", "Tirei até o chapéu!", "Assim o ranking treme!",
   ],
-  tirou: ["Ain, tirou?", "Bota de volta…", "Poxa, tirou…", "Eu já tinha me apegado…", "Devolve, vai!", "Assalto! É um assalto!"],
+  tirou: ["Ué… cadê a bolinha que tava aqui?", "Poxa, essa era minha amiga…", "Eu já tinha me apegado…", "Volta logo, tá?", "Foi engano, né? Diz que foi.", "O pote sentiu essa."],
 };
 const FICA = { pedindo: 18_000, feliz: 5000, tirou: 5000 };
 const TROCA = 6000; // muda de frase enquanto está na tela
@@ -41,10 +40,10 @@ const embaralhar = ([primeira, ...resto]: string[]) => [
   ...resto.map((f) => [Math.random(), f] as const).sort((a, b) => a[0] - b[0]).map(([, f]) => f),
 ];
 
-/** A carinha visita todas as telas de tempos em tempos e reage a cada bolinha. */
-export function Bota({ guardouHoje }: { guardouHoje: boolean }) {
+/** O mascote visita todas as telas de tempos em tempos e reage a cada bolinha. */
+export function Mascote({ guardouHoje, parGuardou }: { guardouHoje: boolean; /** Nome do par, se ele já guardou hoje. */ parGuardou: string | null }) {
   const [cena, setCena] = useState<Cena>("fora");
-  const [fala, setFala] = useState(-1); // a primeira visita começa pelo "Ain, bota!"
+  const [fala, setFala] = useState(-1); // a primeira visita começa pela primeira frase
   const [vez, setVez] = useState(0); // cada chegada ou toque recomeça o tempo na tela
   const [falasMisturadas] = useState(() => ({
     pedindo: embaralhar(FALAS.pedindo), mais: embaralhar(FALAS.mais), feliz: embaralhar(FALAS.feliz), tirou: embaralhar(FALAS.tirou),
@@ -93,13 +92,16 @@ export function Bota({ guardouHoje }: { guardouHoje: boolean }) {
   }), []);
 
   const feliz = cena === "feliz";
+  const provoca = cena === "pedindo" && !guardouHoje && parGuardou !== null;
   const falas = cena === "fora" ? [] : falasMisturadas[cena === "pedindo" && guardouHoje ? "mais" : cena];
+  // A cada quatro frases, uma lembra que o par já guardou.
+  const lembra = provoca && fala % 4 === 1;
   const longe = calmo ? { opacity: 0 } : { x: 190, rotate: 200 };
   return (
     <AnimatePresence>
       {cena !== "fora" && (
         <motion.div
-          className="cf-bota"
+          className="cf-mascote"
           initial={{ y: 0 }}
           // Sobe quando a pessoa marca ou desmarca, para dar lugar ao aviso de Desfazer.
           animate={{ y: cena === "pedindo" ? 0 : -84 }}
@@ -107,19 +109,19 @@ export function Bota({ guardouHoje }: { guardouHoje: boolean }) {
         >
           <motion.span
             key={`${cena}${fala}`}
-            className="cf-bota-fala"
+            className="cf-mascote-fala"
             initial={{ opacity: 0, scale: calmo ? 1 : 0.7 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.12 } }}
             transition={{ duration: 0.22, delay: 0.15 }}
           >
-            {falas[fala % falas.length]}
+            {lembra ? `${parGuardou} já guardou hoje. E você?` : falas[fala % falas.length]}
           </motion.span>
           <motion.button
             type="button"
             // Só recebe toque enquanto pede: depois, os dedos estão nas bolinhas.
             style={{ pointerEvents: cena === "pedindo" ? "auto" : "none" }}
-            aria-label="Carinha pedindo para você guardar. Toque para ouvir outra."
+            aria-label="Mascote lembrando você de guardar. Toque para ouvir outra frase."
             onClick={() => { if (cena === "pedindo") { setFala((n) => n + 1); setVez((n) => n + 1); } }}
             initial={longe}
             animate={calmo ? { opacity: 1 } : { x: 0, rotate: 0 }}
@@ -132,7 +134,7 @@ export function Bota({ guardouHoje }: { guardouHoje: boolean }) {
               animate={calmo ? {} : feliz ? { y: [0, -26, 0, -12, 0] } : { rotate: [0, -7, 6, -4, 0] }}
               transition={{ duration: feliz ? 0.9 : 0.6, delay: 0.15 }}
             >
-              <Carinha feliz={feliz} />
+              <Carinha humor={feliz ? "feliz" : cena === "tirou" ? "triste" : lembra ? "piscando" : "pedindo"} />
             </motion.span>
           </motion.button>
         </motion.div>
