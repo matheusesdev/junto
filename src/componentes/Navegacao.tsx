@@ -7,16 +7,37 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { refazerPasseio } from "@/app/acoes";
 import { Palavra, Pote } from "./Marca";
+import { useDeslizar } from "./useDeslizar";
 
 const ABAS = [
-  { href: "/", nome: "Metas", Icone: LayoutGrid },
-  { href: "/nos-dois", nome: "Nós dois", Icone: UsersRound },
-  { href: "/ranking", nome: "Ranking", Icone: Swords },
-  { href: "/trofeus", nome: "Troféus", Icone: Trophy },
+  { href: "/", nome: "Metas", move: "quadros", Icone: LayoutGrid },
+  { href: "/nos-dois", nome: "Nós dois", move: "abraco", Icone: UsersRound },
+  { href: "/ranking", nome: "Ranking", move: "duelo", Icone: Swords },
+  { href: "/trofeus", nome: "Troféus", move: "erguer", Icone: Trophy },
 ];
 const TITULOS: Record<string, string> = { "/": "Metas", "/minha-meta": "Metas", "/nos-dois": "Nós dois", "/nos-dois/cartela": "Cartela do par", "/ranking": "Ranking", "/trofeus": "Troféus" };
 
 const em = (caminho: string, href: string) => (href === "/" ? caminho === "/" || caminho === "/minha-meta" : caminho.startsWith(href));
+
+/** O menu encolhe quando a página desce e volta quando ela sobe, no topo ou ao trocar de tela. No computador, o CSS ignora. */
+function useCurto(caminho: string) {
+  const [curto, setCurto] = useState({ caminho, sim: false });
+  useEffect(() => {
+    let antes = scrollY;
+    const rolou = () => {
+      // Sem o vai e vem elástico do iPhone nas pontas.
+      const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight));
+      const parado = "passeio" in document.documentElement.dataset || "digitando" in document.documentElement.dataset;
+      if (y >= 40 && !parado && Math.abs(y - antes) < 10) return;
+      const sim = !parado && y >= 40 && y > antes;
+      antes = y;
+      setCurto((c) => (c.sim === sim && c.caminho === caminho ? c : { caminho, sim }));
+    };
+    addEventListener("scroll", rolou, { passive: true });
+    return () => removeEventListener("scroll", rolou);
+  }, [caminho]);
+  return curto.sim && curto.caminho === caminho;
+}
 
 /** Sem nenhum toque por este tempo, para de perguntar, para não gastar bateria nem o plano gratuito. */
 const PAUSA = 10 * 60_000;
@@ -28,6 +49,12 @@ export function Navegacao({ versao, sozinho }: { versao: string; sozinho: boolea
   // A pílula responde ao toque na hora, antes de a próxima tela chegar.
   const [toque, setToque] = useState<{ de: string; para: string } | null>(null);
   const atual = toque?.de === caminho ? toque.para : caminho;
+
+  const curto = useCurto(caminho);
+  const ir = (para: string) => { setToque({ de: caminho, para }); setVez((v) => v + 1); };
+  useDeslizar(caminho, (para) => { ir(para); router.push(para); });
+  // Cada troca refaz a animação do ícone; ao abrir o Juntô, ele fica quieto.
+  const [vez, setVez] = useState(0);
 
   // Quase ao vivo: pergunta se algo mudou e só então busca a tela nova.
   const naTela = useRef(versao);
@@ -80,21 +107,21 @@ export function Navegacao({ versao, sozinho }: { versao: string; sozinho: boolea
   }, [router, sozinho]);
 
   return (
-    <motion.nav layoutRoot className="ct-trilho" aria-label="Principal">
+    <motion.nav layoutRoot className={`ct-trilho${curto ? " is-curto" : ""}`} aria-label="Principal">
       <div className="ct-marca"><span className="ct-marca-selo"><Pote /></span><Palavra /></div>
-      {ABAS.map(({ href, nome, Icone }) => (
+      {ABAS.map(({ href, nome, move, Icone }) => (
         <Link
           key={href}
           href={href}
           className={em(atual, href) ? "ativa" : undefined}
           aria-current={em(caminho, href) ? "page" : undefined}
-          onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) setToque({ de: caminho, para: href }); }}
+          onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) ir(href); }}
         >
           <span className="cf-icone">
             {em(atual, href) && <motion.i layoutId="aba" transition={calmo ? { duration: 0 } : { type: "spring", duration: 0.42, bounce: 0.18 }} />}
-            <Icone aria-hidden />
+            <Icone key={em(atual, href) ? vez : 0} className={vez && em(atual, href) ? `cf-move-${move}` : undefined} aria-hidden />
           </span>
-          {nome}
+          <span className="cf-aba-nome">{nome}</span>
         </Link>
       ))}
     </motion.nav>

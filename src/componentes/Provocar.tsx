@@ -14,7 +14,7 @@ export type DadosProvocar = { par: string; restam: number; avisa: boolean };
 export function JanelaProvocar({ aberta, fechar, par, restam, avisa }: DadosProvocar & { aberta: boolean; fechar: () => void }) {
   const [texto, setTexto] = useState("");
   const [mandou, setMandou] = useState(false);
-  const { enviando, erro, enviar } = useEnvio();
+  const { fase, erro, enviar } = useEnvio();
   const sair = () => { fechar(); setMandou(false); setTexto(""); };
   return (
     <SettleModal open={aberta} onClose={sair} title={mandou ? "Mandou bem" : `Provocar ${par}`}
@@ -26,7 +26,7 @@ export function JanelaProvocar({ aberta, fechar, par, restam, avisa }: DadosProv
           <PressButton size="lg" fullWidth onClick={sair}>Fechar</PressButton>
         </div>
       ) : restam > 0 && (
-        <form className="cf-form" onSubmit={async (e) => { e.preventDefault(); if (await enviar(() => mandarProvocacao(texto))) setMandou(true); }}>
+        <form className="cf-form" onSubmit={async (e) => { e.preventDefault(); if (await enviar(() => mandarProvocacao(texto), null)) setMandou(true); }}>
           <div className="cf-frases" role="group" aria-label="Provocações prontas">
             {PROVOCACOES.map((f) => <button key={f} type="button" aria-pressed={texto === f} onClick={() => setTexto(f)}>{f}</button>)}
           </div>
@@ -37,7 +37,7 @@ export function JanelaProvocar({ aberta, fechar, par, restam, avisa }: DadosProv
             </div>
           </div>
           <p className="cf-erro" role="alert">{erro}</p>
-          <PressButton type="submit" size="lg" fullWidth disabled={enviando || !texto.trim()}>{enviando ? "Mandando…" : "Mandar"}</PressButton>
+          <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Mandando…" disabled={!texto.trim()}>Mandar</PressButton>
         </form>
       )}
     </SettleModal>

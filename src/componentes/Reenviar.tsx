@@ -19,7 +19,7 @@ export function Reenviar() {
       {foi && !erro && <p role="status">Mandamos outro código. O anterior não vale mais.</p>}
       <p className="cf-erro" role="alert">{erro}</p>
       {faltam > 0 ? <p className="cf-dica">Dá para pedir outro código em {faltam} s</p> : (
-        <button type="button" className="cf-link" disabled={enviando} onClick={async () => { setFoi(false); if (await enviar(reenviarCodigo)) { setFoi(true); setFaltam(60); } }}>{enviando ? "Enviando…" : "Mandar outro código"}</button>
+        <button type="button" className="cf-link" disabled={enviando} onClick={async () => { setFoi(false); if (await enviar(reenviarCodigo, null)) { setFoi(true); setFaltam(60); } }}>{enviando ? "Enviando…" : "Mandar outro código"}</button>
       )}
     </div>
   );

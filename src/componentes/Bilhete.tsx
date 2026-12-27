@@ -13,10 +13,13 @@ export type Carta = { id: string; parte: Parte; meu: boolean; texto: string | nu
 
 const AONDE: Record<Parte, string> = { 25: "a um quarto do caminho", 50: "à metade do caminho", 75: "a três quartos do caminho", 100: "à meta" };
 
-function Escrever({ base, parte, par, carta, pronto }: { base: number; parte: Parte; par: string; carta: Carta | null; pronto: () => void }) {
+function Escrever({ base, parte, par, carta: atual, pronto }: { base: number; parte: Parte; par: string; carta: Carta | null; pronto: () => void }) {
+  // Como estava ao abrir: o recém-lacrado não ganha o "Rasgar" enquanto o botão confirma.
+  const [carta] = useState(atual);
   const [texto, setTexto] = useState(carta?.texto ?? "");
   const [rasgando, setRasgando] = useState(false);
-  const { enviando, erro, setErro, enviar } = useEnvio();
+  const { fase, enviando, erro, setErro, enviar } = useEnvio();
+  const apagar = useEnvio();
   return (
     <form className="cf-form" onSubmit={async (e) => {
       e.preventDefault();
@@ -28,11 +31,11 @@ function Escrever({ base, parte, par, carta, pronto }: { base: number; parte: Pa
         <textarea id="bilhete" className="cf-folha" rows={7} value={texto} maxLength={BILHETE_MAXIMO} autoCapitalize="sentences" placeholder="Quando você ler isto…" onChange={(e) => { setErro(null); setTexto(e.target.value); }} />
         <p className="cf-dica">{texto.length > BILHETE_MAXIMO - 100 ? `Cabem mais ${BILHETE_MAXIMO - texto.length} letras.` : `${par} vai saber que existe um bilhete, mas não o que está escrito.`}</p>
       </div>
-      <p className="cf-erro" role="alert">{erro}</p>
-      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Lacrando…" : "Lacrar o bilhete"}</PressButton>
+      <p className="cf-erro" role="alert">{erro ?? apagar.erro}</p>
+      <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Lacrando…" feito="Lacrado!">Lacrar o bilhete</PressButton>
       {carta && (
-        <button type="button" className="cf-link" disabled={enviando} onClick={async () => { if (!rasgando) return setRasgando(true); if (await enviar(() => apagarBilhete(carta.id))) pronto(); }}>
-          {rasgando ? "Rasgar mesmo? Não dá para recuperar" : "Rasgar este bilhete"}
+        <button type="button" className="cf-link" disabled={enviando || apagar.enviando} onClick={async () => { if (!rasgando) return setRasgando(true); if (await apagar.enviar(() => apagarBilhete(carta.id), "Bilhete rasgado")) pronto(); }}>
+          {apagar.enviando ? "Rasgando…" : rasgando ? "Rasgar mesmo? Não dá para recuperar" : "Rasgar este bilhete"}
         </button>
       )}
     </form>

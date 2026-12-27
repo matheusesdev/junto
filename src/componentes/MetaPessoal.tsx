@@ -13,13 +13,13 @@ import { useReais } from "./useReais";
 export function FormularioPessoal({ atual, pronto }: { atual?: Pick<MetaPessoal, "nome" | "valor" | "guardado">; pronto?: () => void }) {
   const [nome, setNome] = useState(atual?.nome ?? "");
   const { valor, texto, campo, digitar } = useReais(atual?.valor ?? null);
-  const { enviando, erro, setErro, enviar } = useEnvio();
+  const { fase, erro, setErro, enviar } = useEnvio();
   return (
     <form className="cf-form cf-pessoal" onSubmit={async (e) => {
       e.preventDefault();
       if (!nome.trim()) return setErro("Dê um nome à sua meta.");
       if (valor === null) return setErro("Digite quanto você quer guardar.");
-      if (await enviar(() => (atual ? mudarMinhaMeta : criarMinhaMeta)({ nome, valor }))) pronto?.();
+      if (await enviar(() => (atual ? mudarMinhaMeta : criarMinhaMeta)({ nome, valor }), atual ? undefined : "Meta criada")) pronto?.();
     }}>
       <div className="ct-campo">
         <label htmlFor="mp-nome">Para que você está guardando?</label>
@@ -31,7 +31,7 @@ export function FormularioPessoal({ atual, pronto }: { atual?: Pick<MetaPessoal,
         <p className="cf-dica">{atual ? `Você já guardou ${reais(atual.guardado)}, e isso não muda.` : valor && valor > META_MAXIMA ? `Você completa em cartelas de até ${reais(META_MAXIMA)}, uma de cada vez.` : `A partir de ${reais(100)}, terminando em 0 ou 5.`}</p>
       </div>
       <p className="cf-erro" role="alert">{erro}</p>
-      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Salvando…" : atual ? "Salvar" : "Criar minha meta"}</PressButton>
+      <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Salvando…" feito="Salvo!">{atual ? "Salvar" : "Criar minha meta"}</PressButton>
     </form>
   );
 }
@@ -39,7 +39,7 @@ export function FormularioPessoal({ atual, pronto }: { atual?: Pick<MetaPessoal,
 /** O topo da meta em andamento: quanto já foi, o que falta e o próximo passo quando a cartela enche. */
 export function ResumoPessoal({ meta: m }: { meta: MetaPessoal }) {
   const [janela, setJanela] = useState<"editar" | "apagar" | null>(null);
-  const { enviando, erro, enviar } = useEnvio();
+  const { fase, erro, enviar } = useEnvio();
   const parte = Math.min(1, m.guardado / m.valor);
   const chegou = m.guardado >= m.valor, cheia = m.bolinhas.every((b) => b.marcada);
   const fechar = () => setJanela(null);
@@ -54,12 +54,12 @@ export function ResumoPessoal({ meta: m }: { meta: MetaPessoal }) {
       {chegou ? (
         <>
           <p><b>Você conseguiu!</b> Já dá para realizar.</p>
-          <PressButton size="lg" disabled={enviando} onClick={() => enviar(terminarMinhaMeta)}>Começar outra meta</PressButton>
+          <PressButton size="lg" fase={fase} onClick={() => enviar(terminarMinhaMeta, "Meta guardada nas alcançadas")}>Começar outra meta</PressButton>
         </>
       ) : cheia ? (
         <>
           <p><b>Cartela completa!</b> Faltam {reais(m.valor - m.guardado)} para a sua meta.</p>
-          <PressButton size="lg" disabled={enviando} onClick={() => enviar(abrirProximaEtapa)}>Abrir a próxima cartela</PressButton>
+          <PressButton size="lg" fase={fase} indo="Abrindo…" onClick={() => enviar(abrirProximaEtapa, "Cartela nova aberta")}>Abrir a próxima cartela</PressButton>
         </>
       ) : <p>Faltam {reais(m.valor - m.guardado)}. Não entra no pote nem no ranking.</p>}
       <p className="cf-erro" role="alert">{janela ? null : erro}</p>
@@ -71,14 +71,16 @@ export function ResumoPessoal({ meta: m }: { meta: MetaPessoal }) {
       <SettleModal open={janela === "apagar"} onClose={fechar} size="sm" title={`Apagar “${m.nome}”?`} description="A cartela e o que você marcou nela somem do Juntô. Não dá para desfazer. O dinheiro continua onde você guardou."
         footer={<>
           <PressButton size="lg" variant="outline" className="px-5" onClick={fechar}>Manter</PressButton>
-          <PressButton size="lg" className="px-5" disabled={enviando} onClick={async () => { if (await enviar(() => apagarMinhaMeta(m.id))) fechar(); }}>Apagar</PressButton>
-        </>} />
+          <PressButton size="lg" className="px-5" fase={fase} indo="Apagando…" onClick={async () => { if (await enviar(() => apagarMinhaMeta(m.id), "Meta apagada")) fechar(); }}>Apagar</PressButton>
+        </>}>
+        {erro && <p className="cf-erro" role="alert">{erro}</p>}
+      </SettleModal>
     </section>
   );
 }
 
 export function MetasFeitas({ metas }: { metas: (MetaFeita & { quando: string })[] }) {
-  const { enviando, erro, enviar } = useEnvio();
+  const { fase, erro, enviar } = useEnvio();
   const [qual, setQual] = useState<MetaFeita | null>(null);
   return (
     <section className="ct-cartao is-claro">
@@ -88,12 +90,13 @@ export function MetasFeitas({ metas }: { metas: (MetaFeita & { quando: string })
           <li key={m.id}><span><b>{m.nome}</b><small>{reais(m.valor)}, em {m.quando}</small></span><button type="button" className="cf-link" aria-label={`Apagar ${m.nome}`} onClick={() => setQual(m)}>Apagar</button></li>
         ))}
       </ul>
-      <p className="cf-erro" role="alert">{erro}</p>
       <SettleModal open={qual !== null} onClose={() => setQual(null)} size="sm" title={`Apagar “${qual?.nome ?? ""}”?`} description="Ela sai da sua lista. Não dá para desfazer."
         footer={<>
           <PressButton size="lg" variant="outline" className="px-5" onClick={() => setQual(null)}>Manter</PressButton>
-          <PressButton size="lg" className="px-5" disabled={enviando} onClick={async () => { const { id } = qual!; setQual(null); await enviar(() => apagarMinhaMeta(id)); }}>Apagar</PressButton>
-        </>} />
+          <PressButton size="lg" className="px-5" fase={fase} indo="Apagando…" onClick={async () => { if (await enviar(() => apagarMinhaMeta(qual!.id), "Meta apagada")) setQual(null); }}>Apagar</PressButton>
+        </>}>
+        {erro && <p className="cf-erro" role="alert">{erro}</p>}
+      </SettleModal>
     </section>
   );
 }

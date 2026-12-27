@@ -12,7 +12,7 @@ const IDEIAS = ["paga o jantar", "lava a louça por uma semana", "faz massagem n
 export function Aposta({ premio, quem }: { premio: string | null; quem: string | null }) {
   const [aberta, setAberta] = useState(false);
   const [texto, setTexto] = useState("");
-  const { enviando, erro, enviar } = useEnvio();
+  const { fase, erro, enviar } = useEnvio();
   const abrir = () => { setTexto(premio ?? ""); setAberta(true); };
   return (
     <section className="ct-cartao cf-pilha">
@@ -39,7 +39,7 @@ export function Aposta({ premio, quem }: { premio: string | null; quem: string |
             <div className="cf-entrada"><input id="aposta" value={texto} maxLength={TEXTO_MAXIMO} autoComplete="off" autoCapitalize="none" onChange={(e) => setTexto(e.target.value)} /></div>
           </div>
           <p className="cf-erro" role="alert">{erro}</p>
-          <PressButton type="submit" size="lg" fullWidth disabled={enviando || !texto.trim()}>{enviando ? "Apostando…" : "Apostar"}</PressButton>
+          <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Apostando…" feito="Apostado!" disabled={!texto.trim()}>Apostar</PressButton>
         </form>
       </SettleModal>
     </section>

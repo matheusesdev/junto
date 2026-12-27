@@ -754,3 +754,57 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 .cf-dividir { grid-template-columns: minmax(0, 1fr); }
 .cf-dividir .cf-sugestoes button { min-width: 0; padding-inline: 2px; }
 @media (max-width: 359px) { .cf-cores { column-gap: 2px; } .cf-cores span { font-size: 13px; letter-spacing: -.02em; } .cf-dividir .cf-sugestoes { gap: 4px; } .cf-dividir .cf-sugestoes button { font-size: 12.5px; letter-spacing: -.04em; } }
+
+/* ---------- Botões que respondem ---------- */
+/* Deu certo: o botão pulsa duas vezes e solta um anel. Não deu: treme, junto com a mensagem de erro. */
+[data-fase=ok] { animation: cf-pulsa .7s cubic-bezier(.23, 1, .32, 1); }
+[data-fase=ok]::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 3px var(--ct-acento); pointer-events: none; animation: cf-anel .7s ease-out both; }
+[data-fase=erro] { animation: cf-treme .36s ease-in-out; }
+@keyframes cf-pulsa { 0% { scale: 1; } 22% { scale: 1.05; } 44% { scale: .985; } 66% { scale: 1.025; } 100% { scale: 1; } }
+@keyframes cf-anel { 0% { opacity: .7; transform: none; } 100% { opacity: 0; transform: scale(1.06, 1.32); } }
+@keyframes cf-treme { 20%, 60% { translate: -6px 0; } 40%, 80% { translate: 6px 0; } }
+.cf-gira { animation: cf-gira .8s linear infinite; }
+@keyframes cf-gira { to { transform: rotate(1turn); } }
+.cf-certo path { stroke-dasharray: 24; animation: cf-risca .32s .06s ease-out backwards; }
+@keyframes cf-risca { from { stroke-dashoffset: 24; } }
+.cf-gabar.is-feito { animation: cf-pulsa .7s cubic-bezier(.23, 1, .32, 1); }
+/* Aviso curto, para quando o botão some junto com o que mudou */
+.cf-confirma { position: fixed; z-index: 60; inset: auto 12px 28px; display: grid; justify-items: center; pointer-events: none; }
+.cf-confirma p { display: flex; align-items: center; gap: 10px; max-width: 100%; margin: 0; padding: 10px 20px 10px 10px; border-radius: 999px; background: var(--ct-tinta); color: var(--ct-papel-2); font-weight: 700; font-size: 16px; line-height: 1.3; box-shadow: 0 12px 32px rgb(20 17 13 / .3); }
+.cf-confirma i { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ct-papel-2); color: var(--ct-tinta); }
+.cf-confirma svg { width: 18px; height: 18px; stroke-width: 3; }
+
+/* ---------- Menu ---------- */
+/* O ícone da aba se mexe ao chegar nela */
+[class*=cf-move-] > * { transform-box: view-box; transform-origin: center; }
+.cf-move-quadros > * { transform-box: fill-box; animation: cf-quadro .42s cubic-bezier(.34, 1.56, .64, 1) backwards; }
+.cf-move-quadros > :nth-child(2) { animation-delay: .06s; }
+.cf-move-quadros > :nth-child(3) { animation-delay: .12s; }
+.cf-move-quadros > :nth-child(4) { animation-delay: .18s; }
+@keyframes cf-quadro { from { transform: scale(0) rotate(-40deg); } }
+.cf-move-abraco > * { --vem: -5px; animation: cf-abraca .6s cubic-bezier(.34, 1.4, .64, 1); }
+.cf-move-abraco > :nth-child(3) { --vem: 5px; }
+@keyframes cf-abraca { 0% { transform: translateX(var(--vem)); } 45% { transform: translateX(calc(var(--vem) * -.22)); } 70% { transform: translateY(-1.5px); } 100% { transform: none; } }
+.cf-move-duelo > * { --abre: 42deg; animation: cf-duela .56s cubic-bezier(.34, 1.4, .64, 1); }
+.cf-move-duelo > :is(:nth-child(1), :nth-child(2), :nth-child(4), :nth-child(5)) { --abre: -42deg; }
+@keyframes cf-duela { 0% { transform: rotate(var(--abre)); } 40% { transform: rotate(calc(var(--abre) * -.24)); } 65% { transform: rotate(calc(var(--abre) * .14)); } 100% { transform: none; } }
+.cf-move-erguer { animation: cf-ergue .66s cubic-bezier(.23, 1, .32, 1); }
+@keyframes cf-ergue { 0% { transform: translateY(6px) scale(.7); } 38% { transform: translateY(-5px) scale(1.12) rotate(-9deg); } 62% { transform: translateY(-2px) scale(1.06) rotate(7deg); } 100% { transform: none; } }
+/* O dedo para o lado troca de tela (useDeslizar); para cima e para baixo continua rolando. */
+.cf-app { touch-action: pan-y pinch-zoom; }
+@media (max-width: 860px) {
+  .cf-confirma { bottom: calc(104px + env(safe-area-inset-bottom)); }
+  /* Ao descer a página, o menu encolhe: ficam os ícones, com a mesma área de toque de 44 px. */
+  .cf-app .ct-trilho { overflow: hidden; border: 1px solid var(--ct-linha); box-shadow: 0 8px 28px rgb(20 17 13 / .16); transition: left .32s cubic-bezier(.23, 1, .32, 1), right .32s cubic-bezier(.23, 1, .32, 1), padding .32s cubic-bezier(.23, 1, .32, 1); }
+  .cf-app .ct-trilho a { min-width: 0; gap: 0; transition: color .2s, padding .32s cubic-bezier(.23, 1, .32, 1); }
+  .cf-aba-nome { height: 19px; padding-top: 4px; line-height: 15px; white-space: nowrap; overflow: hidden; transition: height .32s cubic-bezier(.23, 1, .32, 1), padding .32s cubic-bezier(.23, 1, .32, 1), opacity .16s; }
+  .ct-trilho.is-curto:not(:has(a:focus-visible)) { left: max(10px, 50% - 136px); right: max(10px, 50% - 136px); padding: 4px; }
+  .ct-trilho.is-curto:not(:has(a:focus-visible)) a { padding-block: 4px; }
+  .ct-trilho.is-curto:not(:has(a:focus-visible)) .cf-aba-nome { height: 0; padding-top: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-fase], .cf-certo path, .cf-gabar.is-feito, [class*=cf-move-], [class*=cf-move-] > * { animation: none; }
+  [data-fase=ok]::after { animation: none; opacity: .5; }
+  .cf-gira { animation-duration: 2.4s; }
+  .cf-app .ct-trilho, .cf-app .ct-trilho a, .cf-aba-nome { transition: none; }
+}

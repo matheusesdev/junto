@@ -16,13 +16,13 @@ type Dados = { nome: string; valor: number; foto: string | null; guardado: numbe
 /** Quem está criando e com quem divide. */
 type Dupla = { lado: number; par: string | null };
 
-function Formulario({ atual, novo, dupla, pronto }: { atual: Dados | null; novo: boolean; dupla: Dupla; pronto: () => void }) {
+function Formulario({ atual, novo, dupla, pronto, naTela }: { atual: Dados | null; novo: boolean; dupla: Dupla; pronto: () => void; naTela?: boolean }) {
   const [minha, setMinha] = useState(50);
   const [nome, setNome] = useState(novo ? "" : (atual?.nome ?? ""));
   const { valor, texto, campo, digitar } = useReais(novo ? null : (atual?.valor ?? null));
   const [foto, setFoto] = useState<{ blob: Blob; url: string } | "tirar" | null>(null);
   const [prazo, setPrazo] = useState(novo ? "" : (atual?.prazo ?? ""));
-  const { enviando, erro, setErro, enviar } = useEnvio();
+  const { fase, erro, setErro, enviar } = useEnvio();
   const mostrada = foto === "tirar" ? null : foto ? foto.url : !novo && atual?.foto ? `/objetivo/foto?v=${atual.foto}` : null;
 
   useEffect(() => () => { if (foto && foto !== "tirar") URL.revokeObjectURL(foto.url); }, [foto]);
@@ -54,7 +54,7 @@ function Formulario({ atual, novo, dupla, pronto }: { atual: Dados | null; novo:
         if (novo) dados.set("novo", "sim");
         if (!atual) dados.set("minha", String(minha));
         if (foto) dados.set("foto", foto === "tirar" ? "tirar" : foto.blob);
-        if (await enviar(() => salvarObjetivo(dados))) pronto();
+        if (await enviar(() => salvarObjetivo(dados), naTela ? null : atual ? undefined : "Meta do casal criada")) pronto();
       }}
     >
       <div className="ct-campo" data-passo="nome">
@@ -95,7 +95,7 @@ function Formulario({ atual, novo, dupla, pronto }: { atual: Dados | null; novo:
       </div>
       <div data-passo="salvar">
         <p className="cf-erro" role="alert">{erro}</p>
-        <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Salvando…" : "Salvar a meta"}</PressButton>
+        <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Salvando…" feito="Salva!">Salvar a meta</PressButton>
       </div>
     </form>
   );
@@ -128,7 +128,7 @@ export function Objetivo({ dados, previsao, plano, dupla, naTela }: { dados: Dad
       ) : naTela ? (
         <>
           <h2 className="ct-h2">Qual é a meta de vocês?</h2>
-          <Formulario atual={null} novo={false} dupla={dupla} pronto={() => {}} />
+          <Formulario atual={null} novo={false} dupla={dupla} naTela pronto={() => {}} />
         </>
       ) : (
         <>

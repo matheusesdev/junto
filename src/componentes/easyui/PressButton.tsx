@@ -4,6 +4,8 @@
 
 import React, { forwardRef, useState } from 'react';
 import { motion, type HTMLMotionProps } from 'framer-motion';
+import { Check, LoaderCircle } from 'lucide-react';
+import type { Fase } from '../useEnvio';
 import { cn } from './utils';
 import { motionTransitions } from './motion-tokens';
 
@@ -20,6 +22,12 @@ export interface PressButtonProps
   pressStrength?: number;
   /** Expand button to fill 100% of container width */
   fullWidth?: boolean;
+  /** Em que pé está o envio: girando enquanto vai, um pulso com ✓ quando deu certo, um tremor quando não deu. */
+  fase?: Fase;
+  /** O que o botão diz enquanto envia. Sem isto, continua com o texto dele. */
+  indo?: string;
+  /** O que o botão diz quando deu certo. */
+  feito?: string;
   /** Button content */
   children?: React.ReactNode;
 }
@@ -54,6 +62,9 @@ export const PressButton = forwardRef<HTMLButtonElement, PressButtonProps>(
       pressStrength = 0.04,
       fullWidth = false,
       disabled,
+      fase,
+      indo,
+      feito = 'Pronto!',
       className,
       children,
       type = 'button',
@@ -62,13 +73,16 @@ export const PressButton = forwardRef<HTMLButtonElement, PressButtonProps>(
     ref
   ) => {
     const [isPressed, setIsPressed] = useState(false);
+    const ocupado = fase === 'indo' || fase === 'ok';
     const compression = Math.min(0.06, Math.max(0.01, pressStrength));
 
     return (
       <motion.button
         ref={ref}
         type={type}
-        disabled={disabled}
+        disabled={disabled || ocupado}
+        aria-busy={fase === 'indo' || undefined}
+        data-fase={fase}
         onTapStart={() => setIsPressed(true)}
         onTap={() => setIsPressed(false)}
         onTapCancel={() => setIsPressed(false)}
@@ -86,13 +100,17 @@ export const PressButton = forwardRef<HTMLButtonElement, PressButtonProps>(
           variantStyles[variant],
           variant !== 'ghost' && sizeStyles[size],
           fullWidth && 'w-full',
-          disabled && 'opacity-60 cursor-not-allowed pointer-events-none',
+          // Enviando ou pronto não é botão apagado: a cor cheia diz que ele ouviu.
+          disabled && !ocupado && 'opacity-60 cursor-not-allowed',
+          (disabled || ocupado) && 'pointer-events-none',
           className
         )}
         {...props}
       >
-        <span className="relative z-10 flex items-center gap-2">
-          {children}
+        <span className="relative z-10 flex items-center justify-center gap-2" aria-live={fase ? 'polite' : undefined}>
+          {fase === 'indo' ? <><LoaderCircle size={20} className="cf-gira" aria-hidden />{indo ?? children}</>
+            : fase === 'ok' ? <><Check size={22} strokeWidth={3} className="cf-certo" aria-hidden />{feito}</>
+            : children}
         </span>
       </motion.button>
     );

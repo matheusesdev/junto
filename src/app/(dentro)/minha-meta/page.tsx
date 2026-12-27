@@ -14,7 +14,7 @@ export default async function Pagina() {
     <div className="cf-pessoal cf-pessoal-tela">
       {meta ? (
         <>
-          <ResumoPessoal key={`${meta.id}-${meta.nome}-${meta.valor}`} meta={meta} />
+          <ResumoPessoal key={meta.id} meta={meta} />
           <Cartela key={`${meta.id}-${meta.etapa}-${meta.valor}`} pessoal minha dados={{ id: meta.id, numero: meta.etapa, meta: meta.bolinhas.reduce((a, b) => a + b.valor, 0), bolinhas: meta.bolinhas }} />
         </>
       ) : (

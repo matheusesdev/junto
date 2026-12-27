@@ -40,11 +40,14 @@ const telasDo = ({ objetivo, fotos, cartas }: Album): Tela[] =>
     ) })),
   ]);
 
-function Formulario({ base, parte, foto, pronto }: { base: number; parte: Parte; foto: Foto | null; pronto: () => void }) {
+function Formulario({ base, parte, foto: atual, pronto }: { base: number; parte: Parte; foto: Foto | null; pronto: () => void }) {
   const [nova, setNova] = useState<{ blob: Blob; url: string } | null>(null);
+  // Como estava ao abrir: a recém-guardada não ganha o "Tirar" enquanto o botão confirma.
+  const [foto] = useState(atual);
   const [frase, setFrase] = useState(foto?.frase ?? "");
   const [tirando, setTirando] = useState(false);
-  const { enviando, erro, setErro, enviar } = useEnvio();
+  const { fase, enviando, erro, setErro, enviar } = useEnvio();
+  const apagar = useEnvio();
   const mostrada = nova?.url ?? (foto && endereco(foto));
   useEffect(() => () => { if (nova) URL.revokeObjectURL(nova.url); }, [nova]);
 
@@ -88,12 +91,12 @@ function Formulario({ base, parte, foto, pronto }: { base: number; parte: Parte;
           <input id="marco-frase" value={frase} maxLength={FRASE_MAXIMA} autoComplete="off" autoCapitalize="sentences" placeholder="O dia em que paramos de pedir pizza" onChange={(e) => setFrase(e.target.value)} />
         </div>
       </div>
-      <p className="cf-erro" role="alert">{erro}</p>
-      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Salvando…" : "Guardar no caminho"}</PressButton>
+      <p className="cf-erro" role="alert">{erro ?? apagar.erro}</p>
+      <PressButton type="submit" size="lg" fullWidth fase={fase} indo="Salvando…" feito="Guardada!">Guardar no caminho</PressButton>
       {foto && (
-        <button type="button" className="cf-link" disabled={enviando}
-          onClick={async () => { if (!tirando) return setTirando(true); if (await enviar(() => apagarMarco(foto.id))) pronto(); }}>
-          {tirando ? "Tirar mesmo? A foto some para os dois" : "Tirar esta foto"}
+        <button type="button" className="cf-link" disabled={enviando || apagar.enviando}
+          onClick={async () => { if (!tirando) return setTirando(true); if (await apagar.enviar(() => apagarMarco(foto.id), "Foto tirada")) pronto(); }}>
+          {apagar.enviando ? "Tirando…" : tirando ? "Tirar mesmo? A foto some para os dois" : "Tirar esta foto"}
         </button>
       )}
     </form>

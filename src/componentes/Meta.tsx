@@ -1,16 +1,23 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { novaCartela } from "@/app/acoes";
+import { novaCartela, type EstadoFormulario } from "@/app/acoes";
 import { ajustarMeta, gerarBolinhas, META_MAXIMA, META_MINIMA, milhar, reais, validarMeta } from "@/lib/regras";
+import { confirmar } from "./Confirmacao";
 import { PressButton } from "./easyui/PressButton";
+import { semInternet } from "./useEnvio";
 import { useReais } from "./useReais";
 
 const SUGESTOES = [500, 1000, 2000, 5000, 10000];
 
 /** Escolha do valor da cartela: ele ganha os pontos de milhar enquanto a pessoa digita. */
 export function Meta({ inicial, botao }: { inicial?: number | null; botao: string }) {
-  const [estado, enviar, pendente] = useActionState(novaCartela, null);
+  const [estado, enviar, pendente] = useActionState(async (antes: EstadoFormulario, dados: FormData) => {
+    const r = await novaCartela(antes, dados).catch((e) => ({ erro: semInternet(e), campos: {} }));
+    // O formulário dá lugar à cartela nova: a confirmação vem num aviso.
+    if (!r) confirmar("Cartela montada");
+    return r;
+  }, null);
   const { valor, setValor, texto, campo, digitar } = useReais(inicial ?? null);
   // Enquanto digita "2" a caminho de "2.000", ainda não é erro.
   const [conferir, setConferir] = useState(false);
@@ -75,7 +82,7 @@ export function Meta({ inicial, botao }: { inicial?: number | null; botao: strin
           <p className="cf-dica">Sua cartela terá <b>{gerarBolinhas(valor!).length} bolinhas</b>, de {reais(5)} a {reais(100)}.</p>
         )}
       </div>
-      <div data-passo="montar"><PressButton type="submit" size="lg" fullWidth disabled={pendente}>{pendente ? "Montando…" : botao}</PressButton></div>
+      <div data-passo="montar"><PressButton type="submit" size="lg" fullWidth fase={pendente ? "indo" : estado?.erro ? "erro" : undefined} indo="Montando…">{botao}</PressButton></div>
     </form>
   );
 }

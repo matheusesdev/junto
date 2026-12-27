@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useOptimistic, useState, useTransition, type CSSProperties } from "react";
 import { escolherCor } from "@/app/acoes";
+import { confirmar } from "./Confirmacao";
 import { acentoDe, estiloDasCores, LISTA, type Cor } from "@/lib/cores";
 
 type Props = { lado: 1 | 2; minha: Cor | null; doPar: Cor | null; par: string | null };
@@ -19,6 +20,7 @@ export function SuaCor({ lado, minha, doPar, par }: Props) {
       setCor(nova);
       const e = await escolherCor(nova).catch(() => "Não deu certo. Verifique a internet e tente de novo.");
       if (e) setErro(e);
+      else confirmar(nova ? `Cor salva: ${LISTA.find((c) => c.chave === nova)!.nome.toLowerCase()}` : "Voltou para a cor padrão");
     });
   };
   // Pinta na hora, antes de o servidor responder. Voltando ao padrão, espera: não há estilo para tirar o que já está na tela.

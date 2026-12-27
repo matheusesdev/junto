@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { desligarAvisos, ligarAvisos } from "@/app/acoes";
 import { PressButton } from "./easyui/PressButton";
+import { pausa, type Fase } from "./useEnvio";
 
 type Estado = "lendo" | "desligado" | "ligado" | "bloqueado" | "instalar" | "sem";
 
@@ -21,7 +22,13 @@ export function RenovarAvisos() {
 
 export function Avisos({ chave, par }: { chave: string; par: string }) {
   const [estado, setEstado] = useState<Estado>("lendo");
-  const [ocupado, setOcupado] = useState(false);
+  const [fase, setFase] = useState<Fase>();
+  const deuCerto = async (agora: Estado) => {
+    setFase("ok");
+    navigator.vibrate?.(12);
+    await pausa();
+    setEstado(agora);
+  };
   const [recado, setRecado] = useState("");
 
   useEffect(() => {
@@ -33,7 +40,7 @@ export function Avisos({ chave, par }: { chave: string; par: string }) {
   }, []);
 
   async function trocar() {
-    setOcupado(true);
+    setFase("indo");
     setRecado("");
     try {
       if (estado === "ligado") {
@@ -42,7 +49,7 @@ export function Avisos({ chave, par }: { chave: string; par: string }) {
           await desligarAvisos(s.endpoint);
           await s.unsubscribe();
         }
-        setEstado("desligado");
+        await deuCerto("desligado");
       } else {
         // Primeiro a permissão: o iPhone só pergunta se ela vier direto do toque.
         const permissao = await Notification.requestPermission();
@@ -54,13 +61,13 @@ export function Avisos({ chave, par }: { chave: string; par: string }) {
           await s.unsubscribe();
           throw new Error("recusado");
         }
-        setEstado("ligado");
-        setRecado("Pronto. Um aviso de teste está chegando.");
+        setRecado("Um aviso de teste está chegando.");
+        await deuCerto("ligado");
       }
     } catch {
       setRecado("Não deu certo. Verifique a internet e tente de novo.");
     } finally {
-      setOcupado(false);
+      setFase(undefined);
     }
   }
 
@@ -78,7 +85,7 @@ export function Avisos({ chave, par }: { chave: string; par: string }) {
       <h2 className="ct-h2">Avisos no celular</h2>
       <p>{texto}</p>
       {(estado === "lendo" || estado === "desligado" || estado === "ligado") && (
-        <PressButton size="lg" variant={estado === "ligado" ? "outline" : "primary"} disabled={ocupado || estado === "lendo"} onClick={trocar}>
+        <PressButton size="lg" variant={estado === "ligado" ? "outline" : "primary"} fase={fase} feito={estado === "ligado" ? "Avisos desligados!" : "Avisos ligados!"} disabled={estado === "lendo"} onClick={trocar}>
           {estado === "ligado" ? "Desligar avisos" : "Ligar avisos"}
         </PressButton>
       )}
