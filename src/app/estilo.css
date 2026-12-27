@@ -820,5 +820,12 @@ html[data-passeio=preso] { touch-action: pinch-zoom; }
 }
 
 /* Contar um problema */
-.cf-relato-print img { width: 84px; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; }
+.cf-anexos { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.cf-anexos li { position: relative; width: 72px; aspect-ratio: 3 / 4; }
+.cf-anexos img, .cf-anexos video { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; object-position: top; border-radius: 14px; background: var(--ct-neutro); }
+.cf-anexos li > svg { position: absolute; inset: 0; width: 26px; height: 26px; margin: auto; color: #fff; fill: #fff; filter: drop-shadow(0 1px 4px rgb(0 0 0 / .6)); pointer-events: none; }
+/* O X é pequeno, mas o toque tem 44 px. */
+.cf-anexos button { position: absolute; top: -16px; right: -16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.cf-anexos button span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ct-tinta); color: var(--ct-papel-2); }
+.cf-anexos button svg { width: 15px; height: 15px; }
 .cf-relato-junto a { color: var(--ct-acento); text-decoration: underline; text-underline-offset: 3px; }

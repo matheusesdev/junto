@@ -74,22 +74,22 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
   });
   it("contar um problema: chega ao Juntô com o contexto, sem aceitar lixo, e cada pessoa tem um limite", async () => {
     const eva = await criar("eva@exemplo.com"), quem = { id: eva.id, nome: "Eva", email: "eva@exemplo.com" };
-    const r: Relato = { tipo: "defeito", texto: "  O botão sumiu\n\nna aba Troféus ", email: "outra@exemplo.com", tela: "/trofeus", codigo: "123@E1", medida: "414x848 app", navegador: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)" };
+    const r: Relato = { tipo: "defeito", fotos: [], texto: "  O botão sumiu\n\nna aba Troféus ", email: "outra@exemplo.com", tela: "/trofeus", codigo: "123@E1", medida: "414x848 app", navegador: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)" };
     expect(await relatar(quem, r, mandar)).toBeNull();
     const c = caixa.at(-1)!, corpo = c.linhas.join("\n");
     // A resposta vai para o e-mail da conta, nunca para o que veio da tela.
-    expect([c.assunto, c.responder, c.anexo]).toEqual(["[Não funciona] O botão sumiu na aba Troféus", "eva@exemplo.com", undefined]);
+    expect([c.assunto, c.responder, c.anexos]).toEqual(["[Não funciona] O botão sumiu na aba Troféus", "eva@exemplo.com", []]);
     for (const t of ["na aba Troféus", `conta ${eva.id}`, "/trofeus", "123@E1", "iPhone, tela de 414x848, aberto pelo ícone"]) expect(corpo).toContain(t);
 
-    const antes = caixa.length;
-    for (const ruim of [{ texto: "  " }, { tipo: "toString" }, { texto: "a".repeat(2001) }, { foto: Buffer.from("<svg>") }]) expect(await relatar(quem, { ...r, ...ruim }, mandar)).toBeTruthy();
+    const antes = caixa.length, JPG = Buffer.from("ffd8ff00", "hex"), MP4 = Buffer.from("\0\0\0 ftypisom");
+    for (const ruim of [{ texto: "  " }, { tipo: "toString" }, { texto: "a".repeat(2001) }, { fotos: [Buffer.from("<svg>")] }, { fotos: Array(5).fill(JPG) }, { video: { tipo: "video/mp4", dados: Buffer.from("<html> não é") } }, { video: { tipo: "text/html", dados: MP4 } }]) expect(await relatar(quem, { ...r, ...ruim }, mandar)).toBeTruthy();
     expect(await relatar(null, { ...r, email: "sem arroba" }, mandar)).toBeTruthy();
     expect(caixa.length).toBe(antes);
 
     // De fora, sem e-mail, e com um endereço de tela que traria o segredo de um convite.
-    expect(await relatar(null, { ...r, email: "", tela: "/convite/segredo", codigo: "<b>", foto: Buffer.from("ffd8ff00", "hex") }, mandar)).toBeNull();
+    expect(await relatar(null, { ...r, email: "", tela: "/convite/segredo", codigo: "<b>", fotos: [JPG, JPG], video: { tipo: "video/quicktime", dados: MP4 } }, mandar)).toBeNull();
     const fora = caixa.at(-1)!;
-    expect([fora.responder, fora.anexo?.nome]).toEqual([undefined, "print.jpg"]);
+    expect([fora.responder, fora.anexos?.map((a) => a.nome)]).toEqual([undefined, ["print-1.jpg", "print-2.jpg", "video.mov"]]);
     expect(fora.linhas.join()).not.toMatch(/segredo|<b>/);
 
     for (let i = 0; i < 4; i++) expect(await relatar(quem, r, mandar)).toBeNull();
