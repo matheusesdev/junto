@@ -31,7 +31,7 @@ const jpeg = Buffer.from("ffd8ffe000", "hex");
 describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   const limpar = () => banco().query("truncate casais, usuarios, sessoes, cartelas, bolinhas, objetivo, copias, bilhetes restart identity cascade");
   const encher = async (id: number, meta: number) => {

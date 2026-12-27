@@ -25,7 +25,7 @@ export default async function Pagina() {
 
   return (
     <>
-      <section className="ct-cartao is-claro">
+      <section className="ct-cartao is-claro" data-passo="trofeus">
         <h2 className="ct-h2">Quem tem mais</h2>
         <div className="cf-disputas">
           <div>

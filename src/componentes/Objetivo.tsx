@@ -57,13 +57,13 @@ function Formulario({ atual, novo, dupla, pronto }: { atual: Dados | null; novo:
         if (await enviar(() => salvarObjetivo(dados))) pronto();
       }}
     >
-      <div className="ct-campo">
+      <div className="ct-campo" data-passo="nome">
         <label htmlFor="obj-nome">Para que vocês estão guardando?</label>
         <div className="cf-entrada">
           <input id="obj-nome" value={nome} maxLength={40} autoComplete="off" autoCapitalize="sentences" placeholder="Viagem para a praia" onChange={(e) => setNome(e.target.value)} />
         </div>
       </div>
-      <div className="ct-campo">
+      <div className="ct-campo" data-passo="valor">
         <label htmlFor="obj-valor">Quanto custa</label>
         <div className="cf-entrada">
           <span aria-hidden>R$</span>
@@ -71,7 +71,7 @@ function Formulario({ atual, novo, dupla, pronto }: { atual: Dados | null; novo:
         </div>
       </div>
       {!atual && (
-        <fieldset className="cf-campo-divisao">
+        <fieldset className="cf-campo-divisao" data-passo="divisao">
           <legend>Como vocês vão dividir?</legend>
           <EscolherDivisao valor={valor ?? 0} minha={minha} mudar={setMinha} lado={dupla.lado} par={dupla.par ?? "Seu par"} />
           {minha !== 50 && <p className="cf-dica">{dupla.par ? `Fica meio a meio até ${dupla.par} aceitar.` : "Seu par confirma essa divisão quando entrar."}</p>}
@@ -93,16 +93,18 @@ function Formulario({ atual, novo, dupla, pronto }: { atual: Dados | null; novo:
         </label>
         {mostrada && <button type="button" className="cf-link" onClick={() => setFoto("tirar")}>Tirar</button>}
       </div>
-      <p className="cf-erro" role="alert">{erro}</p>
-      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Salvando…" : "Salvar a meta"}</PressButton>
+      <div data-passo="salvar">
+        <p className="cf-erro" role="alert">{erro}</p>
+        <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Salvando…" : "Salvar a meta"}</PressButton>
+      </div>
     </form>
   );
 }
 
 type Plano = { frase: string; cada: string | null; ritmo: string | null; tipo: string };
 
-/** O que os dois querem conquistar com o dinheiro somado. */
-export function Objetivo({ dados, previsao, plano, dupla }: { dados: Dados | null; previsao: string | null; plano: Plano | null; dupla: Dupla }) {
+/** O que os dois querem conquistar com o dinheiro somado. `naTela`: sem meta, o formulário já vem aberto, para o passeio guiado apontar cada campo. */
+export function Objetivo({ dados, previsao, plano, dupla, naTela }: { dados: Dados | null; previsao: string | null; plano: Plano | null; dupla: Dupla; naTela?: boolean }) {
   const [janela, setJanela] = useState<"editar" | "novo" | null>(null);
   const parte = dados ? Math.min(1, dados.guardado / dados.valor) : 0;
   const chegou = dados !== null && dados.guardado >= dados.valor;
@@ -122,6 +124,11 @@ export function Objetivo({ dados, previsao, plano, dupla }: { dados: Dados | nul
           {plano && <p className={`cf-plano is-${plano.tipo}`}>{plano.frase} {plano.cada} {plano.ritmo && <b>{plano.ritmo}</b>}</p>}
           {chegou && <PressButton size="lg" onClick={() => setJanela("novo")}>Escolher a próxima meta</PressButton>}
           <button type="button" className="cf-link" onClick={() => setJanela("editar")}>Mudar nome, valor, data ou foto</button>
+        </>
+      ) : naTela ? (
+        <>
+          <h2 className="ct-h2">Qual é a meta de vocês?</h2>
+          <Formulario atual={null} novo={false} dupla={dupla} pronto={() => {}} />
         </>
       ) : (
         <>

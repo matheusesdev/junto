@@ -7,6 +7,7 @@ import { Cerimonia } from "@/componentes/Cerimonia";
 import { Juntos } from "@/componentes/Juntos";
 import { Mascote } from "@/componentes/Mascote";
 import { Navegacao, Topo } from "@/componentes/Navegacao";
+import { Passeio } from "@/componentes/Passeio";
 import { Palco } from "@/componentes/Palco";
 import { Surpresas, type Surpresa } from "@/componentes/Surpresas";
 import { bolinhasNoPote, situacaoDe, todasAsMarcas, versao } from "@/lib/cartelas";
@@ -18,6 +19,8 @@ import { desafioVisto, rendimentos, retiradas } from "@/lib/dinheiro";
 import { aceitou } from "@/lib/conta";
 import { duplas } from "@/lib/dupla";
 import { andamentoDaDupla } from "@/lib/duplas";
+import { conviteDe } from "@/lib/convites";
+import { faltaPasseio } from "@/lib/passeio";
 import { MAXIMO } from "@/lib/fisica";
 import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual, trofeusErguidos } from "@/lib/jogo";
 import { andamentoDoPrazo, fraseDoPrazo } from "@/lib/prazo";
@@ -34,9 +37,9 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const hoje = hojeAqui();
   const mesAtual = hoje.slice(0, 7);
   const mesPassado = mesAnterior(mesAtual);
-  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto, rendeu, emDupla, cartas] = await Promise.all([
+  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto, rendeu, emDupla, cartas, noPasseio, convite] = await Promise.all([
     retiradas(eu.casal), desafioVisto(eu.id), bolinhasNoPote(eu.casal, MAXIMO), situacaoDe(eu.id), todasAsMarcas(eu.casal), objetivoAtual(eu.casal),
-    dadosProvocar(eu, par), naoVistas(eu), faltaVerMes(eu.id, mesPassado), apostas(eu.casal), trofeusErguidos(eu.id), marcos(eu.casal), marcoVisto(eu.id), rendimentos(eu.casal), duplas(eu.casal), bilhetes(eu),
+    dadosProvocar(eu, par), naoVistas(eu), faltaVerMes(eu.id, mesPassado), apostas(eu.casal), trofeusErguidos(eu.id), marcos(eu.casal), marcoVisto(eu.id), rendimentos(eu.casal), duplas(eu.casal), bilhetes(eu), faltaPasseio(eu.id), par ? null : conviteDe(eu.casal),
   ]);
   const partes: [number, number] = [0, 0];
   for (const m of marcas) partes[m.lado - 1] += m.valor;
@@ -129,6 +132,10 @@ export default async function Dentro({ children }: { children: ReactNode }) {
       </div>
       {situacao.temCartela && <SoDoCasal><Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} /></SoDoCasal>}
       <Cerimonia novos={ganhos.filter((t) => !erguidos.has(t.chave))} eu={eu.nome} tem={ganhos.length} ao={trofeus.length} provocar={provocar} />
+      {noPasseio && <Passeio situacao={{
+        eu: eu.nome, par: par?.nome ?? null, convidou: convite !== null, objetivo: objetivo && { nome: objetivo.nome, valor: objetivo.valor },
+        proposta: Boolean(par && objetivo?.proposta && objetivo.propostaDe !== eu.lado), temCartela: situacao.temCartela, temMarcas: marcas.length > 0,
+      }} />}
       <Surpresas lista={surpresas} provocar={provocar} />
     </div>
   );

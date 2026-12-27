@@ -9,6 +9,7 @@ import { aceitar, apagarConta, mudarNome } from "@/lib/conta";
 import { aceitarPeloEmail, avisarContaApagada, avisarEmailAntigo, avisarSenhaTrocada, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { autenticar, criarRecuperacao, mudarSenha, trocarSenha, type Resultado } from "@/lib/contas";
 import { cancelarConvite, convidarPorEmail, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
+import { marcarPasseio } from "@/lib/passeio";
 import { esconderPassos } from "@/lib/passos";
 import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
 import { avisarMarco, guardarMarco, tirarMarco, verMarco } from "@/lib/caminho";
@@ -330,6 +331,18 @@ export async function marcarMinhas(ids: string[], marcada: boolean): Promise<boo
   const ok = Array.isArray(ids) && (await marcarPessoal(eu.id, ids.map(String), marcada === true));
   revalidatePath("/minha-meta");
   return ok;
+}
+
+/** Terminou ou pulou o passeio guiado. */
+export async function terminarPasseio(): Promise<void> {
+  await marcarPasseio((await exigirUsuario()).id, true);
+  revalidatePath("/", "layout");
+}
+
+export async function refazerPasseio(): Promise<void> {
+  await marcarPasseio((await exigirUsuario()).id, false);
+  revalidatePath("/", "layout");
+  redirect("/");
 }
 
 export async function fecharPassos(): Promise<string | null> {

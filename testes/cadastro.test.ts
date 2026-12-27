@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
+import { faltaPasseio, marcarPasseio } from "../src/lib/passeio";
 import { aceitarPeloEmail, confirmar, pedidoDe, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas } from "@/lib/cartelas";
 import { abrirSessao, autenticar, dadosDaConta, mudarSenha, parceiroDe, usuarioDaSessao, type Usuario } from "@/lib/contas";
@@ -33,7 +34,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     caixa = [];
@@ -61,6 +62,14 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect(await aceitou(velha.id)).toBe(true);
     await banco().query("update usuarios set termos_versao = '2020-01-01' where id = $1", [eva.id]);
     expect(await aceitou(eva.id)).toBe(false);
+  });
+  it("passeio: abre para conta nova, some ao terminar e pode ser refeito, só para a própria pessoa", async () => {
+    const eva = await criar("eva@exemplo.com"), bia = await criar("bia@exemplo.com");
+    expect(await faltaPasseio(eva.id)).toBe(true);
+    await marcarPasseio(eva.id, true);
+    expect([await faltaPasseio(eva.id), await faltaPasseio(bia.id)]).toEqual([false, true]);
+    await marcarPasseio(eva.id, false);
+    expect(await faltaPasseio(eva.id)).toBe(true);
   });
   it("entrada: a recusa é igual com conta, sem conta e com a conta bloqueada", async () => {
     const eva = await criar("eva@exemplo.com");

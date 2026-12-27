@@ -16,6 +16,7 @@ import { desafios } from "@/lib/desafios";
 import { retrospectivas } from "@/lib/anos";
 import { assuntosDeHoje, primeirosPassos, type Assunto } from "@/lib/hoje";
 import { objetivoAtual } from "@/lib/jogo";
+import { faltaPasseio } from "@/lib/passeio";
 import { sobrePassos } from "@/lib/passos";
 import { PlacarDaDupla } from "@/componentes/PlacarDaDupla";
 import { conferencias, rendimentos, retiradas } from "@/lib/dinheiro";
@@ -28,7 +29,7 @@ import { casal } from "@/lib/sessao";
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal)]);
+  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite, noPasseio] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal), faltaPasseio(eu.id)]);
 
   const mexeu = movimentos(saidas, rendeu);
   const divisao = objetivo && dadosDaDivisao(objetivo, marcas, mexeu, paraObjetivo(marcas.reduce((a, m) => a + m.valor, 0), objetivo.base, mexeu), eu.lado, par?.nome ?? null);
@@ -40,6 +41,8 @@ export default async function Pagina() {
   const emEtapas = sugerida !== null && faltaNaParte > META_MAXIMA && ` Cada cartela vai até ${reais(META_MAXIMA)}: ao completar uma, você monta a próxima.`;
   const pedido = divisao?.proposta && !divisao.proposta.minha && <section className="ct-cartao is-claro"><Proposta dados={divisao} /></section>;
 
+  const criarMeta = noPasseio && !objetivo && <Objetivo naTela dados={null} previsao={null} plano={null} dupla={{ lado: eu.lado, par: par?.nome ?? null }} />;
+
   if (!cartela)
     return objetivo ? (
       <>
@@ -50,7 +53,7 @@ export default async function Pagina() {
           <Meta key={`parte-${sugerida}`} inicial={sugerida} botao="Montar minha cartela" />
         </section>
       </>
-    ) : (
+    ) : criarMeta || (
       <>
         <Objetivo dados={null} previsao={null} plano={null} dupla={{ lado: eu.lado, par: par?.nome ?? null }} />
         <details className="ct-cartao is-claro cf-trocar">
@@ -108,6 +111,7 @@ export default async function Pagina() {
         </section>
       )}
       {!conta.email && <p className="ct-aviso"><span>Agora o Juntô entra com e-mail. <Link href="/nos-dois#conta">Cadastre o seu</Link>, leva um minuto.</span></p>}
+      {criarMeta}
       {pedido}
       <Hoje itens={lista} />
       <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} parte={objetivo && (
