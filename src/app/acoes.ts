@@ -26,7 +26,7 @@ import { cofre, lugarParaVideo, pegarVideo, temCofre } from "@/lib/cofre";
 import { NAO_FOI, relatar } from "@/lib/relato";
 import { minhaParte } from "@/lib/partes";
 import { lerLembrete } from "@/lib/regras";
-import { usuarioAtual, encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, redeDentroDoLimite, tokenAtual } from "@/lib/sessao";
+import { usuarioAtual, encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, redeAtual, redeDentroDoLimite, tokenAtual } from "@/lib/sessao";
 
 /** `campo` é onde está o problema, quando ele é de um campo só. */
 export type EstadoFormulario = { erro: string; campo?: string; campos: Record<string, string> } | null;
@@ -39,7 +39,7 @@ const texto = (dados: FormData, campo: string) => {
 export async function entrar(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
   const login = texto(dados, "login");
   if (!(await redeDentroDoLimite("entrada"))) return { erro: DEMAIS, campos: { login } };
-  const r = await autenticar(login, texto(dados, "senha"));
+  const r = await autenticar(login, texto(dados, "senha"), await redeAtual());
   if (!r.ok) return { erro: r.erro, campos: { login } };
   await iniciarSessao(r.valor.id);
   const convite = texto(dados, "convite");
@@ -55,6 +55,7 @@ export async function cadastrar(_: EstadoFormulario, dados: FormData): Promise<E
   // Campo que ninguém vê: só um robô preenche.
   if (texto(dados, "site")) return { erro: "Não conseguimos criar a conta. Tente de novo.", campos: voltam };
   if (!(await redeDentroDoLimite("cadastro"))) return { erro: DEMAIS, campos: voltam };
+  if (!(await redeDentroDoLimite("cartas"))) return { erro: DEMAIS, campos: voltam };
   const r = await pedirConta({
     maior: texto(dados, "maior"), aceite: texto(dados, "aceite"),
     nome: texto(dados, "nome"), sobrenome: texto(dados, "sobrenome"), email: texto(dados, "email"), confirmaEmail: texto(dados, "confirmaEmail"),
@@ -67,7 +68,8 @@ export async function cadastrar(_: EstadoFormulario, dados: FormData): Promise<E
 
 export async function pedirSenhaNova(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
   if (!(await redeDentroDoLimite("senha"))) return { erro: DEMAIS, campos: campos(dados, "email") };
-  const r = await pedirSenha(texto(dados, "email"));
+  if (!(await redeDentroDoLimite("cartas"))) return { erro: DEMAIS, campos: campos(dados, "email") };
+  const r = await pedirSenha(texto(dados, "email"), await redeAtual());
   if (!r.ok) return { ...r, campos: campos(dados, "email") };
   if ("entregar" in r && r.entregar) after(r.entregar);
   await guardarPedido(r.valor);
@@ -114,7 +116,8 @@ export async function entrarConvidado(_: EstadoFormulario, dados: FormData): Pro
 export async function reenviarCodigo(): Promise<string | null> {
   const token = await pedidoAtual();
   if (!token) return "Esse pedido venceu. Comece de novo.";
-  const r = await reenviar(token);
+  if (!(await redeDentroDoLimite("reenvio")) || !(await redeDentroDoLimite("cartas"))) return DEMAIS;
+  const r = await reenviar(token, await redeAtual());
   if (!r.ok) return r.erro;
   if (r.entregar) after(r.entregar);
   await guardarPedido(token); // o prazo recomeça
@@ -130,6 +133,7 @@ export async function desistirDoPedido(): Promise<void> {
 
 export async function trocarEmail(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
   const eu = await exigirUsuario();
+  if (!(await redeDentroDoLimite("cartas"))) return { erro: DEMAIS, campos: campos(dados, "email", "confirmaEmail") };
   const r = await pedirTrocaDeEmail(eu, { email: texto(dados, "email"), confirmaEmail: texto(dados, "confirmaEmail"), senha: texto(dados, "senhaAtual") });
   if (!r.ok) return { ...r, campos: campos(dados, "email", "confirmaEmail") };
   await guardarPedido(r.valor);
@@ -191,7 +195,7 @@ export async function convidar(): Promise<string | null> {
 
 export async function convidarEmail(email: string): Promise<string | null> {
   const eu = await exigirUsuario();
-  if (!(await redeDentroDoLimite("convite"))) return DEMAIS;
+  if (!(await redeDentroDoLimite("convite")) || !(await redeDentroDoLimite("cartas"))) return DEMAIS;
   const r = await convidarPorEmail(eu, String(email));
   if (!r.ok) return r.erro;
   const foi = await r.entregar!();

@@ -5,6 +5,7 @@ import { abrirSessao, autenticar, fecharSessao, usuarioDaSessao } from "@/lib/co
 import { aparelhosDe, esquecerAparelho, guardarAparelho, lerInscricao, novidadeDe } from "@/lib/avisos";
 import { pessoa } from "./pessoa";
 import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas, versao } from "@/lib/cartelas";
+const REDE = "203.0.113.50";
 
 // Apaga tudo a cada teste: só roda contra um banco cujo nome termina em _teste.
 const url = process.env.DATABASE_URL_TESTE ?? "";
@@ -22,10 +23,10 @@ describe.skipIf(!pronto)("banco", () => {
 
   it("entra com a senha certa e bloqueia após 8 erros", async () => {
     await conta("ana");
-    expect((await autenticar(" Ana ", "senha-boa-1")).ok).toBe(true);
-    expect((await autenticar("ninguem", "x")).ok).toBe(false);
-    for (let i = 0; i < 8; i++) expect((await autenticar("ana", "errada")).ok).toBe(false);
-    expect((await autenticar("ana", "senha-boa-1")).ok).toBe(false);
+    expect((await autenticar(" Ana ", "senha-boa-1", REDE)).ok).toBe(true);
+    expect((await autenticar("ninguem", "x", REDE)).ok).toBe(false);
+    for (let i = 0; i < 8; i++) expect((await autenticar("ana", "errada", REDE)).ok).toBe(false);
+    expect((await autenticar("ana", "senha-boa-1", REDE)).ok).toBe(false);
   });
   it("sessão vale até sair ou vencer", async () => {
     await conta("ana");
