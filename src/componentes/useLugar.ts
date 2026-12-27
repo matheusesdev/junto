@@ -45,7 +45,7 @@ export function useLugar(luz: RefObject<HTMLDivElement | null>, balao: RefObject
 
       const borda = getComputedStyle(l!.parentElement!);
       const topo = acima + Math.max(MARGEM, digita ? 0 : parseFloat(borda.paddingTop)), base = acima + altura - Math.max(MARGEM, digita ? 0 : parseFloat(borda.paddingBottom));
-      const folga = passo!.justo ? 0 : 8;
+      const folga = passo!.justo === "altura" ? -4 : passo!.justo ? 0 : 8, lado = passo!.justo === true ? 0 : 8;
       b!.style.maxHeight = "";
       const teto = base - topo - (el ? MINIMO : 0);
       const aperta = b!.offsetHeight > teto;
@@ -66,20 +66,22 @@ export function useLugar(luz: RefObject<HTMLDivElement | null>, balao: RefObject
       } else {
         let r = el.getBoundingClientRect();
         const conta = () => ({ topo, base, balao: hb, folga, alvo: { topo: r.top, altura: r.height } });
-        const falta = quieta ? rolar(conta(), chegando) : 0;
+        // Nunca pedir rolagem além do começo ou do fim: o Safari do iPhone diz que rolou, não rola, e as medidas passam a mentir.
+        const fim = Math.max(0, raiz.scrollHeight - Math.max(raiz.clientHeight, innerHeight));
+        const falta = quieta ? Math.min(Math.max(rolar(conta(), chegando), Math.min(0, -scrollY)), Math.max(0, fim - scrollY)) : 0;
         chegando = false;
         if (Math.abs(falta) > 1) { scrollBy({ top: falta, behavior: "instant" }); r = el.getBoundingClientRect(); }
         // Só dá para arrastar a página quando o alvo não cabe inteiro.
         const preso = r.height <= espaco(conta()) + 1 ? "preso" : "solto";
         if (raiz.dataset.passeio !== preso) raiz.dataset.passeio = preso;
         const { luz: [de, ate], balao: yb } = colocar(conta());
-        const esq = Math.max(4, r.left - folga), dir = Math.min(innerWidth - 4, r.right + folga);
+        const esq = Math.max(4, r.left - lado), dir = Math.min(innerWidth - 4, r.right + lado);
         y = yb;
         meio = (esq + dir) / 2;
         novo = `${esq} ${de} ${dir - esq} ${ate - de} ${y}`;
         if (novo !== antes) {
           l!.style.left = `${esq}px`; l!.style.top = `${de}px`; l!.style.width = `${dir - esq}px`; l!.style.height = `${ate - de}px`;
-          l!.style.borderRadius = passo!.justo ? getComputedStyle(el).borderTopLeftRadius : `${RAIO}px`;
+          l!.style.borderRadius = passo!.justo === true ? getComputedStyle(el).borderTopLeftRadius : `${RAIO}px`;
         }
       }
       novo += ` ${lb}`;

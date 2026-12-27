@@ -20,8 +20,8 @@ export type Passo = {
   campo?: "nome" | "valor" | "cartela";
   /** A pessoa pode mexer no que está destacado. */
   mexe?: boolean;
-  /** O vizinho encosta no alvo: o destaque fica do tamanho exato dele. */
-  justo?: boolean;
+  /** O vizinho encosta no alvo: o destaque fica do tamanho exato dele, ou só na altura quando o vizinho está em cima ou embaixo. */
+  justo?: true | "altura";
   treino?: boolean;
   humor?: "pedindo" | "feliz" | "piscando";
 };
@@ -55,7 +55,7 @@ export function roteiro(s: Situacao): Passo[] {
     ]),
     { chave: "bolinha", tela: "/", alvo: ".cf-grade .cf-bola:not(.cheia)", titulo: "Cada bolinha é um valor", texto: "Guardou R$ 5? Marque uma de 5. Guardou R$ 100? Marque uma de 100. O dinheiro fica na conta de vocês: o Juntô só anota." },
     { chave: "treino", tela: "/", titulo: "Sua vez de tentar", texto: "Você guardou R$ 35 hoje. Que bolinhas você marca?", treino: true },
-    { chave: "extra", tela: "/", alvo: "[data-passo=extra]", titulo: "Sem fazer conta", texto: "Entrou um dinheiro a mais? Digite o total aqui, e o Juntô escolhe as bolinhas por você." },
+    { chave: "extra", tela: "/", alvo: "[data-passo=extra]", justo: "altura", titulo: "Sem fazer conta", texto: "Entrou um dinheiro a mais? Digite o total aqui, e o Juntô escolhe as bolinhas por você." },
     { chave: "pote", tela: "/", alvo: ".cf-juntos", titulo: "O pote é dos dois", texto: `Cada bolinha marcada cai aqui, a sua e a ${doPar}, cada um com a sua cor. Quando o outro guarda, você vê na hora.`, humor: "feliz" },
     { chave: "pessoal", tela: "/", alvo: ".cf-chave .cf-pessoal", justo: true, titulo: "E tem uma só sua", texto: `Aqui você cria uma meta pessoal. ${s.par ?? "Seu par"} não vê, então serve até para um presente.`, humor: "piscando", botao: "Ir para Nós dois" },
     !s.par && { chave: "convite", tela: "/nos-dois", alvo: "#convite", titulo: s.convidou ? "O convite já foi" : "Chame o seu par", texto: s.convidou ? "Assim que a pessoa aceitar, vocês dois aparecem aqui. Se ela não achar o e-mail, mande de novo." : "Mande por e-mail ou pelo WhatsApp. A pessoa só escolhe o nome e a senha." },
