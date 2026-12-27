@@ -4,6 +4,7 @@ import { banco, transacao } from "./banco";
 import { conferirSenha, gerarHash, hashDoToken, porNoCasal, type Resultado, type Usuario } from "./contas";
 import { gastarConvite, lerConvite } from "./convites";
 import { mandar, type Carta } from "./email";
+import { VERSAO } from "./termos";
 import { limparEmail, limparNome, problemaNaSenha, problemaNoCadastro, problemaNoEmail, type DadosDoCadastro, type Problema } from "./validar";
 
 const MINUTOS = 30, TENTATIVAS = 5, REENVIOS = 4, ESPERA = 60;
@@ -11,7 +12,7 @@ const MINUTOS = 30, TENTATIVAS = 5, REENVIOS = 4, ESPERA = 60;
 const POR_HORA = 5, POR_DIA = 450;
 
 type Tipo = "conta" | "senha" | "email";
-type NovaConta = { nome: string; sobrenome: string; senhaHash: string; convite: string | null };
+type NovaConta = { nome: string; sobrenome: string; senhaHash: string; convite: string | null; termos: { versao: string; em: string } };
 export type Pedido = { tipo: Tipo; email: string };
 export type Falha = { ok: false; erro: string; campo?: string };
 type Mandar = (c: Carta) => Promise<boolean>;
@@ -68,6 +69,8 @@ async function guardar(d: { tipo: Tipo; email: string; serve: boolean; usuarioId
 }
 
 export async function apagarVencidas(): Promise<void> {
+  await banco().query("delete from envios where em < now() - interval '1 day'");
+  await banco().query("delete from tentativas where em < now() - interval '1 day'");
   await banco().query("delete from confirmacoes where expira_em < now()");
 }
 export const esquecerPedido = (token: string) => banco().query("delete from confirmacoes where token_hash = $1", [hashDoToken(token)]);
@@ -85,7 +88,7 @@ export async function pedirConta(d: DadosDoCadastro & { convite: string | null }
   const serve = !(await temConta(email));
   const limite = await podeEnviar(email, true);
   if (limite) return { ok: false, erro: limite };
-  const { token, codigo } = await guardar({ tipo: "conta", email, serve, dados: serve ? { nome: limparNome(d.nome), sobrenome: limparNome(d.sobrenome), senhaHash, convite: d.convite } : undefined });
+  const { token, codigo } = await guardar({ tipo: "conta", email, serve, dados: serve ? { nome: limparNome(d.nome), sobrenome: limparNome(d.sobrenome), senhaHash, convite: d.convite, termos: { versao: VERSAO, em: new Date().toISOString() } } : undefined });
   if (await enviar(carta("conta", email, serve, codigo))) return { ok: true, valor: token };
   await esquecerPedido(token);
   return { ok: false, erro: NAO_FOI };
@@ -204,4 +207,9 @@ async function cumprir(c: PoolClient, tokenHash: string, { tipo, email }: Pedido
 export const avisarEmailAntigo = (para: string, enviar: Mandar = mandar) => enviar({
   para, assunto: "O e-mail da sua conta do Juntô mudou",
   linhas: ["A sua conta do Juntô agora usa outro e-mail, e este aqui não serve mais para entrar.", "Se não foi você, responda a esta mensagem o quanto antes."],
+});
+
+export const avisarContaApagada = (para: string, enviar: Mandar = mandar) => enviar({
+  para, assunto: "Sua conta do Juntô foi apagada",
+  linhas: ["A sua conta do Juntô e tudo o que era seu foram apagados, como você pediu. As cópias de segurança que ainda têm esses dados somem em até 30 dias.", "Se não foi você, responda a esta mensagem o quanto antes."],
 });

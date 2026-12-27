@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { avisarChegada, avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
+import { avisarChegada, avisarPar, avisarSaida, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
-import { avisarEmailAntigo, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
+import { aceitar, apagarConta, mudarNome } from "@/lib/conta";
+import { avisarContaApagada, avisarEmailAntigo, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { autenticar, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
 import { cancelarConvite, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
 import { esconderPassos } from "@/lib/passos";
@@ -14,8 +15,10 @@ import { avisarMarco, guardarMarco, tirarMarco, verMarco } from "@/lib/caminho";
 import { abrirBilhete, avisarBilhete, escreverBilhete, rasgarBilhete } from "@/lib/bilhetes";
 import { avisarRendimento, avisarRetirada, conferir, desfazerRendimento, desfazerRetirada, render, retirar, verDesafio } from "@/lib/dinheiro";
 import { avisarDupla, combinar, descombinar } from "@/lib/dupla";
+import { DEMAIS } from "@/lib/limites";
+import { problemaNoAceite } from "@/lib/validar";
 import { lerLembrete } from "@/lib/regras";
-import { encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, tokenAtual } from "@/lib/sessao";
+import { encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, redeDentroDoLimite, tokenAtual } from "@/lib/sessao";
 
 /** `campo` é onde está o problema, quando ele é de um campo só. */
 export type EstadoFormulario = { erro: string; campo?: string; campos: Record<string, string> } | null;
@@ -27,6 +30,7 @@ const texto = (dados: FormData, campo: string) => {
 
 export async function entrar(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
   const login = texto(dados, "login");
+  if (!(await redeDentroDoLimite("entrada"))) return { erro: DEMAIS, campos: { login } };
   const r = await autenticar(login, texto(dados, "senha"));
   if (!r.ok) return { erro: r.erro, campos: { login } };
   await iniciarSessao(r.valor.id);
@@ -39,16 +43,22 @@ const campos = (dados: FormData, ...nomes: string[]) => Object.fromEntries(nomes
 
 export async function cadastrar(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
   const convite = texto(dados, "convite") || null;
+  const voltam = campos(dados, "nome", "sobrenome", "email", "confirmaEmail", "maior", "aceite");
+  // Campo que ninguém vê: só um robô preenche.
+  if (texto(dados, "site")) return { erro: "Não conseguimos criar a conta. Tente de novo.", campos: voltam };
+  if (!(await redeDentroDoLimite("cadastro"))) return { erro: DEMAIS, campos: voltam };
   const r = await pedirConta({
+    maior: texto(dados, "maior"), aceite: texto(dados, "aceite"),
     nome: texto(dados, "nome"), sobrenome: texto(dados, "sobrenome"), email: texto(dados, "email"), confirmaEmail: texto(dados, "confirmaEmail"),
     senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha"), convite,
   });
-  if (!r.ok) return { ...r, campos: campos(dados, "nome", "sobrenome", "email", "confirmaEmail") };
+  if (!r.ok) return { ...r, campos: voltam };
   await guardarPedido(r.valor);
   redirect("/confirmar");
 }
 
 export async function pedirSenhaNova(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  if (!(await redeDentroDoLimite("senha"))) return { erro: DEMAIS, campos: campos(dados, "email") };
   const r = await pedirSenha(texto(dados, "email"));
   if (!r.ok) return { ...r, campos: campos(dados, "email") };
   if ("entregar" in r && r.entregar) after(r.entregar);
@@ -59,6 +69,7 @@ export async function pedirSenhaNova(_: EstadoFormulario, dados: FormData): Prom
 export async function confirmarCodigo(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
   const token = await pedidoAtual();
   if (!token) return { erro: "Esse pedido venceu. Comece de novo.", campos: {} };
+  if (!(await redeDentroDoLimite("codigo"))) return { erro: DEMAIS, campos: {} };
   const r = await confirmar(token, texto(dados, "codigo"), { senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha") });
   if (!r.ok) return { ...r, campos: {} };
   const { tipo, usuario, comPar, emailAntigo } = r.valor;
@@ -90,6 +101,38 @@ export async function trocarEmail(_: EstadoFormulario, dados: FormData): Promise
   if (!r.ok) return { ...r, campos: campos(dados, "email", "confirmaEmail") };
   await guardarPedido(r.valor);
   redirect("/confirmar");
+}
+
+export async function aceitarTermos(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const eu = await exigirUsuario();
+  const problema = problemaNoAceite(campos(dados, "maior", "aceite"));
+  if (problema) return { ...problema, campos: campos(dados, "maior", "aceite") };
+  await aceitar(eu.id);
+  revalidatePath("/", "layout");
+  redirect("/");
+}
+
+export async function trocarNome(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const eu = await exigirUsuario();
+  const problema = await mudarNome(eu.id, { nome: texto(dados, "nome"), sobrenome: texto(dados, "sobrenome") });
+  if (problema) return { ...problema, campos: campos(dados, "nome", "sobrenome") };
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function apagarMinhaConta(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const eu = await exigirUsuario();
+  if (!(await redeDentroDoLimite("apagar"))) return { erro: DEMAIS, campos: {} };
+  const r = await apagarConta(eu, texto(dados, "senhaAtual"));
+  if (!r.ok) return { erro: r.erro, campo: "senhaAtual", campos: {} };
+  const { email, par } = r.valor;
+  await encerrarSessao();
+  if (email) after(() => avisarContaApagada(email));
+  if (par) {
+    await devolverTrofeus(eu.casal);
+    after(() => avisarSaida(par, eu.nome).catch((e) => console.error("Aviso da saída falhou", e)));
+  }
+  redirect("/apagar-conta?feito=1");
 }
 
 export async function convidar(): Promise<string | null> {
@@ -165,6 +208,7 @@ export async function desligarAvisos(endpoint: string): Promise<void> {
 }
 
 export async function recuperar(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  if (!(await redeDentroDoLimite("senha"))) return { erro: DEMAIS, campos: campos(dados, "login", "codigo") };
   const r = await trocarSenha({ login: texto(dados, "login"), codigo: texto(dados, "codigo"), senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha") });
   if (!r.ok) return { ...r, campos: campos(dados, "login", "codigo") };
   await iniciarSessao(r.valor.id);

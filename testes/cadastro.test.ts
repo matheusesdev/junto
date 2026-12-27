@@ -5,6 +5,8 @@ import { confirmar, pedidoDe, pedirConta, pedirSenha, pedirTrocaDeEmail, reenvia
 import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas } from "@/lib/cartelas";
 import { abrirSessao, autenticar, dadosDaConta, parceiroDe, usuarioDaSessao, type Usuario } from "@/lib/contas";
 import { cancelarConvite, conviteDe, criarConvite, entrarNoCasal, lerConvite } from "@/lib/convites";
+import { aceitar, aceitou, apagarConta, mudarNome } from "@/lib/conta";
+import { cabeMais, redeDe } from "@/lib/limites";
 import type { Carta } from "@/lib/email";
 import { definirObjetivo, objetivoAtual } from "@/lib/jogo";
 import { pessoa, SENHA } from "./pessoa";
@@ -18,7 +20,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
   const codigo = () => caixa.at(-1)!.codigo!;
   const errado = () => String((Number(codigo()) + 1) % 1_000_000).padStart(6, "0");
   const pedir = (email: string, convite: string | null = null, nome = "Eva") =>
-    pedirConta({ nome, sobrenome: "Souza", email, confirmaEmail: email, senha: FORTE, confirmaSenha: FORTE, convite }, mandar);
+    pedirConta({ nome, sobrenome: "Souza", email, confirmaEmail: email, senha: FORTE, confirmaSenha: FORTE, convite, maior: "sim", aceite: "sim" }, mandar);
   const token = async (r: Promise<{ ok: boolean }>) => { const v = await r; if (!v.ok) throw new Error(JSON.stringify(v)); return (v as unknown as { valor: string }).valor; };
   const criar = async (email: string, convite: string | null = null, nome = "Eva"): Promise<Usuario> => {
     const r = await confirmar(await token(pedir(email, convite, nome)), codigo());
@@ -31,12 +33,12 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     caixa = [];
     process.env.CADASTRO_ABERTO = "sim";
-    await banco().query("truncate casais, usuarios, confirmacoes, envios, convites restart identity cascade");
+    await banco().query("truncate casais, usuarios, confirmacoes, envios, convites, tentativas restart identity cascade");
   });
   afterAll(() => banco().end());
 
@@ -51,6 +53,34 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect((await autenticar("EVA@exemplo.com", FORTE)).ok).toBe(true);
     // A senha pura não fica em lugar nenhum.
     expect(JSON.stringify((await banco().query("select * from usuarios")).rows)).not.toContain(FORTE);
+  });
+  it("termos: quem se cadastra já aceitou; conta antiga ou versão antiga aceita ao abrir", async () => {
+    const eva = await criar("eva@exemplo.com"), velha = await pessoa("bia", null);
+    expect([await aceitou(eva.id), await aceitou(velha.id)]).toEqual([true, false]);
+    await aceitar(velha.id);
+    expect(await aceitou(velha.id)).toBe(true);
+    await banco().query("update usuarios set termos_versao = '2020-01-01' where id = $1", [eva.id]);
+    expect(await aceitou(eva.id)).toBe(false);
+  });
+  it("limite por rede: conta certo mesmo com pedidos juntos, e não guarda o endereço", async () => {
+    const r = await Promise.all(Array.from({ length: 9 }, () => cabeMais("entrada", "203.0.113.7", 5)));
+    expect(r.filter(Boolean)).toHaveLength(5);
+    expect([await cabeMais("cadastro", "203.0.113.7", 5), await cabeMais("entrada", "203.0.113.8", 5)]).toEqual([true, true]);
+    expect(redeDe("2001:db8:1:2:aaaa::1")).toBe(redeDe("2001:db8:1:2:bbbb::9"));
+    expect(JSON.stringify((await banco().query("select * from tentativas")).rows)).not.toContain("203.0");
+    await banco().query("update tentativas set em = now() - interval '61 minutes'");
+    expect(await cabeMais("entrada", "203.0.113.7", 5)).toBe(true);
+  });
+  it("apagar a conta: exige a senha, leva até o pedido em aberto, e o e-mail pode voltar", async () => {
+    const eva = await criar("eva@exemplo.com");
+    expect((await mudarNome(eva.id, { nome: "Eva", sobrenome: "1" }))?.campo).toBe("sobrenome");
+    expect(await mudarNome(eva.id, { nome: "Evinha", sobrenome: "Reis" })).toBeNull();
+    await pedirSenha("eva@exemplo.com", mandar);
+    expect((await apagarConta(eu(eva), "errada")).ok).toBe(false);
+    const r = await Promise.all([apagarConta(eu(eva), FORTE), apagarConta(eu(eva), FORTE)].map((p) => p.catch(() => ({ ok: false }))));
+    expect(r.filter((x) => x.ok)).toHaveLength(1);
+    for (const t of ["usuarios", "casais", "confirmacoes", "sessoes"]) expect([t, (await banco().query(`select 1 from ${t}`)).rowCount]).toEqual([t, 0]);
+    expect((await criar("eva@exemplo.com")).nome).toBe("Eva");
   });
   it("cinco erros matam o código, mesmo todos juntos; outro código volta a valer", async () => {
     const t = await token(pedir("eva@exemplo.com"));
@@ -98,7 +128,8 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect((await pedir("outra@exemplo.com")).ok).toBe(true);
   });
   it("se o e-mail não sai, o pedido não fica guardado", async () => {
-    const d = { nome: "Eva", sobrenome: "Souza", email: "eva@exemplo.com", confirmaEmail: "eva@exemplo.com", senha: FORTE, confirmaSenha: FORTE, convite: null };
+    const d = { nome: "Eva", sobrenome: "Souza", email: "eva@exemplo.com", confirmaEmail: "eva@exemplo.com", senha: FORTE, confirmaSenha: FORTE, convite: null, maior: "sim", aceite: "sim" };
+    expect(await pedirConta({ ...d, maior: "" }, mandar)).toMatchObject({ ok: false, campo: "maior" });
     expect((await pedirConta(d, async () => false)).ok).toBe(false);
     expect((await banco().query("select 1 from confirmacoes")).rowCount).toBe(0);
   });

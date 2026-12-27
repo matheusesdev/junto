@@ -55,9 +55,19 @@ export function problemaNoEmail(email: string, confirma: string): Problema | nul
   return null;
 }
 
-export type DadosDoCadastro = { nome: string; sobrenome: string; email: string; confirmaEmail: string; senha: string; confirmaSenha: string };
-export function problemaNoCadastro(d: DadosDoCadastro): Problema | null {
+export function problemaNoNome(d: { nome: string; sobrenome: string }): Problema | null {
   if (!nomeValido(limparNome(d.nome), 30)) return { campo: "nome", erro: "Digite seu nome, só com letras e até 30 delas." };
   if (!nomeValido(limparNome(d.sobrenome), 60)) return { campo: "sobrenome", erro: "Digite seu sobrenome, só com letras e até 60 delas." };
-  return problemaNoEmail(d.email, d.confirmaEmail) ?? problemaNaSenha(d.senha, d.confirmaSenha, [d.nome, d.sobrenome, d.email.split("@")[0]]);
+  return null;
+}
+/** As duas caixas do cadastro. Nunca vêm marcadas. */
+export function problemaNoAceite(d: { maior?: string; aceite?: string }): Problema | null {
+  if (d.maior !== "sim") return { campo: "maior", erro: "O Juntô é só para maiores de 18 anos." };
+  if (d.aceite !== "sim") return { campo: "aceite", erro: "Para usar o Juntô, é preciso aceitar os Termos de uso." };
+  return null;
+}
+
+export type DadosDoCadastro = { maior?: string; aceite?: string; nome: string; sobrenome: string; email: string; confirmaEmail: string; senha: string; confirmaSenha: string };
+export function problemaNoCadastro(d: DadosDoCadastro): Problema | null {
+  return problemaNoNome(d) ?? problemaNoEmail(d.email, d.confirmaEmail) ?? problemaNaSenha(d.senha, d.confirmaSenha, [d.nome, d.sobrenome, d.email.split("@")[0]]) ?? problemaNoAceite(d);
 }

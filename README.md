@@ -192,7 +192,7 @@ Para publicar uma cópia sua, troque também o endereço em `src/lib/avisos.ts`.
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 109 testes: cadastro, convites, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 113 testes: cadastro, convites, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
@@ -202,6 +202,7 @@ Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam 
 - Um casal tem no máximo duas pessoas, e é o banco que garante. O par entra por um link que vale 7 dias e serve uma vez.
 - A conta só nasce depois que a pessoa digita o código enviado ao e-mail dela. O código tem 6 números, vale 30 minutos e morre com 5 erros.
 - O cadastro e a recuperação de senha não revelam se um e-mail já tem conta. Quem fica sabendo é só o dono do e-mail.
+- Cada pessoa pode baixar os próprios dados e apagar a conta sozinha, em Nós dois. As regras estão nos Termos de uso (`/termos`) e na Política de privacidade (`/privacidade`).
 - Senhas fáceis de adivinhar são recusadas. Trocar a senha fecha a conta em todos os aparelhos.
 - As senhas são guardadas com `scrypt` e sal próprio. As sessões ficam no banco só como resumo criptográfico.
 - Tentativas seguidas de senha errada bloqueiam a entrada por 5 minutos.

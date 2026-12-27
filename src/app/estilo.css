@@ -596,3 +596,26 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 .cf-reenviar { display: grid; justify-items: center; gap: 4px; }
 .cf-link-convite { padding: 16px; font-size: 14px; overflow-wrap: anywhere; }
 .cf-email { overflow-wrap: anywhere; }
+.cf-isca { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.cf-caixa { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 4px 12px; align-items: start; font-size: 15px; line-height: 1.5; }
+.cf-caixa input { width: 24px; height: 24px; margin: 0; accent-color: var(--ct-acento); }
+.cf-caixa label { padding-block: 1px 8px; cursor: pointer; }
+.cf-caixa a { color: var(--ct-acento); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.cf-dica .cf-link { display: inline; min-height: 0; }
+.cf-caixa .cf-erro { grid-column: 2; }
+/* Termos e privacidade */
+.cf-doc { max-width: 720px; margin: 0 auto; padding: 32px 20px 72px; font-size: 16px; line-height: 1.65; overflow-wrap: break-word; }
+.cf-doc h1 { margin: 20px 0 4px; font: 600 clamp(32px, 8vw, 46px)/1.1 var(--ct-titulo); text-transform: uppercase; }
+.cf-doc h2 { margin: 36px 0 8px; font: 600 22px/1.25 var(--ct-titulo); }
+.cf-doc p, .cf-doc ul { margin: 0 0 14px; }
+.cf-doc ul { padding-left: 22px; list-style: disc; }
+.cf-doc li { margin-bottom: 6px; }
+.cf-doc a:not(.cf-link) { color: var(--ct-acento); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.cf-doc-resumo { padding: 18px 20px; border-radius: 18px; background: var(--ct-acento-suave); }
+.cf-doc-resumo > :last-child { margin-bottom: 0; }
+.cf-doc dl { display: grid; gap: 14px; margin: 0 0 14px; }
+.cf-doc dl > div { padding: 16px 18px; border-radius: 16px; background: var(--ct-papel); }
+.cf-doc dt { font-weight: 700; }
+.cf-doc dd { margin: 4px 0 0; }
+.cf-documentos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; }
+.cf-documentos .cf-link { font-size: 14px; }

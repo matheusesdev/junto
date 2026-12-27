@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { Aceite } from "@/componentes/Aceite";
 import { RenovarAvisos } from "@/componentes/Avisos";
 import { Cerimonia } from "@/componentes/Cerimonia";
 import { Juntos } from "@/componentes/Juntos";
@@ -13,6 +14,7 @@ import { marcos, marcoVisto } from "@/lib/caminho";
 import { chegaramA, ordemDo } from "@/lib/marcos";
 import { bilhetes } from "@/lib/bilhetes";
 import { desafioVisto, rendimentos, retiradas } from "@/lib/dinheiro";
+import { aceitou } from "@/lib/conta";
 import { duplas } from "@/lib/dupla";
 import { andamentoDaDupla } from "@/lib/duplas";
 import { MAXIMO } from "@/lib/fisica";
@@ -25,6 +27,7 @@ import { trofeusDe } from "@/lib/trofeus";
 
 export default async function Dentro({ children }: { children: ReactNode }) {
   const { eu, par, pessoas } = await casal();
+  if (!(await aceitou(eu.id))) return <Aceite />;
   // Antes dos dados: se algo mudar no meio, a próxima checagem percebe.
   const agora = await versao(eu.casal);
   const hoje = hojeAqui();
@@ -82,7 +85,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   if (par) for (const c of cartas) if (c.de !== eu.lado && c.chegou && !c.lido) surpresas.push({ tipo: "bilhete", qual: c.id, texto: c.texto!, parte: c.parte, quando: c.dia.split("-").reverse().join("/") });
   return (
     <div className="ct-app cf-app">
-      <Navegacao versao={agora} />
+      <Navegacao versao={agora} sozinho={!par} />
       <RenovarAvisos />
       <div className="ct-meio">
         <Topo />

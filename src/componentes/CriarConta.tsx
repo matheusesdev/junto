@@ -8,6 +8,7 @@ export function CriarConta({ convite }: { convite?: string }) {
     <Formulario
       acao={cadastrar}
       conferir="cadastro"
+      caixas
       botao="Criar conta"
       enviando="Enviando o código…"
       campos={[
@@ -19,6 +20,7 @@ export function CriarConta({ convite }: { convite?: string }) {
         { nome: "confirmaSenha", rotulo: "Confirme a senha", tipo: "password", autoComplete: "new-password" },
       ]}
     >
+      <input className="cf-isca" type="text" name="site" tabIndex={-1} autoComplete="off" aria-hidden />
       {convite && <input type="hidden" name="convite" value={convite} />}
       <Link className="cf-link justify-self-center" href={convite ? `/entrar?convite=${convite}` : "/entrar"}>Já tenho conta</Link>
     </Formulario>

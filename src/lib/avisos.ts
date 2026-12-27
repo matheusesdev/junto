@@ -114,3 +114,7 @@ export async function avisarChegada(eu: { id: number; nome: string }): Promise<v
   const par = await parceiroDe(eu.id);
   if (par) await enviar(await aparelhosDe(par.id), { titulo: `${eu.nome} entrou no Juntô`, corpo: "Agora o pote é de vocês dois.", url: "/nos-dois" });
 }
+
+export async function avisarSaida(par: number, nome: string): Promise<void> {
+  await enviar(await aparelhosDe(par), { titulo: `${nome} saiu do Juntô`, corpo: "O que é seu continua aí.", url: "/nos-dois" });
+}

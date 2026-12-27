@@ -1,0 +1,119 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Documento } from "@/componentes/Documento";
+import { contato, RESPONSAVEL } from "@/lib/termos";
+
+export const metadata: Metadata = { title: "Política de privacidade" };
+export const dynamic = "force-dynamic";
+
+/** O que é guardado, para quê, com que base na LGPD e até quando. Tabela nova no banco? Ela precisa aparecer aqui. */
+const DADOS: { o: string; que: string; para: string; base: string; ate: string }[] = [
+  { o: "Conta", que: "Nome, sobrenome, e-mail (ou usuário, nas contas mais antigas) e senha. A senha é guardada embaralhada, de um jeito que nem nós conseguimos ler. Também a data do cadastro e do aceite dos Termos.", para: "Criar sua conta, deixar você entrar e mostrar seu nome ao seu par.", base: "Execução do contrato com você (art. 7º, V).", ate: "Até você apagar a conta." },
+  { o: "O que vocês registram", que: "Metas, valores guardados e retirados com o motivo, rendimentos, conferências, objetivo, datas, apostas, troféus, fotos, frases, bilhetes e provocações.", para: "Fazer o Juntô funcionar para vocês dois.", base: "Execução do contrato (art. 7º, V).", ate: "Até você apagar a conta. Várias coisas dá para apagar antes, uma a uma." },
+  { o: "Avisos no celular", que: "O endereço que o navegador cria para entregar avisos, e o dia e a hora do lembrete.", para: "Enviar os avisos que você pediu.", base: "Execução do que você pediu ao ligar os avisos (art. 7º, V). Você desliga quando quiser.", ate: "Até você desligar os avisos, sair da conta ou apagá-la." },
+  { o: "Entrada", que: "Um registro de cada aparelho em que a conta está aberta, só com a data em que ele vence, e a contagem de senhas erradas seguidas.", para: "Manter você dentro da conta e barrar quem tenta adivinhar a senha.", base: "Execução do contrato e interesse legítimo em proteger as contas (art. 7º, V e IX).", ate: "Até você sair ou, no máximo, 90 dias depois de entrar." },
+  { o: "Códigos por e-mail e convites", que: "Os dados do cadastro que ainda não foi confirmado, um resumo do código enviado, um resumo do e-mail que recebeu e o link do convite.", para: "Confirmar que o e-mail é seu e trazer o seu par.", base: "Passos para criar o contrato, pedidos por você, e interesse legítimo em evitar abuso (art. 7º, V e IX).", ate: "O código vale 30 minutos, e os dados de cadastro sem confirmação são apagados em até um dia. O resumo do e-mail fica cerca de um dia. O convite vale 7 dias." },
+  { o: "Endereço de internet (IP)", que: "Um resumo do endereço da sua rede ao entrar, criar conta ou pedir código. O Juntô não guarda o endereço em si.", para: "Barrar robôs e tentativas em excesso.", base: "Interesse legítimo em proteger o serviço e as pessoas (art. 7º, IX).", ate: "Cerca de um dia. A Vercel, que hospeda o site, também mantém registros técnicos próprios por um período curto." },
+  { o: "Mensagens por e-mail", que: "As mensagens que o Juntô manda para você e as que você manda para nós, com o seu endereço. Ficam na caixa do Gmail do Juntô.", para: "Atender você e comprovar o que foi enviado.", base: "Execução do contrato e exercício de direitos (art. 7º, V e VI).", ate: "Até 12 meses, ou antes, se você pedir." },
+  { o: "Cópias de segurança", que: "Uma cópia diária de quase tudo o que está acima, menos os códigos, os convites, as entradas, os endereços de avisos e os resumos de IP.", para: "Recuperar os dados de vocês se algo der errado.", base: "Execução do contrato: não perder o que você confiou ao Juntô (art. 7º, V).", ate: "Cada cópia é apagada depois de cerca de 30 dias." },
+];
+
+export default function Pagina() {
+  const email = contato();
+  const mail = <a href={`mailto:${email}`}>{email}</a>;
+  return (
+    <Documento titulo="Política de privacidade">
+      <div className="cf-doc-resumo">
+        <p><b>Em poucas palavras</b></p>
+        <ul>
+          <li>Guardamos só o que o Juntô precisa para funcionar.</li>
+          <li>O seu par vê o que você registra. Outros casais, nunca.</li>
+          <li>Não vendemos dados, não mostramos anúncios e não seguimos você pela internet.</li>
+          <li>Você pode baixar ou apagar seus dados sozinho, a qualquer momento.</li>
+        </ul>
+      </div>
+
+      <h2>1. Quem cuida dos seus dados</h2>
+      <p>O responsável é {RESPONSAVEL}, pessoa física, no Brasil. A lei chama esse papel de controlador. Para qualquer pedido ou dúvida sobre seus dados, escreva para {mail}. Este é o canal oficial de atendimento.</p>
+      <p>Esta política segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, a LGPD) e o Marco Civil da Internet (Lei nº 12.965/2014).</p>
+
+      <h2>2. O que guardamos, para quê e até quando</h2>
+      <dl>
+        {DADOS.map((d) => (
+          <div key={d.o}>
+            <dt>{d.o}</dt>
+            <dd>{d.que}</dd>
+            <dd><b>Para quê:</b> {d.para}</dd>
+            <dd><b>O que a lei permite:</b> {d.base}</dd>
+            <dd><b>Até quando:</b> {d.ate}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>Sem nome, e-mail e senha não dá para criar a conta. Fotos, frases, mensagens e avisos são opcionais.</p>
+      <p>Os textos são livres. <b>Evite escrever dados sensíveis,</b> como os de saúde ou religião, documentos, senhas ou dados de cartão. O Juntô não precisa deles.</p>
+
+      <h2>3. Quem vê</h2>
+      <ul>
+        <li><b>O seu par</b> vê seu nome e tudo o que você registra, e pode baixar relatórios e cópias com isso. Ele não vê seu e-mail nem sua senha. Seu sobrenome aparece no convite e na cópia dos dados do casal.</li>
+        <li><b>Quem recebe o link do convite</b> vê seu nome e sobrenome.</li>
+        <li><b>O responsável pelo Juntô</b> tem acesso ao banco de dados para manter o serviço. Ele só olha dados de alguém quando for preciso para corrigir um problema, atender um pedido seu ou cumprir a lei.</li>
+        <li><b>As empresas da parte 4</b> guardam ou transportam os dados por nós.</li>
+        <li><b>Autoridades,</b> só quando a lei ou uma ordem judicial obrigar.</li>
+      </ul>
+      <p>Não vendemos, não alugamos e não trocamos dados. Também não tomamos decisões automáticas que afetem seus direitos: ranking e troféus são só parte do jogo.</p>
+
+      <h2>4. Empresas que nos ajudam e dados fora do Brasil</h2>
+      <ul>
+        <li><b>Supabase:</b> guarda o banco de dados, em São Paulo.</li>
+        <li><b>Vercel:</b> hospeda o site, que funciona em São Paulo, e guarda as cópias de segurança.</li>
+        <li><b>Google (Gmail):</b> entrega os e-mails com códigos e avisos da conta, e recebe o que você escreve para nós.</li>
+        <li><b>O serviço de avisos do seu navegador</b> (Google, Apple, Mozilla ou Microsoft): entrega os avisos no celular, se você ligar.</li>
+      </ul>
+      <p>Essas empresas são estrangeiras. Por isso, parte dos dados pode ser guardada ou acessada <b>fora do Brasil, principalmente nos Estados Unidos</b>. Isso inclui as cópias de segurança, os e-mails, os avisos e o suporte técnico delas. Acontece de forma contínua, pelo tempo indicado na parte 2, e só para o Juntô funcionar.</p>
+      <p>A LGPD permite esse envio quando ele é necessário para cumprir o contrato com você (art. 33, IX). Cada empresa trata os dados em nosso nome, dentro do serviço que presta, e responde pela segurança da parte dela. Nós respondemos perante você. Seus direitos são os mesmos, e você pode nos pedir mais detalhes sobre esse envio.</p>
+
+      <h2>5. Cookies e memória do navegador</h2>
+      <p>Usamos só o necessário. Não há cookies de propaganda nem de medição, e por isso não aparece aviso de cookies.</p>
+      <ul>
+        <li><b>sessao:</b> mantém você dentro da conta por até 90 dias.</li>
+        <li><b>pedido:</b> lembra, por 30 minutos, que você está esperando um código.</li>
+        <li><b>Memória do navegador:</b> guarda, só no seu aparelho, se você prefere o tema escuro e o som ligado.</li>
+      </ul>
+
+      <h2>6. Seus direitos</h2>
+      <p>O art. 18 da LGPD garante que você pode, de graça e a qualquer momento:</p>
+      <ul>
+        <li>confirmar se tratamos seus dados e acessar todos eles;</li>
+        <li>corrigir o que estiver errado, incompleto ou desatualizado;</li>
+        <li>pedir para tornar anônimo, bloquear ou apagar o que for desnecessário, excessivo ou usado fora da lei;</li>
+        <li>levar seus dados para outro serviço;</li>
+        <li>apagar os dados tratados com o seu consentimento;</li>
+        <li>saber com quem compartilhamos seus dados;</li>
+        <li>saber que pode não dar o consentimento, e o que acontece nesse caso;</li>
+        <li>retirar o consentimento e se opor a um uso que descumpra a lei.</li>
+      </ul>
+      <p><b>Sozinho, dentro do Juntô,</b> em Nós dois, Sua conta: baixar seus dados, mudar nome e e-mail e <Link href="/apagar-conta">apagar a conta</Link>. Os avisos se desligam na mesma tela.</p>
+      <p><b>Por e-mail,</b> em {mail}: qualquer outro pedido. Respondemos em até 15 dias. Podemos pedir uma confirmação de que é você, como responder pelo e-mail da conta.</p>
+      <p>Se não ficar satisfeito, você pode reclamar à <a href="https://www.gov.br/anpd" target="_blank" rel="noreferrer">ANPD</a>, a autoridade que cuida da proteção de dados no Brasil, ou ao Procon.</p>
+
+      <h2>7. O que acontece quando você apaga a conta</h2>
+      <ul>
+        <li>Na hora, saem do Juntô a sua conta, cartelas, retiradas, fotos do caminho, bilhetes, provocações, apostas e troféus.</li>
+        <li>O seu par, se houver, continua com o que é dele e com o objetivo dos dois, incluindo a foto do objetivo. Se quiser tirar essa foto, faça isso antes de apagar a conta.</li>
+        <li>Se você estava sozinho, o objetivo também é apagado.</li>
+        <li>Nas cópias de segurança, seus dados somem em cerca de 30 dias. Até lá, elas só servem para recuperar o sistema.</li>
+        <li>As mensagens trocadas por e-mail seguem o prazo da parte 2. Para apagá-las antes, escreva para nós.</li>
+        <li>O que o seu par já tiver baixado fica com ele, e não conseguimos apagar.</li>
+      </ul>
+
+      <h2>8. Segurança</h2>
+      <p>Usamos conexão cifrada, senhas embaralhadas, códigos com prazo e limite de tentativas, e separação entre os casais conferida por testes. Nenhum sistema é totalmente seguro. Se acontecer um incidente que possa trazer risco ou dano relevante a você, avisaremos você e a ANPD nos prazos da lei, dizendo o que houve e o que fazer.</p>
+
+      <h2>9. Menores de 18 anos</h2>
+      <p>O Juntô não é para menores de 18 anos, e não guardamos dados deles de propósito. Se você souber de uma conta assim, escreva para {mail} para que ela seja apagada.</p>
+
+      <h2>10. Mudanças nesta política</h2>
+      <p>A data no começo mostra a versão em vigor. Se algo importante mudar, avisaremos dentro do Juntô antes de você continuar usando.</p>
+    </Documento>
+  );
+}

@@ -18,7 +18,7 @@ O porquê e o onde de cada parte. Para rodar o projeto, veja o [README](../READM
 
 ## Tempo real e avisos
 
-- Com o site aberto, `/novidades` é consultado a cada 2,5 s e a tela só é refeita se algo mudou. Para com a tela escondida ou após 10 minutos sem toque.
+- Com o site aberto, `/novidades` é consultado a cada 2,5 s (10 s para quem está sem par ou há mais de 1 minuto sem tocar) e a tela só é refeita se algo mudou. Para com a tela escondida ou após 10 minutos sem toque.
 - Avisos no celular usam Web Push (`src/lib/avisos.ts`, `public/sw.js`). Saem 8 s depois da última marcação, juntando toques seguidos. No iPhone, só com o site na tela de início.
 - Lembretes: a Vercel chama `/lembretes` de hora em hora, das 8h às 22h de São Paulo (`vercel.json`), com o `CRON_SECRET`. Repetir a chamada não repete o aviso.
 - A notificação de uma provocação nunca traz a frase; ela só aparece dentro do Juntô.
@@ -44,7 +44,7 @@ Os testes de banco **apagam tudo** no banco indicado e só rodam se o nome dele 
 - Rendimento: tabela `rendimentos`. Entra no pote e no objetivo, nunca no placar. Só a sobra da última conferência pode ser anotada. `movimentos` (`src/lib/pote.ts`) junta rendimentos e retiradas.
 - Bilhetes: `src/lib/bilhetes.ts`. O texto de um bilhete lacrado não sai do banco para quem vai receber; quem decide se já chegaram ao ponto é o SQL.
 - Mês em dupla: tabela `meses_em_dupla`, contas em `src/lib/duplas.ts`. O mês corrente só muda até o dia 5. Mês em dupla não tem campeão nem aposta e não quebra uma sequência de vitórias.
-- Cópia de segurança: uma vez por dia, na carona de `/lembretes`, `src/lib/copias.ts` guarda no Vercel Blob privado (`BLOB_READ_WRITE_TOKEN`) um zip com as fotos e os dados de todos os casais, e à parte um `-lacrado.json` com senhas embaralhadas, bilhetes e provocações ainda fechados. Ficam as 14 últimas e a primeira de cada um dos últimos 12 meses. Ela é só para recuperar o sistema e não sai pelo site: `/copia/completa` monta na hora uma cópia só do próprio casal, com a planilha e sem o lacrado. Tabela nova? Inclua em `TABELAS`, em `SO_DO_CASAL` e em `scripts/restaurar.mjs`.
+- Cópia de segurança: uma vez por dia, na carona de `/lembretes`, `src/lib/copias.ts` guarda no Vercel Blob privado (`BLOB_READ_WRITE_TOKEN`) um zip com as fotos e os dados de todos os casais, e à parte um `-lacrado.json` com senhas embaralhadas, bilhetes e provocações ainda fechados. Nenhuma passa de 30 dias (`DIAS`), o prazo que a Política de privacidade promete; `/lembretes` apaga as velhas mesmo sem cópia nova. Ela é só para recuperar o sistema e não sai pelo site: `/copia/completa` monta na hora uma cópia só do próprio casal, com a planilha e sem o lacrado. Tabela nova? Inclua em `TABELAS`, em `SO_DO_CASAL` e em `scripts/restaurar.mjs`.
 - Conexão: `src/lib/conexao.mjs` serve ao site e aos scripts. Se o endereço for do Supabase, confere o certificado dele. O pooler em modo transação não guarda estado entre consultas: nada de `listen`, travas de sessão ou consultas com nome.
 - Sinal de vida: a Vercel chama `/acordar` a cada 4 horas, com o `CRON_SECRET`, e ele grava a hora em `sinal_de_vida`. O plano gratuito do Supabase pausa projetos com pouca atividade em 7 dias.
 - Cadastro: `src/lib/cadastro.ts`. Os dados esperam em `confirmacoes` até a pessoa digitar o código; só então a conta é criada. O navegador guarda um token no cookie `pedido`, e o resumo do código depende dele: ler o banco não basta para descobrir os 6 números. `serve = false` marca os pedidos que não podem dar certo (e-mail que já tem conta, ou que não tem nenhuma na recuperação), com a mesma tela dos outros. `envios` limita a 5 códigos por endereço por hora e 450 no total por dia.
@@ -53,6 +53,12 @@ Os testes de banco **apagam tudo** no banco indicado e só rodam se o nome dele 
 - Convites: `src/lib/convites.ts`, um por casal. Quem já tinha conta e estava sozinho entra levando cartelas e dinheiro; objetivo, fotos, apostas e bilhetes do casal antigo são apagados, com aviso antes.
 - `confirmacoes`, `envios` e `convites` não vão para a cópia de segurança: vencem em dias.
 - Contas de antes do e-mail continuam entrando com o usuário (`login`) e podem usar o código de recuperação até cadastrar um e-mail.
+- Abertura: `CADASTRO_ABERTO=sim` mostra "Criar conta" e deixa qualquer pessoa entrar. Sem isso, só quem tem convite.
+- Termos e privacidade: `src/app/termos` e `src/app/privacidade`, com responsável, contato e versão em `src/lib/termos.ts`. O e-mail de contato é o `EMAIL_USUARIO`. Mudou algo importante? Troque `VERSAO` e `VERSAO_ESCRITA`: todos aceitam de novo ao abrir (`Aceite.tsx`). Guardou um dado novo, trocou de fornecedor ou de prazo? Atualize a política na mesma PR.
+- Conta: `src/lib/conta.ts` tem o aceite, a troca de nome, `/meus-dados` (só o que é da própria pessoa) e apagar a conta. Tabela nova com dado de pessoa precisa entrar nos dois últimos. Quando um dos dois sai, `acertarBase` encolhe o que já foi gasto em objetivos anteriores na proporção do que ficou.
+- Restaurar uma cópia traz de volta quem apagou a conta depois dela. Apague de novo antes de reabrir: a lista está nos e-mails "Sua conta do Juntô foi apagada", nos enviados do Gmail.
+- Gmail do Juntô: a política promete mensagens por até 12 meses. A cada 6 meses, busque `older_than:6m` e apague, inclusive dos enviados e da lixeira.
+- Limite por rede: `src/lib/limites.ts` conta tentativas por hora com um resumo do IP (HMAC com `CRON_SECRET`), apagado em um dia. O campo escondido `site` do cadastro pega robôs simples.
 - Tabela nova? Ligue o RLS nela. Um teste reclama se faltar.
 - Devolver uma cópia a um banco vazio: `npm run migrar` e depois `DATABASE_URL=... node scripts/restaurar.mjs copia.zip copia-lacrado.json`. Cópias de antes de existirem vários casais também voltam.
 - Tela inicial: pote, um cartão "Para hoje" e a cartela. `assuntosDeHoje` (`src/lib/hoje.ts`) decide a ordem dos assuntos; o primeiro aparece com o cartão fechado. Os primeiros passos saem dos dados e somem quando terminam ou em "Não mostrar mais" (`usuarios.passos_fechados`).
