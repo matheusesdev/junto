@@ -35,7 +35,7 @@ export function Meta({ inicial, botao }: { inicial?: number | null; botao: strin
         campo.current?.focus();
       }}
     >
-      <div className="ct-campo">
+      <div className="ct-campo" data-passo="cartela">
         <label htmlFor="meta">Valor desta cartela</label>
         <div className={`cf-entrada${erro ? " is-erro" : ""}`} onClick={() => campo.current?.focus()}>
           <span aria-hidden>R$</span>
@@ -75,7 +75,7 @@ export function Meta({ inicial, botao }: { inicial?: number | null; botao: strin
           <p className="cf-dica">Sua cartela terá <b>{gerarBolinhas(valor!).length} bolinhas</b>, de {reais(5)} a {reais(100)}.</p>
         )}
       </div>
-      <PressButton type="submit" size="lg" fullWidth disabled={pendente}>{pendente ? "Montando…" : botao}</PressButton>
+      <div data-passo="montar"><PressButton type="submit" size="lg" fullWidth disabled={pendente}>{pendente ? "Montando…" : botao}</PressButton></div>
     </form>
   );
 }

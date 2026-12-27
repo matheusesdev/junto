@@ -74,7 +74,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         </>
       ) : (
       <>
-      <section className="ct-cartao is-claro">
+      <section data-passo="ranking" className="ct-cartao is-claro">
         <h2 className="ct-h2">{geral ? "Desde o começo" : nomeDoMes(mes)}</h2>
         <div className="cf-pontos">
           {ids.map((id, i) => (

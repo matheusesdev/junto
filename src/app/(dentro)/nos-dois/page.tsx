@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { sair } from "@/app/acoes";
+import { refazerPasseio, sair } from "@/app/acoes";
 import { Avisos } from "@/componentes/Avisos";
 import { PressButton } from "@/componentes/easyui/PressButton";
 import { Caminho } from "@/componentes/Caminho";
@@ -147,6 +147,11 @@ export default async function Pagina() {
           ))}
         </ol>
       )}
+      </section>
+      <section className="ct-cartao is-claro cf-pilha">
+        <h2 className="ct-h2">Como funciona o Juntô</h2>
+        <p>Reveja o passeio que mostra cada parte do sistema.</p>
+        <form action={refazerPasseio}><PressButton type="submit" size="lg" variant="outline">Fazer o passeio</PressButton></form>
       </section>
       <form action={sair}><PressButton type="submit" size="lg" variant="outline">Sair da conta</PressButton></form>
       <Documentos />

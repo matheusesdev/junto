@@ -61,7 +61,7 @@ export function Extra({ bolinhas, marcar }: { bolinhas: Bolinha[]; marcar: (esco
   if (bolinhas.every((b) => b.marcada)) return null;
   return (
     <>
-      <button type="button" className="cf-link" onClick={() => setAberta(true)}>Entrou um dinheiro extra?</button>
+      <button type="button" className="cf-link" data-passo="extra" onClick={() => setAberta(true)}>Entrou um dinheiro extra?</button>
       <SettleModal open={aberta} onClose={() => setAberta(false)} title="Dinheiro extra" description="13º, presente, uma venda: digite o valor e as bolinhas são marcadas de uma vez.">
         <Formulario bolinhas={bolinhas} marcar={(e) => { setAberta(false); marcar(e); }} />
       </SettleModal>

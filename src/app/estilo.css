@@ -680,3 +680,36 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 .cf-outro-jeito[open] > summary svg { transform: rotate(180deg); }
 .cf-outro-jeito[open] { display: grid; gap: 12px; }
 @media (max-width: 359px) { .cf-chave svg { display: none; } }
+
+/* Passeio guiado: o balão do Driver.js com a cara do Juntô */
+.driver-popover.cf-balao { --driver-popover-font-family: inherit; width: min(340px, calc(100vw - 24px)); min-width: 0; max-width: none; padding: 20px 20px 16px; border-radius: 22px; background: var(--ct-papel-2); color: var(--ct-tinta); font-family: inherit; box-shadow: 0 18px 50px rgb(0 0 0 / .4); }
+.cf-balao .driver-popover-arrow { border-width: 9px; border-color: var(--ct-papel-2); }
+.cf-balao .driver-popover-arrow-side-top { border-bottom-color: transparent; border-left-color: transparent; border-right-color: transparent; }
+.cf-balao .driver-popover-arrow-side-bottom { border-top-color: transparent; border-left-color: transparent; border-right-color: transparent; }
+.cf-balao .driver-popover-arrow-side-left { border-top-color: transparent; border-bottom-color: transparent; border-right-color: transparent; }
+.cf-balao .driver-popover-arrow-side-right { border-top-color: transparent; border-bottom-color: transparent; border-left-color: transparent; }
+.cf-balao .driver-popover-description { margin: 0; font-size: 16px; }
+.cf-balao-corpo { display: grid; gap: 8px; }
+.cf-balao-corpo h2 { min-height: 40px; display: flex; align-items: center; margin: 0; padding-right: 64px; font: 600 21px/1.2 var(--ct-titulo); outline: 0; overflow-wrap: anywhere; }
+.cf-balao-corpo p { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.cf-balao-cara { position: absolute; top: -18px; right: 14px; width: 70px; animation: cf-espia .5s cubic-bezier(.23,1,.32,1) backwards .12s; }
+.cf-balao-cara svg { display: block; width: 100%; height: auto; }
+@keyframes cf-espia { from { transform: translateY(26px) rotate(40deg) scale(.6); opacity: 0; } }
+.cf-balao-pe { display: flex; align-items: center; justify-content: flex-end; gap: 18px; margin-top: 6px; }
+.cf-balao-seguir { height: 44px; padding: 0 22px; border-radius: 999px; font-size: 16px; font-weight: 700; }
+.cf-balao-fim { display: flex; align-items: center; gap: 14px; }
+.cf-balao-fim .cf-barra { flex: 1; margin: 0; }
+.cf-treino { display: grid; gap: 10px; }
+.cf-treino-bolas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.cf-treino .cf-bola { width: 100%; }
+.cf-treino-fala { min-height: 2.9em; }
+.cf-treino-fala.is-certo { font-weight: 700; color: var(--ct-acento); }
+.cf-passeio-cena { gap: 10px; }
+.cf-passeio-cena .cf-link { color: #fff; min-height: 44px; }
+.cf-passeio-fundo { background: rgb(20 17 13 / .86); }
+@media (prefers-reduced-motion: reduce) { .cf-balao-cara { animation: none; } }
+[data-passeio] .cf-pilula { display: none; }
+/* Em telas baixas o menu de baixo sai da frente durante o passeio. */
+@media (max-height: 640px) and (max-width: 900px) { [data-passeio] .ct-trilho { visibility: hidden; } }
+/* Celular deitado: o balão vai para o canto, para não tapar o que mostra. */
+@media (max-height: 500px) { .driver-popover.cf-balao { left: auto !important; right: 12px !important; width: 320px; max-height: calc(100dvh - 16px); padding: 14px 16px 10px; } .cf-balao .driver-popover-arrow { display: none; } .cf-balao-cara { top: -4px; } }

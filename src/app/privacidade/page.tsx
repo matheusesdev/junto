@@ -79,7 +79,7 @@ export default function Pagina() {
       <ul>
         <li><b>sessao:</b> mantém você dentro da conta por até 90 dias.</li>
         <li><b>pedido:</b> lembra, por 10 minutos, que você está esperando um código.</li>
-        <li><b>Memória do navegador:</b> guarda, só no seu aparelho, se você prefere o tema escuro e o som ligado.</li>
+        <li><b>Memória do navegador:</b> guarda, só no seu aparelho, se você prefere o tema escuro e o som ligado e em que parte do passeio guiado você parou.</li>
       </ul>
 
       <h2>6. Seus direitos</h2>
