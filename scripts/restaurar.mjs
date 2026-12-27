@@ -3,6 +3,7 @@
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync } from "fflate";
 import pg from "pg";
+import { conexao } from "../src/lib/conexao.mjs";
 
 const ORDEM = ["usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla"];
 
@@ -32,7 +33,7 @@ export async function restaurar(cliente, zip, lacrado) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const cliente = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  const cliente = new pg.Client(conexao(process.env.DATABASE_URL));
   await cliente.connect();
   try {
     await restaurar(cliente, await readFile(process.argv[2]), JSON.parse(await readFile(process.argv[3], "utf8")));

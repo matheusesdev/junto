@@ -8,7 +8,8 @@ export type Copia = { arquivo: string; dia: string; bytes: number };
 
 /** Na ordem em que voltam: primeiro quem é apontado pelos outros. Sessões e aparelhos ficam de fora: basta entrar de novo. */
 export const TABELAS = ["usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla"] as const;
-const FICAM = 12;
+/** Ficam as 14 últimas e, das mais antigas, a primeira de cada um dos últimos 12 meses. */
+const DIAS = 14, MESES = 12;
 type Linha = Record<string, unknown>;
 
 export const lacradoDe = (arquivo: string) => arquivo.replace(/\.zip$/, "-lacrado.json");
@@ -61,12 +62,12 @@ export async function ultimaCopia(): Promise<Copia | null> {
   return rows[0] ?? null;
 }
 
-/** Uma por mês, na primeira chamada em que houver o que copiar. Se falhar, a próxima hora tenta de novo. Fica com as 12 últimas. */
+/** Uma por dia, na primeira chamada em que houver o que copiar. Se falhar, a próxima hora tenta de novo. */
 export async function copiarSeFalta(cofre: Cofre, planilha: () => Promise<Uint8Array>, agora = new Date()): Promise<string | null> {
   const dia = hojeAqui(agora);
   const { rows } = await banco().query<{ falta: boolean }>(
-    `select exists (select 1 from cartelas) and not exists (select 1 from copias where to_char(feita_em at time zone 'America/Sao_Paulo', 'YYYY-MM') = $1) as falta`,
-    [dia.slice(0, 7)],
+    `select exists (select 1 from cartelas) and not exists (select 1 from copias where to_char(feita_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') = $1) as falta`,
+    [dia],
   );
   if (!rows[0].falta) return null;
   const arquivo = `copias/${dia}.zip`;
@@ -75,7 +76,13 @@ export async function copiarSeFalta(cofre: Cofre, planilha: () => Promise<Uint8A
   await cofre.guardar(lacradoDe(arquivo), lacrado);
   await cofre.guardar(arquivo, zip);
   await banco().query("insert into copias (arquivo, bytes, feita_em) values ($1, $2, $3) on conflict (arquivo) do update set bytes = $2, feita_em = $3", [arquivo, zip.length, agora]);
-  const velhas = (await banco().query<{ arquivo: string }>("select arquivo from copias order by feita_em desc offset $1", [FICAM])).rows.map((r) => r.arquivo);
+  const velhas = (await banco().query<{ arquivo: string }>(
+    `select arquivo from (
+       select arquivo, row_number() over (order by feita_em desc) as recente, row_number() over (partition by mes order by feita_em) as no_mes, dense_rank() over (order by mes desc) as mes_atras
+       from (select arquivo, feita_em, date_trunc('month', feita_em at time zone 'America/Sao_Paulo') as mes from copias) c
+     ) c where recente > $1 and (no_mes > 1 or mes_atras > $2)`,
+    [DIAS, MESES],
+  )).rows.map((r) => r.arquivo);
   if (velhas.length) {
     await cofre.apagar(velhas.flatMap((v) => [v, lacradoDe(v)]));
     await banco().query("delete from copias where arquivo = any($1)", [velhas]);

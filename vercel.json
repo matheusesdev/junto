@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "schedules": {
-    "lembretes": { "schedule": "0 8-22 * * *", "timezone": "America/Sao_Paulo", "path": "/lembretes", "requestMethod": "GET" }
+    "lembretes": { "schedule": "0 8-22 * * *", "timezone": "America/Sao_Paulo", "path": "/lembretes", "requestMethod": "GET" },
+    "acordar": { "schedule": "23 */4 * * *", "timezone": "America/Sao_Paulo", "path": "/acordar", "requestMethod": "GET" }
   }
 }
