@@ -1,10 +1,11 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { LayoutGrid, SunMoon, Swords, Trophy, UsersRound } from "lucide-react";
+import { CircleHelp, LayoutGrid, SunMoon, Swords, Trophy, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { refazerPasseio } from "@/app/acoes";
 import { Palavra, Pote } from "./Marca";
 
 const ABAS = [
@@ -111,9 +112,11 @@ function trocarTema() {
 }
 
 export function Topo() {
+  const caminho = usePathname();
   return (
     <header className="ct-topo">
-      <h1 className="ct-titulo">{TITULOS[usePathname()]}</h1>
+      <h1 className="ct-titulo">{TITULOS[caminho]}</h1>
+      {em(caminho, "/") && <form action={refazerPasseio}><button type="submit" className="ct-redondo" aria-label="Fazer o passeio que mostra como funciona" title="Como funciona"><CircleHelp aria-hidden /></button></form>}
       <button className="ct-redondo" onClick={trocarTema} aria-label="Trocar entre tema claro e escuro"><SunMoon aria-hidden /></button>
     </header>
   );

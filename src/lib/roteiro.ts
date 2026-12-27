@@ -20,6 +20,8 @@ export type Passo = {
   campo?: "nome" | "valor" | "cartela";
   /** A pessoa pode mexer no que está destacado. */
   mexe?: boolean;
+  /** O vizinho encosta no alvo: o destaque fica do tamanho exato dele. */
+  justo?: boolean;
   treino?: boolean;
   humor?: "pedindo" | "feliz" | "piscando";
 };
@@ -55,12 +57,13 @@ export function roteiro(s: Situacao): Passo[] {
     { chave: "treino", tela: "/", titulo: "Sua vez de tentar", texto: "Você guardou R$ 35 hoje. Que bolinhas você marca?", treino: true },
     { chave: "extra", tela: "/", alvo: "[data-passo=extra]", titulo: "Sem fazer conta", texto: "Entrou um dinheiro a mais? Digite o total aqui, e o Juntô escolhe as bolinhas por você." },
     { chave: "pote", tela: "/", alvo: ".cf-juntos", titulo: "O pote é dos dois", texto: `Cada bolinha marcada cai aqui, a sua e a ${doPar}, cada um com a sua cor. Quando o outro guarda, você vê na hora.`, humor: "feliz" },
-    { chave: "pessoal", tela: "/", alvo: ".cf-chave .cf-pessoal", titulo: "E tem uma só sua", texto: `Aqui você cria uma meta pessoal. ${s.par ?? "Seu par"} não vê, então serve até para um presente.`, humor: "piscando", botao: "Ir para Nós dois" },
+    { chave: "pessoal", tela: "/", alvo: ".cf-chave .cf-pessoal", justo: true, titulo: "E tem uma só sua", texto: `Aqui você cria uma meta pessoal. ${s.par ?? "Seu par"} não vê, então serve até para um presente.`, humor: "piscando", botao: "Ir para Nós dois" },
     !s.par && { chave: "convite", tela: "/nos-dois", alvo: "#convite", titulo: s.convidou ? "O convite já foi" : "Chame o seu par", texto: s.convidou ? "Assim que a pessoa aceitar, vocês dois aparecem aqui. Se ela não achar o e-mail, mande de novo." : "Mande por e-mail ou pelo WhatsApp. A pessoa só escolhe o nome e a senha." },
     { chave: "divisao-dos-dois", tela: "/nos-dois", alvo: "#divisao", titulo: "A parte de cada um", texto: "Veja quanto cada um já fez da sua parte. Quer outra divisão? Um propõe e o outro aceita." },
     { chave: "caminho", tela: "/nos-dois", alvo: "#caminho li", titulo: "O caminho até lá", texto: "A cada 25% da meta, vocês guardam uma foto e abrem os bilhetes que um deixou para o outro." },
     s.temMarcas && { chave: "dinheiro", tela: "/nos-dois", alvo: "#dinheiro", titulo: "O dinheiro de verdade", texto: "Precisou tirar, ou o dinheiro rendeu? Anote aqui, para o pote bater com a conta de vocês." },
-    { chave: "avisos", tela: "/nos-dois", alvo: "#avisos", titulo: "Um lembrete no celular", texto: `Ligue os avisos para saber quando ${par} guardar e para não esquecer do seu dia.`, botao: "Ver o ranking" },
+    { chave: "avisos", tela: "/nos-dois", alvo: "#avisos", titulo: "Um lembrete no celular", texto: `Ligue os avisos para saber quando ${par} guardar e para não esquecer do seu dia.`, },
+    { chave: "cor", tela: "/nos-dois", alvo: "#cor .cf-cores", titulo: "Deixe com a sua cara", texto: "Escolha a cor das suas bolinhas. O Juntô inteiro muda junto, e dá para voltar ao padrão quando quiser.", mexe: true, humor: "feliz", botao: "Ver o ranking" },
     { chave: "ranking", tela: "/ranking", alvo: "[data-passo=ranking]", titulo: "Quem está na frente?", texto: "Todo mês começa uma disputa nova. Vale quanto cada um andou na própria parte, então quem ganha menos também pode vencer.", humor: "piscando", botao: "Ver os troféus" },
     { chave: "trofeus", tela: "/trofeus", alvo: "[data-passo=trofeus]", titulo: "Troféus para erguer", texto: "Eles vêm com o hábito: a primeira bolinha, semanas seguidas, metade da meta. Alguns são secretos.", humor: "feliz", botao: "Terminar" },
   ];

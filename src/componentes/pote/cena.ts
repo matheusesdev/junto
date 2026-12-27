@@ -147,7 +147,7 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
       for (const [chave, m] of malhas) {
         const [dono, valor] = chave.split("-");
         m.material.map?.dispose();
-        m.material.map = dono === "3" ? rotulo("+", "#f0b429", "#4a2f00") : rotulo(Number(valor), cor(dono === "1" ? "--ct-acento" : "--ct-tinta"), papel);
+        m.material.map = dono === "3" ? rotulo("+", "#f0b429", "#4a2f00") : rotulo(Number(valor), cor(dono === "1" ? "--cor1" : "--cor2"), papel);
         m.material.needsUpdate = true;
       }
       parede.material.uniforms.cor.value.set(cor("--ct-tinta"));

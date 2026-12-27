@@ -3,10 +3,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
 import { faltaPasseio, marcarPasseio } from "../src/lib/passeio";
 import { aceitarPeloEmail, confirmar, pedidoDe, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
-import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas } from "@/lib/cartelas";
+import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas, versao } from "@/lib/cartelas";
 import { abrirSessao, autenticar, dadosDaConta, mudarSenha, parceiroDe, usuarioDaSessao, type Usuario } from "@/lib/contas";
 import { cancelarConvite, convidarPorEmail, conviteDe, criarConvite, entrarNoCasal, lerConvite, lerConviteDoEmail } from "@/lib/convites";
-import { aceitar, aceitou, apagarConta, mudarNome } from "@/lib/conta";
+import { aceitar, aceitou, apagarConta, mudarCor, mudarNome } from "@/lib/conta";
 import { cabeMais, redeDe } from "@/lib/limites";
 import type { Carta } from "@/lib/email";
 import { definirObjetivo, objetivoAtual } from "@/lib/jogo";
@@ -34,7 +34,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     caixa = [];
@@ -70,6 +70,20 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect([await faltaPasseio(eva.id), await faltaPasseio(bia.id)]).toEqual([false, true]);
     await marcarPasseio(eva.id, false);
     expect(await faltaPasseio(eva.id)).toBe(true);
+  });
+  it("cor: cada um escolhe a sua, os dois nunca têm a mesma, e dá para voltar ao padrão", async () => {
+    const eva = await criar("eva@exemplo.com"), solta = await criar("bia@exemplo.com");
+    await banco().query("update usuarios set casal_id = $1, lado = 2 where id = $2", [eva.casal, solta.id]);
+    expect(await mudarCor(eva.id, "rosa")).toBeNull();
+    expect((await parceiroDe(solta.id))?.cor).toBe("rosa");
+    expect(await mudarCor(solta.id, "rosa")).toContain("Escolha outra");
+    const antes = await versao(eva.casal);
+    expect(await mudarCor(solta.id, "azul")).toBeNull();
+    expect(await versao(eva.casal)).not.toBe(antes); // a tela do outro percebe
+    expect(await mudarCor(eva.id, null)).toBeNull();
+    expect(await mudarCor(solta.id, "rosa")).toBeNull();
+    expect(await mudarCor(eva.id, "}</style>" as never)).toContain("lista");
+    expect((await parceiroDe(solta.id))?.cor).toBeNull();
   });
   it("entrada: a recusa é igual com conta, sem conta e com a conta bloqueada", async () => {
     const eva = await criar("eva@exemplo.com");

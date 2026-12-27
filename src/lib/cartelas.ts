@@ -137,7 +137,7 @@ export async function bolinhasNoPote(casal: number, limite: number): Promise<{ b
 export async function versao(casal: number): Promise<string> {
   const { rows } = await banco().query<{ v: string }>(
     `select concat_ws('-',
-              (select count(*) from usuarios where casal_id = $1), (select coalesce(max(id), 0) from cartelas where usuario_id in ${DO_CASAL}),
+              (select concat(count(*), string_agg(cor, '.' order by lado)) from usuarios where casal_id = $1), (select coalesce(max(id), 0) from cartelas where usuario_id in ${DO_CASAL}),
               (select concat(coalesce(max(id), 0), '-', count(vista_em)) from provocacoes where de in ${DO_CASAL}),
               (select extract(epoch from mudado_em) from objetivo where casal_id = $1), (select extract(epoch from max(mudada_em)) from apostas where casal_id = $1),
               (select concat(count(*), '.', max(id)) from retiradas where usuario_id in ${DO_CASAL}), (select coalesce(max(id), 0) from conferencias where usuario_id in ${DO_CASAL}),

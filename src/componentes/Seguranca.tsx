@@ -26,8 +26,8 @@ export function Seguranca({ temCodigo, copia }: { temCodigo: boolean | null; cop
       <h2 className="ct-h2">Relatório de vocês</h2>
       <p>Painel com gráficos, placar, troféus e tudo o que já foi guardado.</p>
       <div className="cf-baixar-dois">
-        <a className="cf-baixar" href="/copia/pdf" download><FileText aria-hidden /> Baixar PDF</a>
-        <a className="cf-baixar" href="/copia" download><Table2 aria-hidden /> Baixar planilha</a>
+        <a className="cf-baixar" href="/copia/pdf" download><FileText aria-hidden /> PDF</a>
+        <a className="cf-baixar" href="/copia" download><Table2 aria-hidden /> Planilha</a>
       </div>
       {copia && (
         <>

@@ -31,7 +31,7 @@ const jpeg = Buffer.from("ffd8ffe000", "hex");
 describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   const limpar = () => banco().query("truncate casais, usuarios, sessoes, cartelas, bolinhas, objetivo, copias, bilhetes restart identity cascade");
   const encher = async (id: number, meta: number) => {
@@ -265,7 +265,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect(await copiarSeFalta({ guardar: async () => {}, apagar: async () => {} })).toBeNull();
     await comConexao(async (c) => { const a = antiga(); await restaurar(c, a.zip, a.lacrado); });
     // Uma cópia de quando só existia um casal volta como o primeiro deles.
-    expect(await parceiroDe(2)).toEqual({ id: 1, nome: "Rui", casal: 1, lado: 1 });
+    expect(await parceiroDe(2)).toEqual({ id: 1, nome: "Rui", casal: 1, lado: 1, cor: null });
     expect(await j.objetivoAtual(1)).toMatchObject({ nome: "Serra", valor: 300 });
     expect((await j.apostas(1)).get("2026-12")).toMatchObject({ premio: "cozinha", lado: 2 });
     expect(await d.retirar({ id: 2, casal: 1 }, { valor: 5, motivo: "x", doObjetivo: false })).toMatchObject({ ok: true });

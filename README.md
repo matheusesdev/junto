@@ -10,7 +10,7 @@ Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marco
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
-**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 135 testes automáticos**
+**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 153 testes automáticos**
 
 [![Trecho do vídeo de apresentação](docs/video/junto.gif)](docs/video/junto.mp4)
 
@@ -50,13 +50,14 @@ O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele �
 - **Boas-vindas:** o mascote cumprimenta a pessoa e o par pelo nome.
 - **Meta logo no começo:** o passeio leva quem chega primeiro a criar a meta do casal, campo por campo, e a montar a cartela. O par encontra tudo pronto e responde à divisão.
 - **Treino:** a pessoa marca bolinhas de mentira para entender a lógica, sem salvar nada.
-- **Volta completa:** pote, meta pessoal, Nós dois, avisos, ranking e troféus. Dá para pular depois da cartela e rever em Nós dois.
+- **Volta completa:** pote, meta pessoal, Nós dois, avisos, ranking e troféus. Dá para pular depois da cartela e rever pelo botão **?** em Metas.
 
 ### Guardar
 
 ![A tela inicial, a cartela de bolinhas e a janela de dinheiro extra](docs/imagens/guardar.jpg)
 
 - **Cartela de bolinhas:** a pessoa escolhe o valor, ou usa o da parte dela na meta do casal, e o site monta a cartela com valores de R$ 5, 10, 20, 50 e 100. Um toque marca, outro desfaz.
+- **A cor de cada um:** sete cores, mais a padrão, pintam as bolinhas da pessoa e o sistema inteiro para ela, com uma versão para o tema claro e outra para o escuro.
 - **Pote em 3D:** cada marcação vira uma bolinha com peso e colisão. Dá para ampliar o pote e inclinar arrastando o dedo.
 - **Dinheiro extra:** entrou o 13º ou uma venda? A pessoa digita o valor e o site escolhe as bolinhas que somam exatamente aquilo.
 - **Quase em tempo real:** quando uma pessoa marca, a tela da outra se atualiza em poucos segundos.
@@ -203,7 +204,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 135 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 153 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

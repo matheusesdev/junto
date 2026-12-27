@@ -40,9 +40,12 @@ html { color-scheme: light; }
 html[data-tema="escuro"] { color-scheme: dark; }
 .ct h1, .ct h2, .ct h3, .ct li { overflow-wrap: anywhere; }
 
-/* As duas pessoas: uma no acento, outra na tinta, em todo o sistema */
-.p1 { --pessoa: var(--ct-acento); }
-.p2 { --pessoa: var(--ct-tinta); }
+/* As duas pessoas: uma no acento, outra na tinta. Quem escolhe uma cor troca a sua (src/lib/cores.ts), e o acento passa a ser o de quem olha. */
+.ct { --cor1: var(--ct-acento); --cor2: var(--ct-tinta); }
+.p1 { --pessoa: var(--cor1); }
+.p2 { --pessoa: var(--cor2); }
+/* A cartela do par aparece na cor dele */
+.cf-do-lado { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; --ct-acento: var(--pessoa); }
 
 /* clip: o confete passa da borda e, sem isto, alargaria a página no celular */
 .cf-app { overflow-x: clip; max-width: 1080px; padding-top: calc(24px + env(safe-area-inset-top)); }
@@ -214,7 +217,31 @@ button.cf-bola:active { transform: scale(.88); }
 .cf-foto-escolher, .cf-baixar { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 1px solid var(--ct-linha); border-radius: 999px; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; }
 .cf-foto-escolher:focus-within { outline: 2px solid var(--ct-acento); outline-offset: 2px; }
 .cf-foto-escolher svg, .cf-baixar svg { width: 20px; height: 20px; color: var(--ct-acento); }
-.cf-baixar-dois { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Dois botões lado a lado, do mesmo tamanho */
+.cf-baixar-dois { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; width: 100%; max-width: 460px; }
+.cf-baixar-dois > * { justify-content: center; padding-inline: 10px; text-align: center; line-height: 1.2; }
+.cf-baixar-dois > .cf-link { justify-self: start; padding-inline: 0; text-align: left; }
+/* Ações em lista: uma linha para cada, em vez de uma pilha de botões */
+.cf-lista { width: 100%; margin: 0; padding: 0; list-style: none; }
+.cf-lista li + li { border-top: 1px solid var(--ct-linha); }
+.cf-lista a, .cf-lista button { display: grid; grid-template-columns: 22px minmax(0, 1fr) 18px; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 7px 0; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.cf-lista svg { width: 22px; height: 22px; color: var(--ct-acento); }
+.cf-lista svg:last-child { width: 18px; height: 18px; color: var(--ct-apagado); }
+.cf-lista span { display: grid; line-height: 1.35; }
+.cf-lista b { font-weight: 600; }
+.cf-lista small { font-size: 14px; color: var(--ct-apagado); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Escolha da cor */
+.cf-cores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 6px; width: 100%; max-width: 460px; }
+.cf-cores button { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 4px 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cf-cores i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--clara); color: var(--ct-papel-2); transition: transform .18s cubic-bezier(.23, 1, .32, 1); }
+[data-tema="escuro"] .cf-cores i { background: var(--escura); }
+.cf-cores button:active i { transform: scale(.9); }
+.cf-cores [aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--ct-papel), 0 0 0 5px var(--ct-tinta); }
+.cf-cores [aria-pressed="true"] span { font-weight: 700; }
+.cf-cores svg { width: 22px; height: 22px; stroke-width: 3; }
+.cf-cores span { max-width: 100%; font-size: 14px; line-height: 1.3; text-align: center; overflow-wrap: anywhere; }
+.cf-cores :disabled { cursor: default; color: var(--ct-apagado); }
+.cf-cores :disabled i { opacity: .35; }
 button.cf-link { padding: 0; border: 0; background: none; cursor: pointer; }
 .cf-previsao { margin-top: 12px; font-size: 15px; }
 
@@ -658,8 +685,8 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 .cf-dividir input[type="range"]::-moz-range-track { height: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--pessoa) var(--p), var(--outra) var(--p)); }
 .cf-dividir input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border: 3px solid var(--ct-tinta); border-radius: 50%; background: var(--ct-papel-2); }
 .cf-dividir input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 3px solid var(--ct-tinta); border-radius: 50%; background: var(--ct-papel-2); }
-.cf-dividir .p1 { --outra: var(--ct-tinta); }
-.cf-dividir .p2 { --outra: var(--ct-acento); }
+.cf-dividir .p1 { --outra: var(--cor2); }
+.cf-dividir .p2 { --outra: var(--cor1); }
 .cf-partes { display: grid; gap: 18px; width: 100%; list-style: none; padding: 0; margin: 0; }
 .cf-partes li { display: grid; gap: 6px; }
 .cf-partes li > p:first-child { display: flex; justify-content: space-between; gap: 12px; }
@@ -682,6 +709,7 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 @media (max-width: 359px) { .cf-chave svg { display: none; } }
 
 /* Passeio guiado: o balão do Driver.js com a cara do Juntô */
+.ct-topo { gap: 10px; }
 .driver-popover.cf-balao { --driver-popover-font-family: inherit; width: min(340px, calc(100vw - 24px)); min-width: 0; max-width: none; padding: 20px 20px 16px; border-radius: 22px; background: var(--ct-papel-2); color: var(--ct-tinta); font-family: inherit; box-shadow: 0 18px 50px rgb(0 0 0 / .4); }
 .cf-balao .driver-popover-arrow { border-width: 9px; border-color: var(--ct-papel-2); }
 .cf-balao .driver-popover-arrow-side-top { border-bottom-color: transparent; border-left-color: transparent; border-right-color: transparent; }
@@ -713,3 +741,16 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 @media (max-height: 640px) and (max-width: 900px) { [data-passeio] .ct-trilho { visibility: hidden; } }
 /* Celular deitado: o balão vai para o canto, para não tapar o que mostra. */
 @media (max-height: 500px) { .driver-popover.cf-balao { left: auto !important; right: 12px !important; width: 320px; max-height: calc(100dvh - 16px); padding: 14px 16px 10px; } .cf-balao .driver-popover-arrow { display: none; } .cf-balao-cara { top: -4px; } }
+/* Com o teclado aberto, o balão vira uma tira logo acima dele, e o campo fica no espaço que sobra (Passeio.tsx mede as duas coisas). */
+[data-digitando] body { padding-bottom: 70vh; }
+[data-digitando] .ct-trilho { visibility: hidden; }
+[data-digitando] .driver-popover.cf-balao { inset: calc(var(--vis-topo) + var(--vis-altura) - 8px) 8px auto !important; width: auto; max-width: 480px; margin-inline: auto; max-height: none; padding: 10px 12px 12px 16px; border-radius: 18px; transform: translateY(-100%); }
+[data-digitando] .cf-balao :is(.driver-popover-arrow, .cf-balao-cara, .cf-balao-fim, .cf-balao-pe .cf-link) { display: none; }
+[data-digitando] .cf-balao-corpo { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; }
+[data-digitando] .cf-balao-corpo h2 { min-height: 0; padding: 0; font-size: 18px; }
+[data-digitando] .cf-balao-corpo > p { grid-column: 1; font-size: 14px; line-height: 1.35; }
+[data-digitando] .cf-balao-corpo:has(.cf-erro) > p:not(.cf-erro) { display: none; }
+[data-digitando] .cf-balao-pe { grid-area: 1 / 2 / span 2; margin: 0; }
+.cf-dividir { grid-template-columns: minmax(0, 1fr); }
+.cf-dividir .cf-sugestoes button { min-width: 0; padding-inline: 2px; }
+@media (max-width: 359px) { .cf-cores { column-gap: 2px; } .cf-cores span { font-size: 13px; letter-spacing: -.02em; } .cf-dividir .cf-sugestoes { gap: 4px; } .cf-dividir .cf-sugestoes button { font-size: 12.5px; letter-spacing: -.04em; } }

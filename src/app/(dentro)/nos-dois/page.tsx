@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Minus, Plus } from "lucide-react";
 import Link from "next/link";
-import { refazerPasseio, sair } from "@/app/acoes";
 import { Avisos } from "@/componentes/Avisos";
-import { PressButton } from "@/componentes/easyui/PressButton";
 import { Caminho } from "@/componentes/Caminho";
 import { Documentos } from "@/componentes/Documento";
 import { Conta } from "@/componentes/Conta";
@@ -13,10 +11,12 @@ import { Dinheiro } from "@/componentes/Dinheiro";
 import { Lembrete } from "@/componentes/Lembrete";
 import { Objetivo } from "@/componentes/Objetivo";
 import { Provocar } from "@/componentes/Provocar";
+import { SuaCor } from "@/componentes/SuaCor";
 import { Seguranca } from "@/componentes/Seguranca";
 import { cartelaAtual, todasAsMarcas, ultimosRegistros } from "@/lib/cartelas";
 import { dadosDaConta } from "@/lib/contas";
 import { conviteDe } from "@/lib/convites";
+import { corDe } from "@/lib/cores";
 import { dadosProvocar, lembreteDe, minhasProvocacoes, objetivoAtual } from "@/lib/jogo";
 import { marcos } from "@/lib/caminho";
 import { bilhetes } from "@/lib/bilhetes";
@@ -130,6 +130,7 @@ export default async function Pagina() {
 
       {process.env.VAPID_PUBLICA && <Avisos chave={process.env.VAPID_PUBLICA} par={par?.nome ?? "seu par"} />}
       {process.env.VAPID_PUBLICA && <Lembrete key={JSON.stringify(lembrete)} atual={lembrete} />}
+      <SuaCor lado={eu.lado} minha={corDe(eu.cor)} doPar={corDe(par?.cor)} par={par?.nome ?? null} />
       <Conta nome={conta.nome} sobrenome={conta.sobrenome} email={conta.email} />
       <Seguranca temCodigo={conta.email ? null : conta.temCodigo} copia={temCofre() ? { ultima: copia && dia(copia.dia) } : null} />
       <section className="ct-cartao is-claro">
@@ -148,12 +149,6 @@ export default async function Pagina() {
         </ol>
       )}
       </section>
-      <section className="ct-cartao is-claro cf-pilha">
-        <h2 className="ct-h2">Como funciona o Juntô</h2>
-        <p>Reveja o passeio que mostra cada parte do sistema.</p>
-        <form action={refazerPasseio}><PressButton type="submit" size="lg" variant="outline">Fazer o passeio</PressButton></form>
-      </section>
-      <form action={sair}><PressButton type="submit" size="lg" variant="outline">Sair da conta</PressButton></form>
       <Documentos />
     </>
   );

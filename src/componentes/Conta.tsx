@@ -1,27 +1,33 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { ChevronRight, Download, KeyRound, LogOut, Mail, Trash2, UserRound } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { trocarEmail, trocarMinhaSenha, trocarNome } from "@/app/acoes";
-import { PressButton } from "./easyui/PressButton";
+import { useState, type ReactNode } from "react";
+import { sair, trocarEmail, trocarMinhaSenha, trocarNome } from "@/app/acoes";
 import { SettleModal } from "./easyui/SettleModal";
 import { Formulario } from "./Formulario";
 
-/** A conta da pessoa: nome, e-mail, os dados dela e apagar tudo. */
+const Linha = ({ icone, nome, valor }: { icone: ReactNode; nome: string; valor?: string }) => (
+  <>{icone}<span><b>{nome}</b>{valor && <small>{valor}</small>}</span><ChevronRight aria-hidden /></>
+);
+
+/** A conta da pessoa, uma linha por assunto: o que está valendo e, ao tocar, a mudança. */
 export function Conta({ nome, sobrenome, email }: { nome: string; sobrenome: string | null; email: string | null }) {
   const [aberta, setAberta] = useState<"email" | "nome" | "senha" | null>(null);
   const [trocou, setTrocou] = useState(false);
   return (
     <section className="ct-cartao is-claro cf-avisos" id="conta">
       <h2 className="ct-h2">Sua conta</h2>
-      {email ? <p>Você entra com <b className="cf-email">{email}</b>. É para ele que vai o código se você esquecer a senha.</p> : <p>Cadastre o seu e-mail para entrar com ele e poder trocar a senha se esquecer. O usuário de hoje continua funcionando.</p>}
-      <div className="cf-baixar-dois">
-        <PressButton size="lg" variant={email ? "outline" : "primary"} onClick={() => setAberta("email")}>{email ? "Trocar o e-mail" : "Cadastrar meu e-mail"}</PressButton>
-        <PressButton size="lg" variant="outline" onClick={() => setAberta("nome")}>Mudar meu nome</PressButton>
-        <PressButton size="lg" variant="outline" onClick={() => { setTrocou(false); setAberta("senha"); }}>Trocar a senha</PressButton>
-      </div>
-      <p role="status">{trocou && `Senha trocada. Os outros aparelhos saíram da conta${email ? ", e mandamos um aviso para o seu e-mail" : ""}.`}</p>
+      {!email && <p>Cadastre o seu e-mail para entrar com ele e poder trocar a senha se esquecer. O usuário de hoje continua funcionando.</p>}
+      <ul className="cf-lista">
+        <li><button type="button" onClick={() => setAberta("nome")}><Linha icone={<UserRound aria-hidden />} nome="Mudar meu nome" valor={[nome, sobrenome].filter(Boolean).join(" ")} /></button></li>
+        <li><button type="button" onClick={() => setAberta("email")}><Linha icone={<Mail aria-hidden />} nome={email ? "Trocar o e-mail" : "Cadastrar meu e-mail"} valor={email ?? undefined} /></button></li>
+        <li><button type="button" onClick={() => { setTrocou(false); setAberta("senha"); }}><Linha icone={<KeyRound aria-hidden />} nome="Trocar a senha" /></button></li>
+        <li><a href="/meus-dados" download><Linha icone={<Download aria-hidden />} nome="Baixar meus dados" /></a></li>
+        <li><form action={sair}><button type="submit"><Linha icone={<LogOut aria-hidden />} nome="Sair da conta" /></button></form></li>
+        <li><Link href="/apagar-conta"><Linha icone={<Trash2 aria-hidden />} nome="Apagar minha conta" /></Link></li>
+      </ul>
+      <p className="cf-dica" role="status">{trocou && `Senha trocada. Os outros aparelhos saíram da conta${email ? ", e mandamos um aviso para o seu e-mail" : ""}.`}</p>
       <SettleModal open={aberta === "senha"} onClose={() => setAberta(null)} title="Trocar a senha" description="Os outros aparelhos saem da conta.">
         <Formulario acao={async (e, d) => { const r = await trocarMinhaSenha(e, d); if (!r) { setAberta(null); setTrocou(true); } return r; }} conferir="senha" botao="Trocar a senha" enviando="Trocando…" campos={[
           { nome: "senhaAtual", rotulo: "Senha atual", tipo: "password", autoComplete: "current-password" },
@@ -29,11 +35,6 @@ export function Conta({ nome, sobrenome, email }: { nome: string; sobrenome: str
           { nome: "confirmaSenha", rotulo: "Confirme a senha nova", tipo: "password", autoComplete: "new-password" },
         ]} />
       </SettleModal>
-      <hr className="cf-corte" />
-      <h2 className="ct-h2">Seus dados</h2>
-      <p>Baixe tudo o que o Juntô tem sobre você, ou apague a sua conta quando quiser.</p>
-      <a className="cf-baixar" href="/meus-dados" download><Download aria-hidden /> Baixar meus dados</a>
-      <Link className="cf-link justify-self-start" href="/apagar-conta">Apagar minha conta</Link>
       <SettleModal open={aberta === "nome"} onClose={() => setAberta(null)} title="Mudar meu nome" description="O nome aparece para o seu par. O sobrenome, só no convite e nas cópias.">
         <Formulario acao={async (e, d) => { const r = await trocarNome(e, d); if (!r) setAberta(null); return r; }} conferir="nome" botao="Salvar" enviando="Salvando…" campos={[
           { nome: "nome", rotulo: "Nome", autoComplete: "given-name", inicial: nome },

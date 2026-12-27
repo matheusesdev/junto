@@ -57,6 +57,10 @@ Os testes de banco **apagam tudo** no banco indicado e só rodam se o nome dele 
 - Passeio guiado: `src/lib/roteiro.ts` (os passos e os textos, sem tela) e `src/componentes/Passeio.tsx`. `usuarios.passeio_em` vazio abre o passeio; contas anteriores à coluna nascem preenchidas. O alvo de cada passo é um `data-passo` ou um id: se mudar um deles, mude no roteiro. Alvo que não existe é pulado depois de 6 segundos.
 - O Driver.js escreve título e texto como HTML. Por isso o balão recebe só uma caixa vazia e o React desenha dentro dela: nomes digitados nunca viram HTML. Não use `title` nem `description` com dados de pessoas.
 - Durante o passeio, `data-passeio` no `<html>` segura mascote, surpresas e troféus (`ocupado.ts`).
+- Teclado no passeio: `useTeclado`, em `Passeio.tsx`, mede a parte visível pelo `visualViewport` e marca `data-digitando` no `<html>`. O CSS usa `--vis-topo` e `--vis-altura` para prender o balão acima do teclado.
+- `justo: true` num passo deixa o destaque do tamanho exato do alvo. Use quando o vizinho encosta nele.
+- Cores: `src/lib/cores.ts`. `usuarios.cor` guarda só o nome; vazio é o padrão. `estiloDasCores` gera um `<style>` no layout com `--cor1` e `--cor2` (cada pessoa) e, para quem olha, o acento e os fundos. Pinte coisas de uma pessoa com `--pessoa`, dentro de `.p1` ou `.p2`, e o resto com `--ct-acento`. Cor nova entra na lista `CORES`; `testes/cores.test.ts` cobra o contraste nos dois temas.
+- Os dois do casal não podem ter a mesma cor (índice `usuarios_cor_do_casal`).
 - Meta pessoal: `src/lib/pessoal.ts`, em `metas_pessoais` e `bolinhas_pessoais`. Tabelas separadas de propósito: nenhuma consulta do casal as alcança. Entra em "Baixar meus dados" e na cópia do sistema, e fica fora de `/copia/completa` e de `/novidades`.
 - Nas telas, "meta do casal" é a tabela `objetivo`; no código o nome antigo continua.
 - `confirmacoes`, `envios` e `convites` não vão para a cópia de segurança: vencem em dias.
