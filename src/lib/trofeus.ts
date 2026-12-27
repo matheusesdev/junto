@@ -51,7 +51,7 @@ const REGRAS: Regra[] = [
   { chave: "grude", nome: "Grude", como: "Os dois guardarem no mesmo dia 10 vezes", fala: "Nem pra guardar vocês desgrudam.", nivel: "prata", grupo: "Os dois juntos", medida: "mesmoDia", alvo: 10, unidade: "dia" },
   { chave: "time", nome: "Time dos cinco mil", como: `Juntar ${reais(5000)}, somando os dois`, fala: "Isso que é parceria.", nivel: "ouro", grupo: "Os dois juntos", medida: "juntos", alvo: 5000, unidade: "R$" },
   { chave: "umtime", nome: "Um time só", como: "Bater a meta de um mês em dupla", fala: "Largaram a briga e deram um show.", nivel: "ouro", grupo: "Os dois juntos", medida: "emDupla", alvo: 1 },
-  { chave: "sonho", nome: "Sonho realizado", como: "Alcançar o objetivo de vocês", fala: "Conseguiram! Me leva junto?", nivel: "diamante", grupo: "Os dois juntos", medida: "objetivo", alvo: 100, unidade: "%" },
+  { chave: "sonho", nome: "Sonho realizado", como: "Alcançar a meta do casal", fala: "Conseguiram! Me leva junto?", nivel: "diamante", grupo: "Os dois juntos", medida: "objetivo", alvo: 100, unidade: "%" },
 
   { chave: "coruja", nome: "Coruja", como: "Guardar entre meia-noite e 5h", fala: "Guardou e agora vai dormir, vai!", nivel: "prata", grupo: "Secretos", medida: "coruja", alvo: 1 },
   { chave: "cedo", nome: "Caiu da cama", como: "Guardar entre 5h e 7h", fala: "Nem o galo acordou ainda.", nivel: "prata", grupo: "Secretos", medida: "cedo", alvo: 1 },

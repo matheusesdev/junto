@@ -9,7 +9,9 @@ export const dynamic = "force-dynamic";
 /** O que é guardado, para quê, com que base na LGPD e até quando. Tabela nova no banco? Ela precisa aparecer aqui. */
 const DADOS: { o: string; que: string; para: string; base: string; ate: string }[] = [
   { o: "Conta", que: "Nome, sobrenome, e-mail (ou usuário, nas contas mais antigas) e senha. A senha é guardada embaralhada, de um jeito que nem nós conseguimos ler. Também a data do cadastro e do aceite dos Termos.", para: "Criar sua conta, deixar você entrar e mostrar seu nome ao seu par.", base: "Execução do contrato com você (art. 7º, V).", ate: "Até você apagar a conta." },
-  { o: "O que vocês registram", que: "Metas, valores guardados e retirados com o motivo, rendimentos, conferências, objetivo, datas, apostas, troféus, fotos, frases, bilhetes e provocações.", para: "Fazer o Juntô funcionar para vocês dois.", base: "Execução do contrato (art. 7º, V).", ate: "Até você apagar a conta. Várias coisas dá para apagar antes, uma a uma." },
+  { o: "O que vocês registram", que: "Cartelas, valores guardados e retirados com o motivo, rendimentos, conferências, a meta do casal e como vocês a dividem, datas, apostas, troféus, fotos, frases, bilhetes e provocações.", para: "Fazer o Juntô funcionar para vocês dois.", base: "Execução do contrato (art. 7º, V).", ate: "Até você apagar a conta. Várias coisas dá para apagar antes, uma a uma." },
+  { o: "Sua meta pessoal", que: "O nome, o valor e o que você marcou nela, se você criar uma.", para: "Acompanhar uma meta que é só sua. O seu par não vê.", base: "Execução do contrato com você (art. 7º, V).", ate: "Até você apagar a meta ou a conta." },
+  { o: "E-mail de quem você convida", que: "O e-mail do seu par, se você pedir para mandarmos o convite. Ele recebe seu nome e sobrenome e um link.", para: "Entregar o convite e já deixar o e-mail preenchido para ele.", base: "Interesse legítimo seu e de quem é convidado, com um uso só (art. 7º, IX). Quem recebeu e não quer pode ignorar, ou pedir para apagarmos o e-mail.", ate: "Até a pessoa entrar, você cancelar ou o convite vencer, em 7 dias. A mensagem enviada segue o prazo das mensagens por e-mail." },
   { o: "Avisos no celular", que: "O endereço que o navegador cria para entregar avisos, e o dia e a hora do lembrete.", para: "Enviar os avisos que você pediu.", base: "Execução do que você pediu ao ligar os avisos (art. 7º, V). Você desliga quando quiser.", ate: "Até você desligar os avisos, sair da conta ou apagá-la." },
   { o: "Entrada", que: "Um registro de cada aparelho em que a conta está aberta, só com a data em que ele vence, e a contagem de senhas erradas seguidas.", para: "Manter você dentro da conta e barrar quem tenta adivinhar a senha.", base: "Execução do contrato e interesse legítimo em proteger as contas (art. 7º, V e IX).", ate: "Até você sair ou, no máximo, 90 dias depois de entrar." },
   { o: "Códigos por e-mail e convites", que: "Os dados do cadastro que ainda não foi confirmado, um resumo do código enviado, um resumo do e-mail que recebeu e o link do convite.", para: "Confirmar que o e-mail é seu e trazer o seu par.", base: "Passos para criar o contrato, pedidos por você, e interesse legítimo em evitar abuso (art. 7º, V e IX).", ate: "O código vale 10 minutos, e os dados de cadastro sem confirmação são apagados em até um dia. O resumo do e-mail fica cerca de um dia. O convite vale 7 dias." },
@@ -27,7 +29,7 @@ export default function Pagina() {
         <p><b>Em poucas palavras</b></p>
         <ul>
           <li>Guardamos só o que o Juntô precisa para funcionar.</li>
-          <li>O seu par vê o que você registra. Outros casais, nunca.</li>
+          <li>O seu par vê o que você registra para o casal. A sua meta pessoal, não. Outros casais, nunca.</li>
           <li>Não vendemos dados, não mostramos anúncios e não seguimos você pela internet.</li>
           <li>Você pode baixar ou apagar seus dados sozinho, a qualquer momento.</li>
         </ul>
@@ -54,8 +56,8 @@ export default function Pagina() {
 
       <h2>3. Quem vê</h2>
       <ul>
-        <li><b>O seu par</b> vê seu nome e tudo o que você registra, e pode baixar relatórios e cópias com isso. Ele não vê seu e-mail nem sua senha. Seu sobrenome aparece no convite e na cópia dos dados do casal.</li>
-        <li><b>Quem recebe o link do convite</b> vê seu nome e sobrenome.</li>
+        <li><b>O seu par</b> vê seu nome e tudo o que você registra para o casal, e pode baixar relatórios e cópias com isso. Ele <b>não vê a sua meta pessoal</b> nem a sua senha. O seu e-mail ele também não vê, a não ser que tenha digitado esse e-mail para convidar você. Seu sobrenome aparece no convite e na cópia dos dados do casal.</li>
+        <li><b>Quem recebe o convite,</b> por link ou e-mail, vê seu nome e sobrenome.</li>
         <li><b>O responsável pelo Juntô</b> tem acesso ao banco de dados para manter o serviço. Ele só olha dados de alguém quando for preciso para corrigir um problema, atender um pedido seu ou cumprir a lei.</li>
         <li><b>As empresas da parte 4</b> guardam ou transportam os dados por nós.</li>
         <li><b>Autoridades,</b> só quando a lei ou uma ordem judicial obrigar.</li>
@@ -66,7 +68,7 @@ export default function Pagina() {
       <ul>
         <li><b>Supabase:</b> guarda o banco de dados, em São Paulo.</li>
         <li><b>Vercel:</b> hospeda o site, que funciona em São Paulo, e guarda as cópias de segurança.</li>
-        <li><b>Google (Gmail):</b> entrega os e-mails com códigos e avisos da conta, e recebe o que você escreve para nós.</li>
+        <li><b>Google (Gmail):</b> entrega os e-mails com códigos, convites e avisos da conta, e recebe o que você escreve para nós.</li>
         <li><b>O serviço de avisos do seu navegador</b> (Google, Apple, Mozilla ou Microsoft): entrega os avisos no celular, se você ligar.</li>
       </ul>
       <p>Essas empresas são estrangeiras. Por isso, parte dos dados pode ser guardada ou acessada <b>fora do Brasil, principalmente nos Estados Unidos</b>. Isso inclui as cópias de segurança, os e-mails, os avisos e o suporte técnico delas. Acontece de forma contínua, pelo tempo indicado na parte 2, e só para o Juntô funcionar.</p>
@@ -98,9 +100,9 @@ export default function Pagina() {
 
       <h2>7. O que acontece quando você apaga a conta</h2>
       <ul>
-        <li>Na hora, saem do Juntô a sua conta, cartelas, retiradas, fotos do caminho, bilhetes, provocações, apostas e troféus.</li>
-        <li>O seu par, se houver, continua com o que é dele e com o objetivo dos dois, incluindo a foto do objetivo. Se quiser tirar essa foto, faça isso antes de apagar a conta.</li>
-        <li>Se você estava sozinho, o objetivo também é apagado.</li>
+        <li>Na hora, saem do Juntô a sua conta, cartelas, meta pessoal, retiradas, fotos do caminho, bilhetes, provocações, apostas e troféus.</li>
+        <li>O seu par, se houver, continua com o que é dele e com a meta do casal, incluindo a foto dela. Se quiser tirar essa foto, faça isso antes de apagar a conta.</li>
+        <li>Se você estava sozinho, a meta do casal também é apagada.</li>
         <li>Nas cópias de segurança, seus dados somem em cerca de 30 dias. Até lá, elas só servem para recuperar o sistema.</li>
         <li>As mensagens trocadas por e-mail seguem o prazo da parte 2. Para apagá-las antes, escreva para nós.</li>
         <li>O que o seu par já tiver baixado fica com ele, e não conseguimos apagar.</li>

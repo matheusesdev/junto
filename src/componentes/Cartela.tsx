@@ -1,14 +1,14 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition } from "react";
-import { marcar, marcarVarias } from "@/app/acoes";
+import { useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
+import { marcar, marcarMinhas, marcarVarias } from "@/app/acoes";
 import type { Bolinha, Cartela as Dados } from "@/lib/cartelas";
 import { reais, VALORES } from "@/lib/regras";
 import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
 import { UndoToast } from "./easyui/UndoToast";
 import { Extra } from "./Extra";
-import { avisarPote } from "./pote/avisos";
+import { avisarPote as avisarOPote, type Recado } from "./pote/avisos";
 
 const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -47,7 +47,10 @@ function marco(antes: number, depois: number, meta: number) {
 
 type Aviso = { chave: number; texto: string; detalhe?: string; falhou?: boolean; desfazer?: Bolinha[] };
 
-export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boolean; previsao?: string | null }) {
+/** `pessoal`: a da meta que só a pessoa vê. É a mesma cartela, mas salva em outro lugar e não conversa com o pote. */
+export function Cartela({ dados, minha, previsao, parte, pessoal }: { dados: Dados; minha: boolean; previsao?: string | null; parte?: ReactNode; pessoal?: boolean }) {
+  const avisarPote = (r: Recado) => { if (!pessoal) avisarOPote(r); };
+  const salvar = (ids: string[], marcada: boolean) => (pessoal ? marcarMinhas(ids, marcada) : ids.length === 1 ? marcar(ids[0], marcada) : marcarVarias(ids, marcada));
   const [bolinhas, mudar] = useOptimistic(dados.bolinhas, (lista, m: { ids: string[]; marcada: boolean }) =>
     lista.map((b) => (m.ids.includes(b.id) ? { ...b, marcada: m.marcada } : b)),
   );
@@ -64,7 +67,7 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
     if (!marcada) avisarPote({ tipo: "tirou", id: b.id });
     iniciar(async () => {
       mudar({ ids: [b.id], marcada });
-      const ok = await marcar(b.id, marcada).catch(() => false);
+      const ok = await salvar([b.id], marcada).catch(() => false);
       if (!ok) {
         if (marcada) avisarPote({ tipo: "tirou", id: b.id });
         avisar({ texto: "Não foi salvo. Verifique a internet e toque de novo.", falhou: true });
@@ -88,7 +91,7 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
     if (!marcada) for (const id of ids) avisarPote({ tipo: "tirou", id });
     iniciar(async () => {
       mudar({ ids, marcada });
-      const ok = await marcarVarias(ids, marcada).catch(() => false);
+      const ok = await salvar(ids, marcada).catch(() => false);
       if (ok) {
         if (marcada && bolinhas.every((x) => x.marcada || ids.includes(x.id))) window.scrollTo({ top: 0 });
         return;
@@ -119,15 +122,16 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
 
   return (
     <section className="ct-cartao is-claro" id="cartela">
-      <h2 className="ct-h2">Cartela{dados.numero > 1 && ` nº ${dados.numero}`}</h2>
+      <h2 className="ct-h2">{pessoal ? "Cartela pessoal" : minha ? "Sua cartela" : "Cartela"}{dados.numero > 1 && ` nº ${dados.numero}`}</h2>
       <p className="cf-andamento ct-num">
         <span><b className="ct-acento">{reais(guardado)}</b> de {reais(dados.meta)}</span>
         <span>{Math.floor((guardado / dados.meta) * 100)}%</span>
       </p>
-      <span className="cf-barra" role="progressbar" aria-label="Quanto da meta já foi guardado" aria-valuemin={0} aria-valuemax={dados.meta} aria-valuenow={guardado}>
+      <span className="cf-barra" role="progressbar" aria-label="Quanto da cartela já foi guardado" aria-valuemin={0} aria-valuemax={dados.meta} aria-valuenow={guardado}>
         <i style={{ width: `${(guardado / dados.meta) * 100}%` }} />
       </span>
 
+      {parte}
       {previsao && <p className="cf-previsao">{previsao}</p>}
       {minha && <Extra bolinhas={bolinhas} marcar={guardarExtra} />}
 
@@ -181,7 +185,7 @@ export function Cartela({ dados, minha, previsao }: { dados: Dados; minha: boole
         onClose={() => setParaDesmarcar(null)}
         size="sm"
         title={`Desmarcar ${reais(paraDesmarcar?.valor ?? 0)}?`}
-        description="O valor sai do seu total e do ranking."
+        description={pessoal ? "O valor sai da sua meta pessoal." : "O valor sai do seu total e do ranking."}
         footer={
           <>
             <PressButton size="lg" variant="outline" className="px-5" onClick={() => setParaDesmarcar(null)}>Manter</PressButton>

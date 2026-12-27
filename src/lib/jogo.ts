@@ -3,7 +3,9 @@ import { banco, DO_CASAL, transacao } from "./banco";
 import { todasAsMarcas } from "./cartelas";
 import { parceiroDe, travarCasal, type Eu, type Lado, type Resultado } from "./contas";
 import { PARA_OBJETIVO, rendimentos, retiradas } from "./dinheiro";
+import { acertarRegua, propor } from "./divisao";
 import { duplas } from "./dupla";
+import { parteValida } from "./partes";
 import { movimentos } from "./pote";
 import { prazoValido, type Prazo } from "./prazo";
 import { hojeAqui, linhaUnica, PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
@@ -13,11 +15,11 @@ const AQUI = "at time zone 'America/Sao_Paulo'";
 
 /* ---------- Objetivo dos dois ---------- */
 /** `foto` é a versão da imagem, ou null se não há. */
-export type Objetivo = { nome: string; valor: number; base: number; foto: string | null; prazo: Prazo | null };
+export type Objetivo = { nome: string; valor: number; base: number; foto: string | null; prazo: Prazo | null; parte1: number; proposta: number | null; propostaDe: Lado | null };
 
 export async function objetivoAtual(casal: number): Promise<Objetivo | null> {
   const { rows } = await banco().query<Objetivo>(
-    `select nome, valor, base, case when foto is not null then md5(foto) end as foto,
+    `select nome, valor, base, parte1, proposta, proposta_de as "propostaDe", case when foto is not null then md5(foto) end as foto,
             case when prazo is not null then json_build_object('ate', prazo, 'desde', prazo_desde, 'de', prazo_de) end as prazo from objetivo where casal_id = $1`,
     [casal],
   );
@@ -32,14 +34,16 @@ export async function fotoDoObjetivo(casal: number): Promise<Buffer | null> {
 /** O navegador sempre manda JPEG; o que não for, não entra. */
 export const fotoValida = (f: Buffer) => f.length <= 700_000 && f.subarray(0, 3).toString("hex") === "ffd8ff";
 
-/** `foto`: uma imagem troca, null tira, undefined mantém. `prazo`: 'AAAA-MM-DD' ou null para não ter data. `novo` só vale se o atual já foi alcançado. */
-export async function definirObjetivo(casal: number, d: { nome: string; valor: number; foto?: Buffer | null; prazo?: string | null; novo: boolean }, hoje = hojeAqui()): Promise<Resultado<null>> {
+/** `divisao`: a porcentagem de quem está criando. Só vale na criação; depois, é com proporDivisao.
+ * `foto`: uma imagem troca, null tira, undefined mantém. `prazo`: 'AAAA-MM-DD' ou null para não ter data. `novo` só vale se o atual já foi alcançado. */
+export async function definirObjetivo(casal: number, d: { nome: string; valor: number; foto?: Buffer | null; prazo?: string | null; novo: boolean; divisao?: { lado: Lado; minha: number } }, hoje = hojeAqui()): Promise<Resultado<{ propos: boolean }>> {
   const nome = linhaUnica(d.nome);
-  if (nome.length < 1 || nome.length > 40) return { ok: false, erro: "Dê um nome ao objetivo, com até 40 letras." };
+  if (nome.length < 1 || nome.length > 40) return { ok: false, erro: "Dê um nome à meta, com até 40 letras." };
   if (!Number.isInteger(d.valor) || d.valor < 100 || d.valor > 999_999)
     return { ok: false, erro: `Escolha um valor entre ${reais(100)} e ${reais(999_999)}.` };
   if (d.foto && !fotoValida(d.foto))
     return { ok: false, erro: "Não consegui usar essa foto. Tente outra." };
+  if (d.divisao && !parteValida(d.divisao.minha)) return { ok: false, erro: "Escolha a divisão entre 10% e 90%, de 5 em 5." };
   const prazo = d.prazo ?? null;
   return transacao(async (c) => {
     await travarCasal(c, casal);
@@ -65,7 +69,9 @@ export async function definirObjetivo(casal: number, d: { nome: string; valor: n
                        prazo_de = case when $2 is not null then greatest(0, ${PARA_OBJETIVO} - base) end where casal_id = $1`, [casal, prazo, hoje]);
     // Corrigir o nome vale também para o álbum. O de objetivos anteriores fica como estava.
     for (const [t, dono] of [["marcos", "usuario_id"], ["bilhetes", "de"]]) await c.query(`update ${t} set objetivo = $3 where ${dono} in ${DO_CASAL} and base = $2 and objetivo <> $3`, [casal, base, nome]);
-    return { ok: true, valor: null };
+    await acertarRegua(c, casal);
+    const propos = !atual && d.divisao ? await propor(c, { casal, lado: d.divisao.lado }, d.divisao.minha) : null;
+    return { ok: true, valor: { propos: propos !== null && !propos.valeu } };
   });
 }
 

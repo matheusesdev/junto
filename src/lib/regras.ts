@@ -4,10 +4,10 @@ export const META_MAXIMA = 20000;
 
 /** Devolve a mensagem de erro, ou null se a meta serve. */
 export function validarMeta(meta: number): string | null {
-  if (!Number.isInteger(meta)) return "Digite a meta em reais, sem centavos.";
+  if (!Number.isInteger(meta)) return "Digite o valor em reais, sem centavos.";
   if (meta < META_MINIMA || meta > META_MAXIMA)
-    return `Escolha uma meta entre ${reais(META_MINIMA)} e ${reais(META_MAXIMA)}.`;
-  if (meta % 5 !== 0) return "A meta precisa terminar em 0 ou 5.";
+    return `Escolha um valor entre ${reais(META_MINIMA)} e ${reais(META_MAXIMA)}.`;
+  if (meta % 5 !== 0) return "O valor precisa terminar em 0 ou 5.";
   return null;
 }
 
@@ -56,7 +56,7 @@ export function gerarBolinhas(meta: number, sorteio: () => number = Math.random)
 }
 
 /** Uma bolinha marcada. `dia` é AAAA-MM-DD no horário de São Paulo. */
-/** `meta` é a da cartela em que a bolinha está. */
+/** `meta` é contra quanto a bolinha compete: a parte da pessoa na meta do casal ou, sem ela, o valor da cartela. */
 export type Marca = { lado: number; valor: number; dia: string; meta: number };
 export type ChaveDisputa = "total" | "dias" | "semanas" | "maiorDia";
 /** Nas de dinheiro, `valores` é a porcentagem da própria meta e `quantias` são os reais. */

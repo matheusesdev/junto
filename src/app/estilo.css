@@ -619,3 +619,64 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
 .cf-doc dd { margin: 4px 0 0; }
 .cf-documentos { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 20px; }
 .cf-documentos .cf-link { font-size: 14px; }
+
+/* ---------- Meta do casal e meta pessoal ---------- */
+/* A pessoal troca o acento por um verde fechado: a cor avisa em qual das duas a pessoa está. */
+.cf-pessoal { --ct-acento: #2c6457; --ct-acento-suave: #d6e6df; }
+[data-tema="escuro"] .cf-pessoal { --ct-acento: #6cc3ae; --ct-acento-suave: #1a322c; }
+.cf-pessoal-tela { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.cf-pessoal-tela .ct-aviso { display: flex; align-items: flex-start; gap: 10px; }
+.cf-pessoal-tela .ct-aviso svg { flex: none; margin-top: 2px; color: var(--ct-acento); }
+.cf-chave { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 5px; border-radius: 24px; background: var(--ct-papel-2); border: 1px solid var(--ct-linha); }
+.cf-chave a { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; padding: 8px 10px; border-radius: 19px; color: var(--ct-tinta); text-decoration: none; line-height: 1.25; transition: background .2s, color .2s, transform .14s cubic-bezier(.23, 1, .32, 1); }
+.cf-chave a:active { transform: scale(.98); }
+.cf-chave svg { flex: none; width: 22px; height: 22px; color: var(--ct-acento); }
+.cf-chave span { display: grid; min-width: 0; }
+.cf-chave b { font-weight: 600; }
+.cf-chave small { font-size: 14px; color: var(--ct-apagado); }
+.cf-chave [aria-current] { background: var(--ct-acento); color: var(--ct-papel-2); }
+.cf-chave [aria-current] svg, .cf-chave [aria-current] small { color: inherit; }
+.cf-feitas { display: grid; gap: 4px; list-style: none; padding: 0; margin: 0; }
+.cf-feitas li { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; }
+.cf-feitas li + li { border-top: 1px solid var(--ct-linha); }
+.cf-feitas span { display: grid; }
+.cf-feitas small { font-size: 14px; color: var(--ct-apagado); }
+
+/* ---------- Divisão ---------- */
+.cf-campo-divisao { min-width: 0; margin: 0; padding: 0; border: 0; }
+.cf-campo-divisao legend { padding: 0; margin-bottom: 10px; font-weight: 600; }
+.cf-campo-divisao .cf-dica { margin-top: 8px; }
+.cf-dividir { display: grid; gap: 12px; }
+.cf-dividir-dois { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cf-dividir-dois p { display: grid; justify-items: start; }
+.cf-dividir-dois p + p { justify-items: end; text-align: right; }
+.cf-dividir-dois span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--pessoa); }
+.cf-dividir-dois b { font: 600 32px/1.1 var(--ct-titulo); }
+.cf-dividir-dois em { font: 400 15px/1.5 var(--ct-mono); letter-spacing: -.03em; }
+.cf-dividir input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.cf-dividir input[type="range"]::-webkit-slider-runnable-track { height: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--pessoa) var(--p), var(--outra) var(--p)); }
+.cf-dividir input[type="range"]::-moz-range-track { height: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--pessoa) var(--p), var(--outra) var(--p)); }
+.cf-dividir input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border: 3px solid var(--ct-tinta); border-radius: 50%; background: var(--ct-papel-2); }
+.cf-dividir input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 3px solid var(--ct-tinta); border-radius: 50%; background: var(--ct-papel-2); }
+.cf-dividir .p1 { --outra: var(--ct-tinta); }
+.cf-dividir .p2 { --outra: var(--ct-acento); }
+.cf-partes { display: grid; gap: 18px; width: 100%; list-style: none; padding: 0; margin: 0; }
+.cf-partes li { display: grid; gap: 6px; }
+.cf-partes li > p:first-child { display: flex; justify-content: space-between; gap: 12px; }
+.cf-proposta { display: grid; gap: 10px; width: 100%; justify-items: start; }
+.cf-pilha > .cf-proposta { padding: 16px; border-radius: 20px; background: var(--ct-acento-suave); }
+.cf-toda { width: 100%; }
+.cf-minha-parte { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 2px 14px; min-height: 48px; margin-top: 14px; color: inherit; text-decoration: none; }
+.cf-minha-parte > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- Convite por e-mail ---------- */
+.cf-entrada.is-fixo { border-color: var(--ct-linha); background: var(--ct-celula); }
+.cf-entrada.is-fixo svg { flex: none; color: var(--ct-apagado); }
+.cf-opcional { font-weight: 400; color: var(--ct-apagado); }
+.cf-outro-jeito { width: 100%; }
+.cf-outro-jeito > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; list-style: none; cursor: pointer; font-weight: 600; color: var(--ct-acento); }
+.cf-outro-jeito > summary::-webkit-details-marker { display: none; }
+.cf-outro-jeito > summary svg { width: 22px; height: 22px; transition: transform .2s cubic-bezier(.23, 1, .32, 1); }
+.cf-outro-jeito[open] > summary svg { transform: rotate(180deg); }
+.cf-outro-jeito[open] { display: grid; gap: 12px; }
+@media (max-width: 359px) { .cf-chave svg { display: none; } }

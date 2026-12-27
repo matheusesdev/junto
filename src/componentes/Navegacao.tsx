@@ -8,14 +8,14 @@ import { useEffect, useRef, useState } from "react";
 import { Palavra, Pote } from "./Marca";
 
 const ABAS = [
-  { href: "/", nome: "Cartela", Icone: LayoutGrid },
+  { href: "/", nome: "Metas", Icone: LayoutGrid },
   { href: "/nos-dois", nome: "Nós dois", Icone: UsersRound },
   { href: "/ranking", nome: "Ranking", Icone: Swords },
   { href: "/trofeus", nome: "Troféus", Icone: Trophy },
 ];
-const TITULOS: Record<string, string> = { "/": "Minha cartela", "/nos-dois": "Nós dois", "/nos-dois/cartela": "Cartela do par", "/ranking": "Ranking", "/trofeus": "Troféus" };
+const TITULOS: Record<string, string> = { "/": "Metas", "/minha-meta": "Metas", "/nos-dois": "Nós dois", "/nos-dois/cartela": "Cartela do par", "/ranking": "Ranking", "/trofeus": "Troféus" };
 
-const em = (caminho: string, href: string) => (href === "/" ? caminho === "/" : caminho.startsWith(href));
+const em = (caminho: string, href: string) => (href === "/" ? caminho === "/" || caminho === "/minha-meta" : caminho.startsWith(href));
 
 /** Sem nenhum toque por este tempo, para de perguntar, para não gastar bateria nem o plano gratuito. */
 const PAUSA = 10 * 60_000;

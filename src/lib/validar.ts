@@ -67,7 +67,22 @@ export function problemaNoAceite(d: { maior?: string; aceite?: string }): Proble
   return null;
 }
 
-export type DadosDoCadastro = { maior?: string; aceite?: string; nome: string; sobrenome: string; email: string; confirmaEmail: string; senha: string; confirmaSenha: string };
+/** O e-mail do par é opcional. Vazio, nada a conferir. */
+export function problemaNoPar(emailPar: string | undefined, meu: string): Problema | null {
+  const par = limparEmail(emailPar ?? "");
+  if (!par) return null;
+  if (!emailValido(par)) return { campo: "emailPar", erro: "Confira o e-mail do seu par, ou deixe em branco." };
+  if (par === limparEmail(meu)) return { campo: "emailPar", erro: "Esse é o seu e-mail. Coloque o do seu par, ou deixe em branco." };
+  return null;
+}
+
+/** Quem chega pelo convite do e-mail: o endereço já veio certo. */
+export type DadosDoConvidado = { maior?: string; aceite?: string; nome: string; sobrenome: string; senha: string; confirmaSenha: string };
+export function problemaNoConvidado(d: DadosDoConvidado, email = ""): Problema | null {
+  return problemaNoNome(d) ?? problemaNaSenha(d.senha, d.confirmaSenha, [d.nome, d.sobrenome, email.split("@")[0]]) ?? problemaNoAceite(d);
+}
+
+export type DadosDoCadastro = DadosDoConvidado & { email: string; confirmaEmail: string; emailPar?: string };
 export function problemaNoCadastro(d: DadosDoCadastro): Problema | null {
-  return problemaNoNome(d) ?? problemaNoEmail(d.email, d.confirmaEmail) ?? problemaNaSenha(d.senha, d.confirmaSenha, [d.nome, d.sobrenome, d.email.split("@")[0]]) ?? problemaNoAceite(d);
+  return problemaNoNome(d) ?? problemaNoEmail(d.email, d.confirmaEmail) ?? problemaNaSenha(d.senha, d.confirmaSenha, [d.nome, d.sobrenome, d.email.split("@")[0]]) ?? problemaNoPar(d.emailPar, d.email) ?? problemaNoAceite(d);
 }

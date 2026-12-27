@@ -1,6 +1,6 @@
 /** Mudou algo importante nos Termos ou na Política? Troque a data: todos aceitam de novo ao abrir o Juntô. */
-export const VERSAO = "2026-12-27";
-export const VERSAO_ESCRITA = "27 de dezembro de 2026";
+export const VERSAO = "2026-12-27-2";
+export const VERSAO_ESCRITA = "27 de dezembro de 2026 (segunda versão do dia)";
 export const RESPONSAVEL = "Matheus Espírito Santo dos Santos";
 /** O Gmail do Juntô, que também manda os códigos. É público nos documentos. */
 export const contato = () => process.env.EMAIL_USUARIO ?? "contato@exemplo.com";

@@ -108,7 +108,7 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
     placar: calcularPlacar(registros, IDS),
     objetivo: objetivo && {
       ...objetivo, guardado, falta,
-      frase: falta ? fraseDaPrevisao(prever(registros, falta, hoje), hoje, "vocês chegam lá") + (plano ? ` ${fraseDoPrazo(plano, objetivo.prazo!.ate)} ${fraseDoRitmo(plano) ?? ""}`.trimEnd() : "") : "Objetivo alcançado!",
+      frase: falta ? fraseDaPrevisao(prever(registros, falta, hoje), hoje, "vocês chegam lá") + (plano ? ` ${fraseDoPrazo(plano, objetivo.prazo!.ate)} ${fraseDoRitmo(plano) ?? ""}`.trimEnd() : "") : "Meta alcançada!",
     },
   };
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Aceite } from "@/componentes/Aceite";
 import { RenovarAvisos } from "@/componentes/Avisos";
+import { Chave, SoDoCasal } from "@/componentes/DasDuas";
 import { Cerimonia } from "@/componentes/Cerimonia";
 import { Juntos } from "@/componentes/Juntos";
 import { Mascote } from "@/componentes/Mascote";
@@ -89,6 +90,8 @@ export default async function Dentro({ children }: { children: ReactNode }) {
       <RenovarAvisos />
       <div className="ct-meio">
         <Topo />
+        <Chave temPar={par !== null} />
+        <SoDoCasal>
         <Juntos eu={eu.lado} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} saldo={noPote} retirado={retirado} rendeu={rendido} emDupla={emDupla.has(mesAtual)} {...pote}>
           {juntos === 0 ? (
             <p className="ct-sub">Marque a primeira bolinha: ela cai no pote.</p>
@@ -118,12 +121,13 @@ export default async function Dentro({ children }: { children: ReactNode }) {
                 <span className="cf-barra" aria-hidden><i style={{ width: `${Math.min(1, rumo!) * 100}%` }} /></span>
                 {fraseDaData && <small>{fraseDaData}</small>}
               </>
-            ) : "Escolher o objetivo de vocês"}
+            ) : "Escolher a meta do casal"}
           </Link>
         </Juntos>
+        </SoDoCasal>
         <Palco>{children}</Palco>
       </div>
-      {situacao.temCartela && <Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} />}
+      {situacao.temCartela && <SoDoCasal><Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} /></SoDoCasal>}
       <Cerimonia novos={ganhos.filter((t) => !erguidos.has(t.chave))} eu={eu.nome} tem={ganhos.length} ao={trofeus.length} provocar={provocar} />
       <Surpresas lista={surpresas} provocar={provocar} />
     </div>

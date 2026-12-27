@@ -185,7 +185,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
             {/* eslint-disable-next-line jsx-a11y/alt-text */}
             {foto && <Image src={foto} style={{ width: 120, height: 82, borderRadius: 8, objectFit: "cover" }} />}
             <View style={{ flex: 1 }}>
-              <Text style={[e.h2, { marginBottom: 4 }]}>{limpo(o.nome) || "Objetivo de vocês"}</Text>
+              <Text style={[e.h2, { marginBottom: 4 }]}>{limpo(o.nome) || "Meta do casal"}</Text>
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 5 }}>
                 <Text><Text style={[e.forte, { color: ACENTO }]}>{reais(o.guardado)}</Text> de {reais(o.valor)}</Text>
                 <Text style={e.forte}>{Math.floor(Math.min(1, o.guardado / o.valor) * 100)}%</Text>
@@ -284,7 +284,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
               <View key={x.id} style={[e.linha, { gap: 10 }]} wrap={false}>
                 <Text style={{ width: 62, color: APAGADO }}>{diaCurto(x.dia)}</Text>
                 <Text style={[e.forte, { width: 90, color: CORES[x.lado - 1] }]}>{curtos[x.lado - 1]}</Text>
-                <Text style={{ flex: 1 }}>{limpo(x.motivo) || "Sem descrição"}{x.doObjetivo ? ", do objetivo" : ""}</Text>
+                <Text style={{ flex: 1 }}>{limpo(x.motivo) || "Sem descrição"}{x.doObjetivo ? ", da meta" : ""}</Text>
                 <Text style={{ width: 60, textAlign: "right" }}>{reais(x.valor)}</Text>
               </View>
             ))}

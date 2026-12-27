@@ -111,7 +111,7 @@ export function Caminho({ objetivo, anteriores, par }: { objetivo: { nome: strin
   return (
     <section className="ct-cartao cf-caminho" id="caminho">
       <h2 className="ct-h2">O caminho até lá</h2>
-      <p>Uma foto a cada quarto do objetivo{par && ", e bilhetes que só abrem quando vocês chegam lá"}. No fim, vira o álbum de como vocês chegaram.</p>
+      <p>Uma foto a cada quarto da meta{par && ", e bilhetes que só abrem quando vocês chegam lá"}. No fim, vira o álbum de como vocês chegaram.</p>
       <ol className="cf-trilha">
         {PARTES.map((parte, i) => {
           const foto = fotos.find((f) => f.parte === parte) ?? null;
@@ -155,7 +155,7 @@ export function Caminho({ objetivo, anteriores, par }: { objetivo: { nome: strin
       {telasDo(atual).length > 1 && <PressButton size="lg" onClick={() => setVendo({ base, inicio: 0 })}>Ver o álbum</PressButton>}
       {anteriores.length > 0 && (
         <div className="cf-anteriores">
-          <h3 className="cf-subtitulo">Álbuns de objetivos anteriores</h3>
+          <h3 className="cf-subtitulo">Álbuns de metas anteriores</h3>
           {anteriores.map((a) => <button key={a.base} type="button" className="cf-link" onClick={() => setVendo({ base: a.base, inicio: 0 })}>{a.objetivo}, {[[a.fotos.length, "foto"], [telasDo(a).length - a.fotos.length, "bilhete"]].filter(([n]) => n).map(([n, t]) => `${n} ${t}${n === 1 ? "" : "s"}`).join(" e ")}</button>)}
         </div>
       )}

@@ -6,11 +6,11 @@
 
 Todo casal já combinou de juntar dinheiro. Difícil é continuar. Então a gente transformou em disputa.
 
-Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marcou a bolinha: ela voa para o pote dos dois, conta para o objetivo do casal e vale na disputa do mês.
+Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marcou a bolinha: ela voa para o pote dos dois, conta para a meta do casal e vale na disputa do mês.
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
-**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 90 testes automáticos**
+**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 129 testes automáticos**
 
 [![Trecho do vídeo de apresentação](docs/video/junto.gif)](docs/video/junto.mp4)
 
@@ -37,8 +37,9 @@ O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele �
 
 ## As ideias por trás
 
-- **Competir sem ser injusto.** As disputas de dinheiro comparam a parte da própria meta, não os reais. Quem guarda R$ 100 de uma meta de R$ 1.000 empata com quem guarda R$ 500 de uma de R$ 5.000.
-- **Rivais na cartela, parceiros no pote.** O placar é de cada um, mas o pote, o objetivo e o caminho até ele são dos dois.
+- **Competir sem ser injusto.** As disputas de dinheiro comparam quanto cada um andou na própria parte, não os reais. Quem guarda R$ 100 de uma parte de R$ 1.000 empata com quem guarda R$ 500 de uma de R$ 5.000.
+- **Rivais na cartela, parceiros no pote.** O placar é de cada um, mas o pote, a meta do casal e o caminho até ela são dos dois.
+- **Meio a meio é só uma opção.** O casal pode dividir a meta em 30/70 ou do jeito que fizer sentido, e a divisão só muda se os dois aceitarem.
 - **O número da tela tem que bater com o dinheiro de verdade.** Dá para conferir o saldo, anotar o que rendeu e registrar retiradas, sem mexer no placar.
 - **Guardar precisa ter graça.** O gesto principal é um toque, e ele tem resposta: a bolinha voa, o pote enche, o troféu se ergue.
 
@@ -48,16 +49,18 @@ O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele �
 
 ![A tela inicial, a cartela de bolinhas e a janela de dinheiro extra](docs/imagens/guardar.jpg)
 
-- **Cartela de bolinhas:** a pessoa escolhe a meta e o site monta a cartela com valores de R$ 5, 10, 20, 50 e 100. Um toque marca, outro desfaz.
+- **Cartela de bolinhas:** a pessoa escolhe o valor, ou usa o da parte dela na meta do casal, e o site monta a cartela com valores de R$ 5, 10, 20, 50 e 100. Um toque marca, outro desfaz.
 - **Pote em 3D:** cada marcação vira uma bolinha com peso e colisão. Dá para ampliar o pote e inclinar arrastando o dedo.
 - **Dinheiro extra:** entrou o 13º ou uma venda? A pessoa digita o valor e o site escolhe as bolinhas que somam exatamente aquilo.
 - **Quase em tempo real:** quando uma pessoa marca, a tela da outra se atualiza em poucos segundos.
 
-### Objetivo e caminho
+### Meta do casal, divisão e meta pessoal
 
-![O objetivo com foto e prazo, o caminho com fotos e um bilhete aberto](docs/imagens/objetivo.jpg)
+![A meta com foto e prazo, o caminho com fotos e um bilhete aberto](docs/imagens/objetivo.jpg)
 
-- **Objetivo do casal:** nome, valor, foto e data. O site calcula quanto guardar por semana e diz se os dois estão adiantados ou atrasados.
+- **Meta do casal:** nome, valor, foto e data. O site calcula quanto guardar por semana e diz se os dois estão adiantados ou atrasados.
+- **Divisão:** de 10/90 a 90/10, com os reais de cada um na tela. Um propõe, o outro aceita ou mantém como está.
+- **Minha meta:** uma meta só da pessoa, com cartela própria e outra cor. O par não vê, e ela não entra no pote, no ranking nem nos troféus.
 - **Caminho até lá:** em 25, 50, 75 e 100% o casal registra uma foto e uma frase. No fim, vira um álbum.
 - **Bilhetes lacrados:** uma pessoa escreve para a outra uma mensagem que só abre quando os dois chegam àquele ponto.
 
@@ -82,7 +85,7 @@ O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele �
 ![A conferência do saldo, o registro de rendimento e o cartão Para hoje](docs/imagens/dinheiro.jpg)
 
 - **Conferência:** compara o saldo contado com o que deveria haver no pote.
-- **Rendimento e retiradas:** entram na conta do pote e do objetivo, e nunca alteram o placar.
+- **Rendimento e retiradas:** entram na conta do pote e da meta, e nunca alteram o placar.
 - **Para hoje:** um cartão reúne o que merece atenção, do desafio ao bilhete que acabou de liberar.
 
 ### Retrospectiva
@@ -180,11 +183,11 @@ DATABASE_URL="postgres://..." npm run migrar
 npm run dev
 ```
 
-Abra `http://localhost:3000/criar-conta` e crie a sua conta (com `CADASTRO_ABERTO=sim`). Em Nós dois, gere o link e mande para o seu par.
+Abra `http://localhost:3000/criar-conta` e crie a sua conta (com `CADASTRO_ABERTO=sim`). Coloque ali mesmo o e-mail do seu par, ou convide depois em Nós dois.
 
 Para testar sem um Gmail, `EMAIL_SERVIDOR=smtp://127.0.0.1:2525` aponta para um servidor de e-mail local.
 
-Para publicar uma cópia sua, troque também o endereço em `src/lib/avisos.ts`. Ele identifica o site nos avisos do celular.
+Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele vai nos avisos do celular e no link dos convites.
 
 ## Testes
 
@@ -192,14 +195,16 @@ Para publicar uma cópia sua, troque também o endereço em `src/lib/avisos.ts`.
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 116 testes: cadastro, convites, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 129 testes: cadastro, convites, divisão da meta, meta pessoal, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
 ## Segurança e privacidade
 
 - Cada casal só vê o que é seu. O casal vem da sessão, nunca do navegador, e os testes mantêm um casal vizinho no banco para provar que nada dele aparece nem muda.
-- Um casal tem no máximo duas pessoas, e é o banco que garante. O par entra por um link que vale 7 dias e serve uma vez.
+- Um casal tem no máximo duas pessoas, e é o banco que garante. O par entra por um convite, por e-mail ou link, que vale 7 dias e serve uma vez.
+- O e-mail do convite leva um segredo que quem convidou nunca vê. Só quem abre a mensagem cria a conta daquele endereço sem digitar um código.
+- A meta pessoal fica em tabelas separadas e não aparece para o par em nenhuma tela, aviso, relatório ou cópia.
 - A conta só nasce depois que a pessoa digita o código enviado ao e-mail dela. O código tem 6 números, vale 10 minutos e é bloqueado com 5 erros.
 - A entrada, o cadastro e a recuperação de senha não revelam se um e-mail já tem conta. Quem fica sabendo é só o dono do e-mail.
 - Cada pessoa pode baixar os próprios dados e apagar a conta sozinha, em Nós dois. As regras estão nos Termos de uso (`/termos`) e na Política de privacidade (`/privacidade`).

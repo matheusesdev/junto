@@ -17,7 +17,7 @@ export default async function Pagina() {
       </Porta>
     );
   return (
-    <Porta titulo="Criar sua conta" texto="Primeiro a sua. Depois você chama o seu par por um link.">
+    <Porta titulo="Criar sua conta" texto="Uma pessoa cria e já chama a outra, que só escolhe o nome e a senha.">
       <CriarConta />
     </Porta>
   );

@@ -1,9 +1,9 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Lock } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import type { EstadoFormulario } from "@/app/acoes";
-import { forcaDaSenha, problemaNaSenha, problemaNoAceite, problemaNoCadastro, problemaNoNome, problemaNoEmail, type DadosDoCadastro, type Problema } from "@/lib/validar";
+import { forcaDaSenha, problemaNaSenha, problemaNoAceite, problemaNoCadastro, problemaNoConvidado, problemaNoNome, problemaNoEmail, type DadosDoCadastro, type DadosDoConvidado, type Problema } from "@/lib/validar";
 import { PressButton } from "./easyui/PressButton";
 
 type Campo = {
@@ -15,6 +15,9 @@ type Campo = {
   autoComplete?: string;
   /** Mostra a força enquanto a pessoa digita. */
   forca?: boolean;
+  opcional?: boolean;
+  /** Só para ler: já veio certo. */
+  fixo?: boolean;
 };
 
 /** O que dá para conferir antes de enviar. O servidor confere de novo. */
@@ -22,6 +25,7 @@ const CONFERIR = {
   aceite: problemaNoAceite,
   nome: (v: Record<string, string>) => problemaNoNome(v as { nome: string; sobrenome: string }),
   cadastro: (v: Record<string, string>) => problemaNoCadastro(v as DadosDoCadastro),
+  convidado: (v: Record<string, string>) => problemaNoConvidado(v as DadosDoConvidado, v.email),
   email: (v: Record<string, string>) => problemaNoEmail(v.email, v.confirmaEmail),
   senha: (v: Record<string, string>) => problemaNaSenha(v.senha, v.confirmaSenha),
 };
@@ -66,8 +70,8 @@ export function Formulario({ acao, campos, botao, enviando, conferir, caixas, ch
         const forca = c.forca ? forcaDaSenha(valores[c.nome] ?? "", [valores.nome, valores.sobrenome, valores.email?.split("@")[0]].filter((x): x is string => Boolean(x))) : null;
         return (
           <div className="ct-campo" key={c.nome}>
-            <label htmlFor={c.nome}>{c.rotulo}</label>
-            <div className={`cf-entrada${errado ? " is-errado" : ""}`}>
+            <label htmlFor={c.nome}>{c.rotulo}{c.opcional && <span className="cf-opcional"> (se quiser)</span>}</label>
+            <div className={`cf-entrada${errado ? " is-errado" : ""}${c.fixo ? " is-fixo" : ""}`}>
               <input
                 id={c.nome}
                 name={c.nome}
@@ -83,8 +87,10 @@ export function Formulario({ acao, campos, botao, enviando, conferir, caixas, ch
                 onChange={(e) => { const { value } = e.target; setValores((v) => ({ ...v, [c.nome]: value })); if (daqui?.campo === c.nome) setDaqui(null); }}
                 aria-invalid={errado ? true : undefined}
                 aria-describedby={[errado && `${c.nome}-erro`, forca?.nota && `${c.nome}-forca`, c.dica && `${c.nome}-dica`].filter(Boolean).join(" ") || undefined}
-                required
+                required={!c.opcional}
+                readOnly={c.fixo}
               />
+              {c.fixo && <Lock size={18} aria-hidden />}
               {c.nome === primeiraSenha && (
                 <button type="button" className="cf-olho" aria-label={visiveis ? "Esconder a senha" : "Mostrar a senha"} onClick={() => setVisiveis(!visiveis)}>{visiveis ? <EyeOff aria-hidden /> : <Eye aria-hidden />}</button>
               )}

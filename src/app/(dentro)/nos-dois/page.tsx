@@ -8,6 +8,7 @@ import { Caminho } from "@/componentes/Caminho";
 import { Documentos } from "@/componentes/Documento";
 import { Conta } from "@/componentes/Conta";
 import { Convidar } from "@/componentes/Convite";
+import { Divisao } from "@/componentes/Divisao";
 import { Dinheiro } from "@/componentes/Dinheiro";
 import { Lembrete } from "@/componentes/Lembrete";
 import { Objetivo } from "@/componentes/Objetivo";
@@ -24,6 +25,7 @@ import { temCofre } from "@/lib/cofre";
 import { ultimaCopia } from "@/lib/copias";
 import { conferencias, rendimentos, retiradas } from "@/lib/dinheiro";
 import { andamentoDoPrazo, fraseDoPrazo, fraseDoRitmo } from "@/lib/prazo";
+import { dadosDaDivisao, emReais } from "@/lib/partes";
 import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { fraseDaPrevisao, hojeAqui, prever, reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
@@ -35,6 +37,12 @@ const quando = new Intl.DateTimeFormat("pt-BR", {
 });
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** De 5 em 5, para cima: é assim que as bolinhas somam. */
+function frasePorSemana(partes: [number, number], lado: number, par: string) {
+  const [minha, dele] = [partes[lado - 1], partes[2 - lado]].map((v) => reais(Math.ceil(v / 5) * 5));
+  return minha === dele ? `São ${minha} para cada um.` : `São ${minha} para você e ${dele} para ${par}.`;
+}
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
@@ -64,15 +72,17 @@ export default async function Pagina() {
   ].sort((a, b) => b.quando.getTime() - a.quando.getTime()).slice(0, 15);
   return (
     <>
-      {!par && <Convidar token={convite} />}
+      {!par && <Convidar convite={convite} />}
       <Objetivo
+        dupla={{ lado: eu.lado, par: par?.nome ?? null }}
         dados={objetivo && { nome: objetivo.nome, valor: objetivo.valor, foto: objetivo.foto, guardado: guardadoParaEle, prazo: objetivo.prazo?.ate ?? null }}
         plano={fraseDaData && doPrazo ? {
           tipo: doPrazo.tipo, frase: fraseDaData, ritmo: fraseDoRitmo(doPrazo),
-          cada: par && doPrazo.porSemana && !doPrazo.acaba ? `Dividindo por igual, são ${reais(Math.ceil(doPrazo.porSemana / 2 / 5) * 5)} para cada um.` : null,
+          cada: par && doPrazo.porSemana && !doPrazo.acaba ? frasePorSemana(emReais(doPrazo.porSemana, objetivo!.parte1), eu.lado, par.nome) : null,
         } : null}
         previsao={objetivo && marcas.length > 0 ? fraseDaPrevisao(prever(marcas, objetivo.valor - guardadoParaEle, hoje), hoje, "vocês chegam lá") : null}
       />
+      {objetivo && <Divisao key={`${objetivo.parte1}-${objetivo.proposta}`} dados={dadosDaDivisao(objetivo, marcas, mexeu, guardadoParaEle, eu.lado, par?.nome ?? null)} />}
       {objetivo && (
         <Caminho
           objetivo={{ nome: objetivo.nome, base: objetivo.base, valor: objetivo.valor, guardado: guardadoParaEle, fotos: fotos.filter((m) => m.base === objetivo.base).map(foto), cartas: cartas.filter((c) => c.base === objetivo.base).map(carta) }}

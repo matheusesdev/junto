@@ -6,13 +6,18 @@ import { salvarObjetivo } from "@/app/acoes";
 import { milhar, reais } from "@/lib/regras";
 import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
+import { EscolherDivisao } from "./Divisao";
 import { diminuir } from "./foto";
 import { useEnvio } from "./useEnvio";
 import { useReais } from "./useReais";
 
 type Dados = { nome: string; valor: number; foto: string | null; guardado: number; prazo: string | null };
 
-function Formulario({ atual, novo, pronto }: { atual: Dados | null; novo: boolean; pronto: () => void }) {
+/** Quem está criando e com quem divide. */
+type Dupla = { lado: number; par: string | null };
+
+function Formulario({ atual, novo, dupla, pronto }: { atual: Dados | null; novo: boolean; dupla: Dupla; pronto: () => void }) {
+  const [minha, setMinha] = useState(50);
   const [nome, setNome] = useState(novo ? "" : (atual?.nome ?? ""));
   const { valor, texto, campo, digitar } = useReais(novo ? null : (atual?.valor ?? null));
   const [foto, setFoto] = useState<{ blob: Blob; url: string } | "tirar" | null>(null);
@@ -40,13 +45,14 @@ function Formulario({ atual, novo, pronto }: { atual: Dados | null; novo: boolea
       className="cf-form"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!nome.trim()) return setErro("Dê um nome ao objetivo.");
+        if (!nome.trim()) return setErro("Dê um nome à meta.");
         if (valor === null || valor < 100) return setErro(`O valor precisa ser de pelo menos ${reais(100)}.`);
         const dados = new FormData();
         dados.set("nome", nome);
         dados.set("valor", String(valor));
         dados.set("prazo", prazo);
         if (novo) dados.set("novo", "sim");
+        if (!atual) dados.set("minha", String(minha));
         if (foto) dados.set("foto", foto === "tirar" ? "tirar" : foto.blob);
         if (await enviar(() => salvarObjetivo(dados))) pronto();
       }}
@@ -64,6 +70,13 @@ function Formulario({ atual, novo, pronto }: { atual: Dados | null; novo: boolea
           <input ref={campo} id="obj-valor" inputMode="numeric" autoComplete="off" placeholder={milhar(8000)} value={texto} onChange={digitar} />
         </div>
       </div>
+      {!atual && (
+        <fieldset className="cf-campo-divisao">
+          <legend>Como vocês vão dividir?</legend>
+          <EscolherDivisao valor={valor ?? 0} minha={minha} mudar={setMinha} lado={dupla.lado} par={dupla.par ?? "Seu par"} />
+          {minha !== 50 && <p className="cf-dica">{dupla.par ? `Fica meio a meio até ${dupla.par} aceitar.` : "Seu par confirma essa divisão quando entrar."}</p>}
+        </fieldset>
+      )}
       <div className="ct-campo">
         <label htmlFor="obj-prazo">Até quando (se quiserem)</label>
         <div className="cf-entrada">
@@ -81,7 +94,7 @@ function Formulario({ atual, novo, pronto }: { atual: Dados | null; novo: boolea
         {mostrada && <button type="button" className="cf-link" onClick={() => setFoto("tirar")}>Tirar</button>}
       </div>
       <p className="cf-erro" role="alert">{erro}</p>
-      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Salvando…" : "Salvar objetivo"}</PressButton>
+      <PressButton type="submit" size="lg" fullWidth disabled={enviando}>{enviando ? "Salvando…" : "Salvar a meta"}</PressButton>
     </form>
   );
 }
@@ -89,7 +102,7 @@ function Formulario({ atual, novo, pronto }: { atual: Dados | null; novo: boolea
 type Plano = { frase: string; cada: string | null; ritmo: string | null; tipo: string };
 
 /** O que os dois querem conquistar com o dinheiro somado. */
-export function Objetivo({ dados, previsao, plano }: { dados: Dados | null; previsao: string | null; plano: Plano | null }) {
+export function Objetivo({ dados, previsao, plano, dupla }: { dados: Dados | null; previsao: string | null; plano: Plano | null; dupla: Dupla }) {
   const [janela, setJanela] = useState<"editar" | "novo" | null>(null);
   const parte = dados ? Math.min(1, dados.guardado / dados.valor) : 0;
   const chegou = dados !== null && dados.guardado >= dados.valor;
@@ -107,19 +120,19 @@ export function Objetivo({ dados, previsao, plano }: { dados: Dados | null; prev
           <span className="cf-barra" aria-hidden><i style={{ width: `${parte * 100}%` }} /></span>
           <p>{chegou ? <b>Vocês conseguiram! Já dá para realizar.</b> : <>Faltam {reais(dados.valor - dados.guardado)}. {previsao}</>}</p>
           {plano && <p className={`cf-plano is-${plano.tipo}`}>{plano.frase} {plano.cada} {plano.ritmo && <b>{plano.ritmo}</b>}</p>}
-          {chegou && <PressButton size="lg" onClick={() => setJanela("novo")}>Escolher o próximo objetivo</PressButton>}
+          {chegou && <PressButton size="lg" onClick={() => setJanela("novo")}>Escolher a próxima meta</PressButton>}
           <button type="button" className="cf-link" onClick={() => setJanela("editar")}>Mudar nome, valor, data ou foto</button>
         </>
       ) : (
         <>
-          <h2 className="ct-h2">Para que é esse dinheiro?</h2>
-          <p>Uma viagem, um sofá, a entrada da casa. Escolham juntos, coloquem uma foto e vejam a barra encher com o que os dois guardam.</p>
-          <PressButton size="lg" onClick={() => setJanela("editar")}>Escolher objetivo</PressButton>
+          <h2 className="ct-h2">Qual é a meta de vocês?</h2>
+          <p>Uma viagem, um sofá, a entrada da casa. Diga quanto custa e como vocês dividem: meio a meio ou de outro jeito.</p>
+          <PressButton size="lg" onClick={() => setJanela("editar")}>Criar a meta do casal</PressButton>
         </>
       )}
-      <SettleModal open={janela !== null} onClose={() => setJanela(null)} title={janela === "novo" ? "Próximo objetivo" : "Objetivo de vocês"}
-        description={janela === "novo" ? "O que já foi guardado para o anterior sai desta conta. Quando gastarem, anotem a retirada em “O dinheiro de verdade”." : undefined}>
-        <Formulario atual={dados} novo={janela === "novo"} pronto={() => setJanela(null)} />
+      <SettleModal open={janela !== null} onClose={() => setJanela(null)} title={janela === "novo" ? "Próxima meta do casal" : "Meta do casal"}
+        description={janela === "novo" ? "O que já foi guardado para a anterior sai desta conta. A divisão continua a mesma. Quando gastarem, anotem a retirada em “O dinheiro de verdade”." : undefined}>
+        <Formulario atual={dados} novo={janela === "novo"} dupla={dupla} pronto={() => setJanela(null)} />
       </SettleModal>
     </section>
   );

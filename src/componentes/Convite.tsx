@@ -1,26 +1,57 @@
 "use client";
 
-import { Copy, Share2 } from "lucide-react";
+import { ChevronDown, Copy, Mail, Share2 } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
-import { aceitarConvite, convidar, desconvidar } from "@/app/acoes";
+import { aceitarConvite, convidar, convidarEmail, desconvidar } from "@/app/acoes";
 import { PressButton } from "./easyui/PressButton";
 import { useEnvio } from "./useEnvio";
 
-/** Em Nós dois, para quem ainda está sozinho: cria o link e ajuda a mandar. */
-export function Convidar({ token }: { token: string | null }) {
+type Aberto = { token: string; email: string | null };
+
+/** Em Nós dois, para quem ainda está sozinho: manda o convite por e-mail ou cria um link. */
+export function Convidar({ convite }: { convite: Aberto | null }) {
   const { enviando, erro, setErro, enviar } = useEnvio();
   const [copiado, setCopiado] = useState(false);
+  const [mandado, setMandado] = useState(false);
+  const [email, setEmail] = useState("");
+  const [trocar, setTrocar] = useState(false);
   // O endereço do site só existe no navegador.
   const site = useSyncExternalStore(() => () => {}, () => location.host, () => "");
-  const link = () => `${location.origin}/convite/${token}`;
+  const link = () => `${location.origin}/convite/${convite!.token}`;
   const copiar = () => navigator.clipboard.writeText(link()).then(() => setCopiado(true)).catch(() => setErro("Não deu para copiar. Segure o link e copie."));
+  const mandar = async (para: string) => {
+    setMandado(false);
+    if (await enviar(() => convidarEmail(para))) { setMandado(true); setTrocar(false); setEmail(""); }
+  };
+  const porEmail = convite?.email && !trocar;
   return (
     <section className="ct-cartao is-claro cf-avisos" id="convite">
       <h2 className="ct-h2">Chame o seu par</h2>
-      {token ? (
+      {porEmail ? (
         <>
+          <p>O convite está com <b className="cf-email">{convite.email}</b>. Seu par abre a mensagem, escolhe o nome e a senha, e já entra com você.</p>
+          <p className="cf-dica" role="status">{mandado ? "Mandamos de novo." : "Não chegou? Peça para olhar no spam."} Ele vale por 7 dias.</p>
+          <div className="cf-baixar-dois">
+            <PressButton size="lg" variant="outline" disabled={enviando} onClick={() => mandar(convite.email!)}><Mail size={20} aria-hidden /> {enviando ? "Mandando…" : "Mandar de novo"}</PressButton>
+          </div>
+          <button type="button" className="cf-link" onClick={() => { setErro(null); setTrocar(true); }}>Usar outro e-mail</button>
+        </>
+      ) : (
+        <form className="cf-form" onSubmit={(e) => { e.preventDefault(); if (!email.trim()) return setErro("Digite o e-mail do seu par."); mandar(email); }} noValidate>
+          <p>A conta do Juntô é a dois. Seu par recebe um e-mail, escolhe o nome e a senha, e já entra com você.</p>
+          <div className="ct-campo">
+            <label htmlFor="convite-email">E-mail do seu par</label>
+            <div className="cf-entrada"><input id="convite-email" type="email" autoComplete="off" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => { setErro(null); setEmail(e.target.value); }} /></div>
+          </div>
+          <PressButton type="submit" size="lg" disabled={enviando}><Mail size={20} aria-hidden /> {enviando ? "Mandando…" : "Mandar o convite"}</PressButton>
+        </form>
+      )}
+      <p className="cf-erro" role="alert">{erro}</p>
+      {convite ? (
+        <details className="cf-outro-jeito" open={!convite.email}>
+          <summary>Mandar por WhatsApp ou outro app <ChevronDown aria-hidden /></summary>
           <p>Mande este link só para o seu par. Ele vale por 7 dias e serve uma vez.</p>
-          <output className="cf-codigo cf-link-convite">{site}/convite/{token}</output>
+          <output className="cf-codigo cf-link-convite">{site}/convite/{convite.token}</output>
           <div className="cf-baixar-dois">
             <PressButton size="lg" onClick={() => {
               if (!navigator.share) return copiar();
@@ -28,15 +59,11 @@ export function Convidar({ token }: { token: string | null }) {
             }}><Share2 size={20} aria-hidden /> Mandar o link</PressButton>
             <PressButton size="lg" variant="outline" onClick={copiar}><Copy size={20} aria-hidden /> {copiado ? "Copiado" : "Copiar"}</PressButton>
           </div>
-          <button type="button" className="cf-link" disabled={enviando} onClick={() => { setCopiado(false); enviar(desconvidar); }}>Cancelar este link</button>
-        </>
+          <button type="button" className="cf-link" disabled={enviando} onClick={() => { setCopiado(false); setTrocar(false); enviar(desconvidar); }}>Cancelar o convite</button>
+        </details>
       ) : (
-        <>
-          <p>O Juntô é a dois. Crie um link e mande para quem vai guardar com você.</p>
-          <PressButton size="lg" disabled={enviando} onClick={() => enviar(convidar)}>{enviando ? "Criando…" : "Criar o link do convite"}</PressButton>
-        </>
+        <button type="button" className="cf-link" disabled={enviando} onClick={() => enviar(convidar)}>Prefiro mandar um link pelo WhatsApp</button>
       )}
-      <p className="cf-erro" role="alert">{erro}</p>
     </section>
   );
 }

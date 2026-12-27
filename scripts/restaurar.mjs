@@ -5,7 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import pg from "pg";
 import { conexao } from "../src/lib/conexao.mjs";
 
-const ORDEM = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla"];
+const ORDEM = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla", "metas_pessoais", "bolinhas_pessoais"];
 
 export async function restaurar(cliente, zip, lacrado) {
   const arquivos = unzipSync(zip);

@@ -24,3 +24,5 @@ export const POTE: Desenho = {
   ],
   bolas: [{ x: 250, y: 208, r: 45, tom: "acento" }, { x: 318, y: 144, r: 45, tom: "tinta" }],
 };
+/** O endereço público. Vem daqui, e nunca do pedido do navegador, para ninguém conseguir trocar o link que vai num e-mail. `SITE` só muda nos testes. */
+export const SITE = process.env.SITE ?? "https://usejunto.vercel.app";

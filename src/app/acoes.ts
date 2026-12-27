@@ -6,17 +6,20 @@ import { after } from "next/server";
 import { avisarChegada, avisarPar, avisarSaida, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
 import { aceitar, apagarConta, mudarNome } from "@/lib/conta";
-import { avisarContaApagada, avisarEmailAntigo, avisarSenhaTrocada, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
+import { aceitarPeloEmail, avisarContaApagada, avisarEmailAntigo, avisarSenhaTrocada, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { autenticar, criarRecuperacao, mudarSenha, trocarSenha, type Resultado } from "@/lib/contas";
-import { cancelarConvite, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
+import { cancelarConvite, convidarPorEmail, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
 import { esconderPassos } from "@/lib/passos";
 import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
 import { avisarMarco, guardarMarco, tirarMarco, verMarco } from "@/lib/caminho";
 import { abrirBilhete, avisarBilhete, escreverBilhete, rasgarBilhete } from "@/lib/bilhetes";
 import { avisarRendimento, avisarRetirada, conferir, desfazerRendimento, desfazerRetirada, render, retirar, verDesafio } from "@/lib/dinheiro";
+import { avisarDivisao, proporDivisao, responderDivisao } from "@/lib/divisao";
+import { apagarMetaPessoal, criarMetaPessoal, marcarPessoal, mudarMetaPessoal, proximaEtapa, terminarMetaPessoal } from "@/lib/pessoal";
 import { avisarDupla, combinar, descombinar } from "@/lib/dupla";
 import { DEMAIS } from "@/lib/limites";
 import { problemaNoAceite } from "@/lib/validar";
+import { minhaParte } from "@/lib/partes";
 import { lerLembrete } from "@/lib/regras";
 import { encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, redeDentroDoLimite, tokenAtual } from "@/lib/sessao";
 
@@ -43,14 +46,14 @@ const campos = (dados: FormData, ...nomes: string[]) => Object.fromEntries(nomes
 
 export async function cadastrar(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
   const convite = texto(dados, "convite") || null;
-  const voltam = campos(dados, "nome", "sobrenome", "email", "confirmaEmail", "maior", "aceite");
+  const voltam = campos(dados, "nome", "sobrenome", "email", "confirmaEmail", "emailPar", "maior", "aceite");
   // Campo que ninguém vê: só um robô preenche.
   if (texto(dados, "site")) return { erro: "Não conseguimos criar a conta. Tente de novo.", campos: voltam };
   if (!(await redeDentroDoLimite("cadastro"))) return { erro: DEMAIS, campos: voltam };
   const r = await pedirConta({
     maior: texto(dados, "maior"), aceite: texto(dados, "aceite"),
     nome: texto(dados, "nome"), sobrenome: texto(dados, "sobrenome"), email: texto(dados, "email"), confirmaEmail: texto(dados, "confirmaEmail"),
-    senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha"), convite,
+    senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha"), emailPar: texto(dados, "emailPar"), convite,
   });
   if (!r.ok) return { ...r, campos: voltam };
   await guardarPedido(r.valor);
@@ -72,12 +75,33 @@ export async function confirmarCodigo(_: EstadoFormulario, dados: FormData): Pro
   if (!(await redeDentroDoLimite("codigo"))) return { erro: DEMAIS, campos: {} };
   const r = await confirmar(token, texto(dados, "codigo"), { senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha") });
   if (!r.ok) return { ...r, campos: {} };
-  const { tipo, usuario, comPar, emailAntigo, senhaDe } = r.valor;
+  const { tipo, usuario, comPar, convidar, emailAntigo, senhaDe } = r.valor;
   await guardarPedido(null);
   if (emailAntigo) after(() => avisarEmailAntigo(emailAntigo));
   if (senhaDe) after(() => avisarSenhaTrocada(senhaDe));
+  // O convite já fica pronto para a próxima tela; só o envio espera. Se ele falhar, "Mandar de novo" está em Nós dois.
+  if (convidar) {
+    const convite = await convidarPorEmail(usuario, convidar).catch((e) => { console.error("Convite do cadastro falhou", e); return null; });
+    if (convite?.entregar) after(convite.entregar);
+  }
   if (comPar) after(() => avisarChegada(usuario).catch((e) => console.error("Aviso da chegada falhou", e)));
   if (tipo === "email") redirect("/nos-dois#conta");
+  await iniciarSessao(usuario.id);
+  redirect("/");
+}
+
+/** A conta de quem abriu o convite pela mensagem. O e-mail não vem do formulário: é o do convite. */
+export async function entrarConvidado(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const voltam = campos(dados, "nome", "sobrenome", "maior", "aceite");
+  if (texto(dados, "site")) return { erro: "Não conseguimos criar a conta. Tente de novo.", campos: voltam };
+  if (!(await redeDentroDoLimite("cadastro"))) return { erro: DEMAIS, campos: voltam };
+  const r = await aceitarPeloEmail({
+    convite: texto(dados, "convite"), prova: texto(dados, "prova"), nome: texto(dados, "nome"), sobrenome: texto(dados, "sobrenome"),
+    senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha"), maior: texto(dados, "maior"), aceite: texto(dados, "aceite"),
+  });
+  if (!r.ok) return { ...r, campos: voltam };
+  const { valor: usuario } = r;
+  after(() => avisarChegada(usuario).catch((e) => console.error("Aviso da chegada falhou", e)));
   await iniciarSessao(usuario.id);
   redirect("/");
 }
@@ -152,6 +176,16 @@ export async function convidar(): Promise<string | null> {
   const r = await criarConvite(await exigirUsuario());
   revalidatePath("/nos-dois");
   return r.ok ? null : r.erro;
+}
+
+export async function convidarEmail(email: string): Promise<string | null> {
+  const eu = await exigirUsuario();
+  if (!(await redeDentroDoLimite("convite"))) return DEMAIS;
+  const r = await convidarPorEmail(eu, String(email));
+  if (!r.ok) return r.erro;
+  const foi = await r.entregar!();
+  revalidatePath("/", "layout");
+  return foi ? null : "Não conseguimos enviar o e-mail agora. Tente de novo daqui a pouco, ou mande o link.";
 }
 
 export async function desconvidar(): Promise<string | null> {
@@ -237,7 +271,9 @@ export async function criarCodigo(senha: string): Promise<Resultado<string>> {
 export async function salvarObjetivo(dados: FormData): Promise<string | null> {
   const eu = await exigirUsuario();
   const foto = dados.get("foto");
+  const minha = texto(dados, "minha");
   const r = await definirObjetivo(eu.casal, {
+    divisao: minha ? { lado: eu.lado, minha: Number(minha) } : undefined,
     nome: texto(dados, "nome"),
     valor: Number(texto(dados, "valor") || NaN),
     novo: texto(dados, "novo") === "sim",
@@ -245,8 +281,55 @@ export async function salvarObjetivo(dados: FormData): Promise<string | null> {
     foto: foto instanceof File ? Buffer.from(await foto.arrayBuffer()) : foto === "tirar" ? null : undefined,
   });
   if (!r.ok) return r.erro;
+  if (r.valor.propos) after(() => avisarDivisao(eu, Number(minha), false).catch((e) => console.error("Aviso da divisão falhou", e)));
   revalidatePath("/", "layout");
   return null;
+}
+
+export async function mudarDivisao(minha: number): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const r = await proporDivisao(eu, Number(minha));
+  if (!r.ok) return r.erro;
+  const { valeu, mudou } = r.valor;
+  if (mudou) after(() => avisarDivisao(eu, Number(minha), valeu).catch((e) => console.error("Aviso da divisão falhou", e)));
+  revalidatePath("/", "layout");
+  return null;
+}
+
+export async function responderProposta(aceita: boolean, parte1: number): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const r = await responderDivisao(eu, aceita === true, Number(parte1));
+  if (r.ok && aceita === true) after(() => avisarDivisao(eu, minhaParte(Number(parte1), eu.lado), true).catch((e) => console.error("Aviso da divisão falhou", e)));
+  revalidatePath("/", "layout");
+  return r.ok ? null : r.erro;
+}
+
+/* Meta pessoal: só mexe na de quem está na sessão, e não avisa ninguém. */
+const daPessoal = (r: Resultado<unknown>): string | null => {
+  if (r.ok) revalidatePath("/minha-meta");
+  return r.ok ? null : r.erro;
+};
+export async function criarMinhaMeta(d: { nome: string; valor: number }): Promise<string | null> {
+  return daPessoal(await criarMetaPessoal((await exigirUsuario()).id, { nome: String(d?.nome ?? ""), valor: Number(d?.valor) }));
+}
+export async function mudarMinhaMeta(d: { nome: string; valor: number }): Promise<string | null> {
+  return daPessoal(await mudarMetaPessoal((await exigirUsuario()).id, { nome: String(d?.nome ?? ""), valor: Number(d?.valor) }));
+}
+export async function abrirProximaEtapa(): Promise<string | null> {
+  return daPessoal(await proximaEtapa((await exigirUsuario()).id));
+}
+export async function terminarMinhaMeta(): Promise<string | null> {
+  return daPessoal(await terminarMetaPessoal((await exigirUsuario()).id));
+}
+export async function apagarMinhaMeta(id: string): Promise<string | null> {
+  await apagarMetaPessoal((await exigirUsuario()).id, String(id));
+  return daPessoal({ ok: true, valor: null });
+}
+export async function marcarMinhas(ids: string[], marcada: boolean): Promise<boolean> {
+  const eu = await exigirUsuario();
+  const ok = Array.isArray(ids) && (await marcarPessoal(eu.id, ids.map(String), marcada === true));
+  revalidatePath("/minha-meta");
+  return ok;
 }
 
 export async function fecharPassos(): Promise<string | null> {
