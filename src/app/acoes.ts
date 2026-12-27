@@ -20,8 +20,9 @@ import { avisarRendimento, avisarRetirada, conferir, desfazerRendimento, desfaze
 import { avisarDivisao, proporDivisao, responderDivisao } from "@/lib/divisao";
 import { apagarMetaPessoal, criarMetaPessoal, marcarPessoal, mudarMetaPessoal, proximaEtapa, terminarMetaPessoal } from "@/lib/pessoal";
 import { avisarDupla, combinar, descombinar } from "@/lib/dupla";
-import { DEMAIS } from "@/lib/limites";
-import { problemaNoAceite } from "@/lib/validar";
+import { cabeMais, DEMAIS } from "@/lib/limites";
+import { problemaNoAceite, VIDEO_MAXIMO, VIDEOS } from "@/lib/validar";
+import { cofre, lugarParaVideo, pegarVideo, temCofre } from "@/lib/cofre";
 import { NAO_FOI, relatar } from "@/lib/relato";
 import { minhaParte } from "@/lib/partes";
 import { lerLembrete } from "@/lib/regras";
@@ -505,19 +506,34 @@ export async function descombinarDupla(mes: string): Promise<string | null> {
   return null;
 }
 
+/** Um endereço de uso único para o vídeo subir. Só para quem tem conta: o espaço é o mesmo das cópias de segurança. */
+export async function prepararVideo(tipo: string, bytes: number): Promise<{ erro: string } | { caminho: string; chave: string }> {
+  const eu = await exigirUsuario();
+  if (!temCofre() || !Object.hasOwn(VIDEOS, tipo) || !(bytes > 0 && bytes <= VIDEO_MAXIMO)) return { erro: "Não consegui usar esse vídeo. Tente outro." };
+  if (!(await cabeMais("video", `conta ${eu.id}`))) return { erro: "Você já mandou vários vídeos agora há pouco. Espere uma hora ou envie sem ele." };
+  return lugarParaVideo(eu.id, tipo);
+}
+
 /** Vale para quem está dentro e para quem não conseguiu entrar. */
 export async function contarProblema(dados: FormData): Promise<string | null> {
   if (texto(dados, "site")) return "Não conseguimos enviar. Tente de novo.";
   try {
     if (!(await redeDentroDoLimite("relato"))) return DEMAIS;
     const eu = await usuarioAtual();
-    const foto = dados.get("foto");
-    return await relatar(eu && { id: eu.id, nome: eu.nome, email: (await dadosDaConta(eu.id)).email }, {
+    const fotos = dados.getAll("foto").filter((f) => f instanceof File);
+    const caminho = texto(dados, "video");
+    const video = eu && caminho ? await pegarVideo(eu.id, caminho) : null;
+    if (caminho && !video) return "O vídeo não chegou. Tire e junte de novo, ou envie sem ele.";
+    const erro = await relatar(eu && { id: eu.id, nome: eu.nome, email: (await dadosDaConta(eu.id)).email }, {
       tipo: texto(dados, "tipo"), texto: texto(dados, "texto"), email: texto(dados, "email"),
-      foto: foto instanceof File ? Buffer.from(await foto.arrayBuffer()) : undefined,
+      fotos: await Promise.all(fotos.map(async (f) => Buffer.from(await f.arrayBuffer()))),
+      video: video ?? undefined,
       tela: texto(dados, "tela"), codigo: texto(dados, "codigo"), medida: texto(dados, "medida"),
       navegador: (await headers()).get("user-agent") ?? "",
     });
+    // Se não foi, o vídeo espera: a pessoa tenta de novo sem subir outra vez.
+    if (!erro && video) after(() => cofre.apagar([caminho]).catch((e) => console.error("Vídeo não apagado", e)));
+    return erro;
   } catch (e) {
     console.error("Relato não enviado", e);
     return NAO_FOI(); // sem banco não há limite de envios, então não sai e-mail

@@ -91,3 +91,6 @@ export function problemaNoCadastro(d: DadosDoCadastro): Problema | null {
 export const TIPOS_DE_RELATO = { defeito: "Não funciona", estranho: "Está estranho", ideia: "Tive uma ideia" };
 export type TipoDeRelato = keyof typeof TIPOS_DE_RELATO;
 export const RELATO_MAXIMO = 2000;
+/** O Gmail para em 25 MB por mensagem, e um anexo cresce um terço no caminho: 15 de vídeo mais os prints cabem. */
+export const PRINTS_MAXIMO = 4, VIDEO_MAXIMO = 15 * 1024 * 1024;
+export const VIDEOS: Record<string, string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };

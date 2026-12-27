@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { banco, transacao } from "./banco";
 
 /** Por rede (ou pela conta, onde quem chama passa a conta), em uma hora. Folgados: no celular, muita gente sai pela mesma rede da operadora. */
-const POR_HORA = { cadastro: 20, codigo: 60, senha: 20, entrada: 60, apagar: 20, convite: 20, conviteDoCasal: 5, relato: 6, reenvio: 20, trocaDeEmail: 5, senhaPara: 5, cartas: 120 };
+const POR_HORA = { cadastro: 20, codigo: 60, senha: 20, entrada: 60, apagar: 20, convite: 20, conviteDoCasal: 5, relato: 6, reenvio: 20, trocaDeEmail: 5, senhaPara: 5, cartas: 120, video: 5 };
 /** Quase tudo conta por hora. `cartas` são os e-mails que uma rede faz o Juntô mandar, e contam pelo dia: assim uma só não gasta os de todo mundo. */
 const HORAS: Partial<Record<keyof typeof POR_HORA, number>> = { cartas: 24 };
 export type Acao = keyof typeof POR_HORA;

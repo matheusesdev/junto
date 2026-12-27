@@ -123,9 +123,9 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 
 ### Contar um problema
 
-- Em **Nós dois, Sua conta**, a pessoa conta o que quebrou, o que está estranho ou uma ideia, e pode juntar um print. Chega ao e-mail do Juntô, e responder a mensagem fala direto com ela.
+- Em **Nós dois, Sua conta**, a pessoa conta o que quebrou, o que está estranho ou uma ideia, e pode juntar até 4 prints e, dentro da conta, um vídeo curto. Chega ao e-mail do Juntô, e responder a mensagem fala direto com ela.
 - Também dá para contar de fora da conta (na entrada, no cadastro e na espera do código) e pela tela de erro, que já leva o código do erro.
-- Junto vão o nome da pessoa, a tela e o tipo do aparelho. Valores, só se ela escrever ou se aparecerem no print.
+- Junto vão o nome da pessoa, a tela e o tipo do aparelho. Valores, só se ela escrever ou se aparecerem nos prints ou no vídeo.
 
 ### No escuro e no computador
 

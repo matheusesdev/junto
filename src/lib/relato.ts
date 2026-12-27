@@ -3,14 +3,18 @@ import { mandar, type Carta } from "./email";
 import { podeEnviar } from "./envios";
 import { fotoValida } from "./jogo";
 import { contato } from "./termos";
-import { emailValido, limparEmail, RELATO_MAXIMO, TIPOS_DE_RELATO, type TipoDeRelato } from "./validar";
+import { emailValido, limparEmail, PRINTS_MAXIMO, RELATO_MAXIMO, TIPOS_DE_RELATO, VIDEO_MAXIMO, VIDEOS, type TipoDeRelato } from "./validar";
 
 /** O que a tela conta. Nada aqui é de confiança: qualquer um pode mandar qualquer coisa. */
-export type Relato = { tipo: string; texto: string; email: string; foto?: Buffer; tela: string; codigo: string; medida: string; navegador: string };
+export type Relato = { tipo: string; texto: string; email: string; fotos: Buffer[]; video?: { tipo: string; dados: Buffer }; tela: string; codigo: string; medida: string; navegador: string };
 export type QuemRelata = { id: number; nome: string; email: string | null } | null;
 
 const APARELHOS: [RegExp, string][] = [[/iPhone/, "iPhone"], [/iPad/, "iPad"], [/Android/, "Android"], [/Windows/, "Windows"], [/Mac OS/, "Mac"], [/Linux/, "Linux"]];
 const umaLinha = (t: string, ate: number) => t.replace(/\s+/g, " ").trim().slice(0, ate);
+
+/** Olha o começo do arquivo, e não só o nome: MP4 e MOV trazem "ftyp", WebM começa sempre igual. */
+const videoValido = ({ tipo, dados }: { tipo: string; dados: Buffer }) =>
+  Object.hasOwn(VIDEOS, tipo) && dados.length <= VIDEO_MAXIMO && (tipo === "video/webm" ? dados.subarray(0, 4).toString("hex") === "1a45dfa3" : dados.subarray(4, 8).toString() === "ftyp");
 
 export const NAO_FOI = () => `Não conseguimos enviar agora. Tente de novo ou escreva para ${contato()}.`;
 
@@ -21,7 +25,9 @@ export async function relatar(quem: QuemRelata, r: Relato, enviar: (c: Carta) =>
   if (!tipo) return "Escolha uma das três opções.";
   if (!texto) return "Conte o que aconteceu.";
   if (texto.length > RELATO_MAXIMO) return `Cabem até ${RELATO_MAXIMO} letras. Encurte um pouco.`;
-  if (r.foto && !fotoValida(r.foto)) return "Não consegui usar essa imagem. Tente outra.";
+  if (r.fotos.length > PRINTS_MAXIMO) return `Cabem até ${PRINTS_MAXIMO} prints.`;
+  if (!r.fotos.every(fotoValida)) return "Não consegui usar uma das imagens. Tente outra.";
+  if (r.video && !videoValido(r.video)) return "Não consegui usar esse vídeo. Tente outro.";
   const digitado = limparEmail(r.email);
   if (!quem?.email && digitado && !emailValido(digitado)) return "Confira o e-mail, ou deixe em branco.";
   const responder = quem?.email ?? (digitado || undefined);
@@ -31,7 +37,10 @@ export async function relatar(quem: QuemRelata, r: Relato, enviar: (c: Carta) =>
     para: contato(),
     assunto: `[${tipo}] ${umaLinha(texto, 60)}`,
     responder,
-    anexo: r.foto && { nome: "print.jpg", dados: r.foto },
+    anexos: [
+      ...r.fotos.map((dados, i) => ({ nome: `print-${i + 1}.jpg`, tipo: "image/jpeg", dados })),
+      ...(r.video ? [{ nome: `video.${VIDEOS[r.video.tipo]}`, tipo: r.video.tipo, dados: r.video.dados }] : []),
+    ],
     linhas: [
       ...texto.split(/\n+/),
       "—",
