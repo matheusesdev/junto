@@ -27,7 +27,7 @@ export function montarRetrospectiva({ ano, hoje, marcas, provocacoes, trofeus, e
   const porDia = new Map<string, number>();
   const porSemana = Array.from({ length: 7 }, () => 0);
   for (const m of doAno) {
-    partes[m.usuarioId - 1] += m.valor;
+    partes[m.lado - 1] += m.valor;
     meses[Number(m.dia.slice(5, 7)) - 1] += m.valor;
     porDia.set(m.dia, (porDia.get(m.dia) ?? 0) + m.valor);
     porSemana[new Date(`${m.dia}T00:00:00Z`).getUTCDay()]++;
@@ -60,6 +60,6 @@ export function montarRetrospectiva({ ano, hoje, marcas, provocacoes, trofeus, e
     provocou: provocou[0] + provocou[1] ? provocou : null,
     tacas: tacas as [(typeof tacas)[0], (typeof tacas)[0]],
     /** Uma amostra das bolinhas, para o desenho final: valor e de quem. */
-    amostra: Array.from({ length: mostra }, (_, i) => doAno[Math.floor((i * doAno.length) / mostra)]).map((m) => [m.valor, m.usuarioId] as const),
+    amostra: Array.from({ length: mostra }, (_, i) => doAno[Math.floor((i * doAno.length) / mostra)]).map((m) => [m.valor, m.lado] as const),
   };
 }

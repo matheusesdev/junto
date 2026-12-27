@@ -36,9 +36,9 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   const geral = periodo === "geral";
   const mes = typeof periodo === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(periodo) ? periodo : mesAtual;
 
-  const [marcas, premios, provocar, saidas, rendeu, emDupla] = await Promise.all([todasAsMarcas(), apostas(), dadosProvocar(eu, par), retiradas(), rendimentos(), duplas()]);
+  const [marcas, premios, provocar, saidas, rendeu, emDupla] = await Promise.all([todasAsMarcas(eu.casal), apostas(eu.casal), dadosProvocar(eu, par), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal)]);
   const hoje = hojeAqui();
-  const anos = await retrospectivas(anosComRetrospectiva(marcas, hoje), hoje, marcas, movimentos(saidas, rendeu), par !== null);
+  const anos = await retrospectivas(eu.casal, anosComRetrospectiva(marcas, hoje), hoje, marcas, movimentos(saidas, rendeu), par !== null);
   const ids: [number, number] = [1, 2];
   const placar = calcularPlacar(geral ? marcas : marcas.filter((m) => m.dia.startsWith(mes)), ids);
   const passados = [
@@ -89,7 +89,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         {encerrado && aposta && <p className="mt-2 text-center">{placar.lider ? `${nome(3 - placar.lider)} ${aposta.premio}.` : `A aposta era: quem perder ${aposta.premio}.`}</p>}
         {!encerrado && provocar && <div className="mt-5 text-center"><Provocar {...provocar} /></div>}
       </section>
-      {!geral && !encerrado && par && <Aposta premio={aposta?.premio ?? null} quem={aposta ? nome(aposta.usuarioId) : null} />}
+      {!geral && !encerrado && par && <Aposta premio={aposta?.premio ?? null} quem={aposta ? nome(aposta.lado) : null} />}
 
       <section className="ct-cartao">
         <h2 className="ct-h2">As quatro disputas</h2>
@@ -118,7 +118,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
       )}
       {!geral && !encerrado && par && (
         <CombinarDupla par={par.nome} sugestao={sugerirMeta(marcas, mesAtual)}
-          meses={mesesAbertos(hoje).map((m) => ({ mes: m, nome: nomeDoMes(m).toLowerCase().split(" ")[0], combinado: emDupla.has(m) ? { meta: emDupla.get(m)!.meta, quem: nome(emDupla.get(m)!.usuarioId) } : null }))} />
+          meses={mesesAbertos(hoje).map((m) => ({ mes: m, nome: nomeDoMes(m).toLowerCase().split(" ")[0], combinado: emDupla.has(m) ? { meta: emDupla.get(m)!.meta, quem: nome(emDupla.get(m)!.lado) } : null }))} />
       )}
       {!par && <p className="ct-aviso">Seu par ainda não tem conta, então por enquanto você joga sem adversário.</p>}
 

@@ -8,11 +8,12 @@ import { hojeAqui } from "./regras";
 import { montarRelatorio } from "./relatorio";
 
 /** Os dados dos dois, prontos para a planilha e para o PDF. Quem chama confere antes se a pessoa pode ver. */
-export async function relatorioDe(agora: Date) {
+export async function relatorioDe(casal: number, agora: Date) {
   const [pessoas, h, objetivo, premios, saidas, contadas, rendeu, emDupla] = await Promise.all([
-    banco().query<{ id: number; nome: string }>("select id, nome from usuarios"), historico(), objetivoAtual(), apostas(), retiradas(), conferencias(), rendimentos(), duplas(),
+    banco().query<{ lado: number; nome: string }>("select lado, nome from usuarios where casal_id = $1", [casal]),
+    historico(casal), objetivoAtual(casal), apostas(casal), retiradas(casal), conferencias(casal), rendimentos(casal), duplas(casal),
   ]);
-  const nome = (id: number) => pessoas.rows.find((p) => p.id === id)?.nome ?? "Seu par";
+  const nome = (lado: number) => pessoas.rows.find((p) => p.lado === lado)?.nome ?? "Seu par";
   return montarRelatorio({ ...h, nomes: [nome(1), nome(2)], objetivo, apostas: premios, retiradas: saidas, conferencias: contadas, rendimentos: rendeu, emDupla }, agora);
 }
 

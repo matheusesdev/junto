@@ -139,9 +139,9 @@ export function trofeusDe(marcas: MarcaCompleta[], id: number, objetivo: Pick<Ob
       if (soma >= dupla.meta) m.emDupla = 1;
     }
     const quem = quemNoDia.get(x.dia) ?? new Set<number>();
-    if (!quem.has(x.usuarioId) && quem.add(x.usuarioId).size === 2) m.mesmoDia++;
+    if (!quem.has(x.lado) && quem.add(x.lado).size === 2) m.mesmoDia++;
     quemNoDia.set(x.dia, quem);
-    if (x.usuarioId === id) {
+    if (x.lado === id) {
       if (x.dia !== dia) {
         const semanas = dia ? semanaDe(x.dia) - semanaDe(dia) : 2;
         if (semanas) semanasSeguidas = semanas === 1 ? semanasSeguidas + 1 : 1;

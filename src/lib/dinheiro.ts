@@ -1,48 +1,50 @@
 import { aparelhosDe, enviar } from "./avisos";
-import { banco, transacao } from "./banco";
-import { parceiroDe, type Resultado } from "./contas";
+import { banco, DO_CASAL, transacao } from "./banco";
+import { parceiroDe, travarCasal, type Eu, type Resultado } from "./contas";
 import type { Conferencia, Rendimento, Retirada } from "./pote";
 import { linhaUnica, reais } from "./regras";
 
 const AQUI = "at time zone 'America/Sao_Paulo'";
-const GUARDADO = "(select coalesce(sum(valor), 0)::int from bolinhas where marcada_em is not null)";
-const RENDEU = "(select coalesce(sum(valor), 0)::int from rendimentos)";
-const SALDO = `greatest(0, ${GUARDADO} + ${RENDEU} - (select coalesce(sum(valor), 0)::int from retiradas))`;
-/** SQL: o que vale para o objetivo, antes de tirar a base. Usado também por quem guarda objetivo, fotos e bilhetes. */
-export const PARA_OBJETIVO = `(${GUARDADO} + ${RENDEU} - (select coalesce(sum(valor), 0)::int from retiradas where not do_objetivo))`;
+// O casal vai sempre em $1.
+const GUARDADO = `(select coalesce(sum(b.valor), 0)::int from bolinhas b join cartelas c on c.id = b.cartela_id where b.marcada_em is not null and c.usuario_id in ${DO_CASAL})`;
+const RENDEU = `(select coalesce(sum(valor), 0)::int from rendimentos where usuario_id in ${DO_CASAL})`;
+const SALDO = `greatest(0, ${GUARDADO} + ${RENDEU} - (select coalesce(sum(valor), 0)::int from retiradas where usuario_id in ${DO_CASAL}))`;
+/** SQL: o que vale para o objetivo, antes de tirar a base, com o casal em $1. Usado também por quem guarda objetivo, fotos e bilhetes. */
+export const PARA_OBJETIVO = `(${GUARDADO} + ${RENDEU} - (select coalesce(sum(valor), 0)::int from retiradas where not do_objetivo and usuario_id in ${DO_CASAL}))`;
 const valido = (v: number, minimo: number) => Number.isInteger(v) && v >= minimo && v <= 999_999;
 
 /** Da mais antiga à mais nova. */
-export async function retiradas(): Promise<Retirada[]> {
+export async function retiradas(casal: number): Promise<Retirada[]> {
   const { rows } = await banco().query<Retirada>(
-    `select id::text, usuario_id as "usuarioId", valor, motivo, do_objetivo as "doObjetivo",
+    `select r.id::text, u.lado, valor, motivo, do_objetivo as "doObjetivo",
             to_char(criada_em ${AQUI}, 'YYYY-MM-DD') as dia, to_char(criada_em ${AQUI}, 'HH24:MI') as hora
-       from retiradas order by criada_em, id`,
+       from retiradas r join usuarios u on u.id = r.usuario_id where u.casal_id = $1 order by criada_em, r.id`,
+    [casal],
   );
   return rows;
 }
 
-export async function retirar(eu: { id: number }, d: { valor: number; motivo: string; doObjetivo: boolean }): Promise<Resultado<{ motivo: string }>> {
+export async function retirar(eu: Eu, d: { valor: number; motivo: string; doObjetivo: boolean }): Promise<Resultado<{ motivo: string }>> {
   const motivo = linhaUnica(d.motivo);
   if (!valido(d.valor, 1)) return { ok: false, erro: "Digite quanto saiu, em reais, sem centavos." };
   if (motivo.length < 1 || motivo.length > 60) return { ok: false, erro: "Escreva para que foi, com até 60 letras." };
   return transacao(async (c) => {
     // Uma de cada vez: duas juntas não tiram mais do que há.
-    await c.query("lock table retiradas in share row exclusive mode");
-    const { rows } = await c.query<{ saldo: number }>(`select ${SALDO} as saldo`);
+    await travarCasal(c, eu.casal);
+    const { rows } = await c.query<{ saldo: number }>(`select ${SALDO} as saldo`, [eu.casal]);
     if (d.valor > rows[0].saldo) return { ok: false, erro: rows[0].saldo ? `O pote tem ${reais(rows[0].saldo)}. Não dá para tirar mais do que isso.` : "O pote está vazio." };
     await c.query(
       `insert into retiradas (usuario_id, valor, motivo, do_objetivo)
-       values ($1, $2, $3, $4 and exists (select 1 from objetivo))`,
-      [eu.id, d.valor, motivo, d.doObjetivo],
+       values ($1, $2, $3, $4 and exists (select 1 from objetivo where casal_id = $5))`,
+      [eu.id, d.valor, motivo, d.doObjetivo, eu.casal],
     );
     return { ok: true, valor: { motivo } };
   });
 }
 
 /** Qualquer um dos dois pode desfazer: o pote é dos dois. */
-export async function desfazerRetirada(id: string): Promise<void> {
-  if (/^\d{1,18}$/.test(id)) await banco().query("delete from retiradas where id = $1", [id]);
+export async function desfazerRetirada(casal: number, id: string): Promise<void> {
+  if (/^\d{1,18}$/.test(id)) await banco().query(`delete from retiradas where id = $2 and usuario_id in ${DO_CASAL}`, [casal, id]);
 }
 
 export async function avisarRetirada(eu: { id: number; nome: string }, valor: number, motivo: string): Promise<void> {
@@ -52,27 +54,28 @@ export async function avisarRetirada(eu: { id: number; nome: string }, valor: nu
 
 /* ---------- Rendimento ---------- */
 /** Do mais antigo ao mais novo. */
-export async function rendimentos(): Promise<Rendimento[]> {
+export async function rendimentos(casal: number): Promise<Rendimento[]> {
   const { rows } = await banco().query<Rendimento>(
-    `select id::text, usuario_id as "usuarioId", valor,
-            to_char(criado_em ${AQUI}, 'YYYY-MM-DD') as dia, to_char(criado_em ${AQUI}, 'HH24:MI') as hora
-       from rendimentos order by criado_em, id`,
+    `select r.id::text, u.lado, valor,
+            to_char(r.criado_em ${AQUI}, 'YYYY-MM-DD') as dia, to_char(r.criado_em ${AQUI}, 'HH24:MI') as hora
+       from rendimentos r join usuarios u on u.id = r.usuario_id where u.casal_id = $1 order by r.criado_em, r.id`,
+    [casal],
   );
   return rows;
 }
 
 /** Só a sobra da última conferência pode virar rendimento: assim ele nunca inventa dinheiro, e um toque duplo não conta duas vezes. */
-export async function render(eu: { id: number }, valor: number): Promise<Resultado<null>> {
+export async function render(eu: Eu, valor: number): Promise<Resultado<null>> {
   return transacao(async (c) => {
-    await c.query("lock table rendimentos in share row exclusive mode");
-    const { rows } = await c.query<{ sobra: number }>(`select valor - ${SALDO} as sobra from conferencias order by id desc limit 1`);
+    await travarCasal(c, eu.casal);
+    const { rows } = await c.query<{ sobra: number }>(`select valor - ${SALDO} as sobra from conferencias where usuario_id in ${DO_CASAL} order by id desc limit 1`, [eu.casal]);
     if (!valido(valor, 1) || valor > (rows[0]?.sobra ?? 0)) return { ok: false, erro: "O pote mudou desde a contagem. Confiram de novo." };
     await c.query("insert into rendimentos (usuario_id, valor) values ($1, $2)", [eu.id, valor]);
     return { ok: true, valor: null };
   });
 }
-export async function desfazerRendimento(id: string): Promise<void> {
-  if (/^\d{1,18}$/.test(id)) await banco().query("delete from rendimentos where id = $1", [id]);
+export async function desfazerRendimento(casal: number, id: string): Promise<void> {
+  if (/^\d{1,18}$/.test(id)) await banco().query(`delete from rendimentos where id = $2 and usuario_id in ${DO_CASAL}`, [casal, id]);
 }
 export async function avisarRendimento(eu: { id: number; nome: string }, valor: number): Promise<void> {
   const par = await parceiroDe(eu.id);
@@ -81,18 +84,20 @@ export async function avisarRendimento(eu: { id: number; nome: string }, valor: 
 
 /* ---------- Conferência ---------- */
 /** Da mais antiga à mais nova. */
-export async function conferencias(): Promise<Conferencia[]> {
+export async function conferencias(casal: number): Promise<Conferencia[]> {
   const { rows } = await banco().query<Conferencia>(
-    `select usuario_id as "usuarioId", valor, esperado, to_char(feita_em ${AQUI}, 'YYYY-MM-DD') as dia from conferencias order by id`,
+    `select u.lado, valor, esperado, to_char(feita_em ${AQUI}, 'YYYY-MM-DD') as dia
+       from conferencias c join usuarios u on u.id = c.usuario_id where u.casal_id = $1 order by c.id`,
+    [casal],
   );
   return rows;
 }
 
-export async function conferir(eu: { id: number }, valor: number): Promise<Resultado<{ valor: number; esperado: number }>> {
+export async function conferir(eu: Eu, valor: number): Promise<Resultado<{ valor: number; esperado: number }>> {
   if (!valido(valor, 0)) return { ok: false, erro: "Digite quanto há, em reais, sem centavos." };
   const { rows } = await banco().query<{ valor: number; esperado: number }>(
-    `insert into conferencias (usuario_id, valor, esperado) values ($1, $2, ${SALDO}) returning valor, esperado`,
-    [eu.id, valor],
+    `insert into conferencias (usuario_id, valor, esperado) values ($2, $3, ${SALDO}) returning valor, esperado`,
+    [eu.casal, eu.id, valor],
   );
   return { ok: true, valor: rows[0] };
 }

@@ -31,8 +31,8 @@ export function Seguranca({ temCodigo, copia }: { temCodigo: boolean; copia: { u
         <>
           <hr className="cf-corte" />
           <h2 className="ct-h2">Cópia de segurança</h2>
-          <p>Todo dia o Juntô guarda sozinho uma cópia de tudo, com as fotos do caminho, em outro lugar. {copia.ultima ? `A última é de ${copia.ultima}.` : "A primeira sai na próxima hora cheia, entre 8h e 22h."}</p>
-          {copia.ultima && <a className="cf-baixar" href="/copia/completa" download><Archive aria-hidden /> Baixar a última cópia</a>}
+          <p>Todo dia o Juntô guarda sozinho uma cópia de tudo, com as fotos do caminho, em outro lugar. {copia.ultima ? `A última é de ${copia.ultima}. Você também pode baixar uma, só de vocês, quando quiser.` : "A primeira sai na próxima hora cheia, entre 8h e 22h."}</p>
+          <a className="cf-baixar" href="/copia/completa" download><Archive aria-hidden /> Baixar uma cópia agora</a>
         </>
       )}
       <SettleModal open={aberta} onClose={() => setAberta(false)} title={codigo ? "Guarde este código" : "Código de recuperação"}

@@ -1,8 +1,6 @@
 import { cofre, temCofre } from "@/lib/cofre";
-import { relatorioDe } from "@/lib/copia";
 import { copiarSeFalta } from "@/lib/copias";
 import { enviarLembretes } from "@/lib/jogo";
-import { montarPlanilha } from "@/lib/planilha";
 import { veioDaVercel } from "@/lib/vercel";
 
 /** Chamado de hora em hora pela Vercel (vercel.json), que manda o segredo no cabeçalho. */
@@ -14,8 +12,7 @@ export async function GET(pedido: Request) {
   let copia: string | null = null;
   if (temCofre())
     try {
-      const agora = new Date();
-      copia = await copiarSeFalta(cofre, async () => montarPlanilha(await relatorioDe(agora), agora), agora);
+      copia = await copiarSeFalta(cofre);
       if (copia) console.log(`cópia de segurança guardada: ${copia}`);
     } catch (erro) {
       console.error("Cópia de segurança falhou", erro);

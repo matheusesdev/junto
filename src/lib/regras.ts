@@ -57,7 +57,7 @@ export function gerarBolinhas(meta: number, sorteio: () => number = Math.random)
 
 /** Uma bolinha marcada. `dia` é AAAA-MM-DD no horário de São Paulo. */
 /** `meta` é a da cartela em que a bolinha está. */
-export type Marca = { usuarioId: number; valor: number; dia: string; meta: number };
+export type Marca = { lado: number; valor: number; dia: string; meta: number };
 export type ChaveDisputa = "total" | "dias" | "semanas" | "maiorDia";
 /** Nas de dinheiro, `valores` é a porcentagem da própria meta e `quantias` são os reais. */
 export type Disputa = { chave: ChaveDisputa; valores: [number, number]; quantias: [number, number] | null; vencedor: number | null };
@@ -81,10 +81,10 @@ function maiorSequencia(dias: string[]): number {
 const porcento = (parte: number) => Math.round(parte * 10_000 + 1e-6) / 100;
 export const mostrarPorcento = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 
-function numerosDe(marcas: Marca[], usuarioId: number) {
+function numerosDe(marcas: Marca[], lado: number) {
   const porDia = new Map<string, { valor: number; parte: number }>();
   for (const m of marcas) {
-    if (m.usuarioId !== usuarioId) continue;
+    if (m.lado !== lado) continue;
     const d = porDia.get(m.dia) ?? { valor: 0, parte: 0 };
     porDia.set(m.dia, { valor: d.valor + m.valor, parte: d.parte + m.valor / m.meta });
   }

@@ -97,7 +97,7 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 
 - **PDF** com resumo, gráficos, placares, troféus e todos os registros.
 - **Planilha do Excel** com um painel de gráficos e fórmulas que somam a folha de registros.
-- **Cópia de segurança diária** automática, com um script para devolver tudo a um banco vazio.
+- **Cópia de segurança diária** automática, com um script para devolver tudo a um banco vazio, e uma só do casal para baixar quando quiser.
 
 ### No escuro e no computador
 
@@ -189,18 +189,19 @@ Para publicar uma cópia sua, troque também o endereço em `src/lib/avisos.ts`.
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 92 testes: montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 95 testes: montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
 ## Segurança e privacidade
 
-- Só existem duas contas por instalação, criadas com código de convite.
+- Cada casal só vê o que é seu. O casal vem da sessão, nunca do navegador, e os testes mantêm um casal vizinho no banco para provar que nada dele aparece nem muda.
+- Um casal tem no máximo duas pessoas, e é o banco que garante. Por enquanto, o cadastro só abre as duas contas do primeiro, com código de convite.
 - As senhas são guardadas com `scrypt` e sal próprio. As sessões ficam no banco só como resumo criptográfico.
 - Tentativas seguidas de senha errada bloqueiam a entrada por 5 minutos.
 - As notificações de provocação não trazem o texto.
 - As tabelas ficam fechadas para a porta pública de dados do Supabase (RLS ligado, sem permissões).
-- A cópia de segurança separa as senhas embaralhadas e os bilhetes fechados num arquivo à parte.
+- A cópia de segurança do sistema não sai pelo site e separa as senhas embaralhadas e os bilhetes fechados num arquivo à parte.
 
 ## Créditos
 

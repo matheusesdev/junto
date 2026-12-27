@@ -1,11 +1,11 @@
-import { banco, transacao } from "./banco";
+import { banco, DO_CASAL, transacao } from "./banco";
 import type { Resultado } from "./contas";
 import { gerarBolinhas, validarMeta } from "./regras";
 import type { MarcaCompleta } from "./trofeus";
 
 export type Bolinha = { id: string; valor: number; marcada: boolean };
 export type Cartela = { id: string; numero: number; meta: number; bolinhas: Bolinha[] };
-export type Registro = { id: string; usuarioId: number; valor: number; quando: Date };
+export type Registro = { id: string; lado: number; valor: number; quando: Date };
 
 export async function cartelaAtual(usuarioId: number): Promise<Cartela | null> {
   const { rows } = await banco().query<{ id: string; numero: number; meta: number; bolinhas: Bolinha[] }>(
@@ -90,60 +90,63 @@ export async function definirMarcas(usuarioId: number, ids: string[], marcada: b
 }
 class Mudou extends Error {}
 
-/** Tudo o que está marcado, do mais antigo ao mais novo. */
-export async function todasAsMarcas(): Promise<MarcaCompleta[]> {
+/** Tudo o que o casal marcou, do mais antigo ao mais novo. */
+export async function todasAsMarcas(casal: number): Promise<MarcaCompleta[]> {
   const { rows } = await banco().query<MarcaCompleta>(
-    `select c.usuario_id as "usuarioId", b.valor, c.numero, c.meta,
+    `select u.lado, b.valor, c.numero, c.meta,
             to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia,
             to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'HH24:MI') as hora,
             sum(b.valor) over (partition by c.id order by b.marcada_em, b.id)::float8 / c.meta as parte
-       from bolinhas b join cartelas c on c.id = b.cartela_id
-      where b.marcada_em is not null order by b.marcada_em, b.id`,
+       from bolinhas b join cartelas c on c.id = b.cartela_id join usuarios u on u.id = c.usuario_id
+      where u.casal_id = $1 and b.marcada_em is not null order by b.marcada_em, b.id`,
+    [casal],
   );
   return rows;
 }
 
-export async function ultimosRegistros(limite = 15): Promise<Registro[]> {
+export async function ultimosRegistros(casal: number, limite = 15): Promise<Registro[]> {
   const { rows } = await banco().query<Registro>(
-    `select b.id::text, c.usuario_id as "usuarioId", b.valor, b.marcada_em as quando
-       from bolinhas b join cartelas c on c.id = b.cartela_id
-      where b.marcada_em is not null order by b.marcada_em desc, b.id desc limit $1`,
-    [limite],
+    `select b.id::text, u.lado, b.valor, b.marcada_em as quando
+       from bolinhas b join cartelas c on c.id = b.cartela_id join usuarios u on u.id = c.usuario_id
+      where u.casal_id = $1 and b.marcada_em is not null order by b.marcada_em desc, b.id desc limit $2`,
+    [casal, limite],
   );
   return rows;
 }
 
 /** As últimas bolinhas que estão no pote, da mais antiga para a mais nova, e quantas há. Uma retirada leva as mais antigas.
  * Cada rendimento é uma bolinha do dono 3, com id negativo para não se confundir com as outras. */
-export async function bolinhasNoPote(limite: number): Promise<{ bolinhas: { id: string; valor: number; dono: number }[]; quantas: number }> {
+export async function bolinhasNoPote(casal: number, limite: number): Promise<{ bolinhas: { id: string; valor: number; dono: number }[]; quantas: number }> {
   const { rows } = await banco().query<{ id: string; valor: number; dono: number; quantas: number }>(
     `with m as (
        select id, valor, dono, marcada_em, sum(valor) over (order by marcada_em, id) as ate from (
-         select b.id, b.valor::int, c.usuario_id as dono, b.marcada_em
-           from bolinhas b join cartelas c on c.id = b.cartela_id where b.marcada_em is not null
-         union all select -id, valor, 3, criado_em from rendimentos) t)
+         select b.id, b.valor::int, u.lado as dono, b.marcada_em
+           from bolinhas b join cartelas c on c.id = b.cartela_id join usuarios u on u.id = c.usuario_id
+          where u.casal_id = $1 and b.marcada_em is not null
+         union all select -id, valor, 3, criado_em from rendimentos where usuario_id in ${DO_CASAL}) t)
      select id::text, valor, dono, count(*) over ()::int as quantas from m
-      where ate > (select coalesce(sum(valor), 0) from retiradas) order by marcada_em desc, m.id desc limit $1`,
-    [limite],
+      where ate > (select coalesce(sum(valor), 0) from retiradas where usuario_id in ${DO_CASAL}) order by marcada_em desc, m.id desc limit $2`,
+    [casal, limite],
   );
   return { bolinhas: rows.map(({ id, valor, dono }) => ({ id, valor, dono })).reverse(), quantas: rows[0]?.quantas ?? 0 };
 }
 
-/** Muda sempre que algo na tela dos dois pode ter mudado. O dia entra porque o ranking vira com ele. */
-export async function versao(): Promise<string> {
+/** Só do casal: o que os outros fazem não muda nada aqui. Muda sempre que algo na tela dos dois pode ter mudado. O dia entra porque o ranking vira com ele. */
+export async function versao(casal: number): Promise<string> {
   const { rows } = await banco().query<{ v: string }>(
     `select concat_ws('-',
-              (select count(*) from usuarios), (select coalesce(max(id), 0) from cartelas),
-              (select coalesce(max(id), 0) from provocacoes), (select count(vista_em) from provocacoes),
-              (select extract(epoch from mudado_em) from objetivo), (select extract(epoch from max(mudada_em)) from apostas),
-              (select concat(count(*), '.', max(id)) from retiradas), (select coalesce(max(id), 0) from conferencias),
-              (select concat(count(*), '.', extract(epoch from max(mudado_em))) from marcos),
-              (select concat(count(*), '.', max(id)) from rendimentos),
-              (select concat(count(*), '.', count(aberto_em), '.', extract(epoch from max(mudado_em))) from bilhetes),
-              (select concat(count(*), '.', extract(epoch from max(mudado_em))) from meses_em_dupla),
+              (select count(*) from usuarios where casal_id = $1), (select coalesce(max(id), 0) from cartelas where usuario_id in ${DO_CASAL}),
+              (select concat(coalesce(max(id), 0), '-', count(vista_em)) from provocacoes where de in ${DO_CASAL}),
+              (select extract(epoch from mudado_em) from objetivo where casal_id = $1), (select extract(epoch from max(mudada_em)) from apostas where casal_id = $1),
+              (select concat(count(*), '.', max(id)) from retiradas where usuario_id in ${DO_CASAL}), (select coalesce(max(id), 0) from conferencias where usuario_id in ${DO_CASAL}),
+              (select concat(count(*), '.', extract(epoch from max(mudado_em))) from marcos where casal_id = $1),
+              (select concat(count(*), '.', max(id)) from rendimentos where usuario_id in ${DO_CASAL}),
+              (select concat(count(*), '.', count(aberto_em), '.', extract(epoch from max(mudado_em))) from bilhetes where de in ${DO_CASAL}),
+              (select concat(count(*), '.', extract(epoch from max(mudado_em))) from meses_em_dupla where casal_id = $1),
               count(*), sum(valor), extract(epoch from max(marcada_em)),
               to_char(now() at time zone 'America/Sao_Paulo', 'YYYYMMDD')) as v
-       from bolinhas where marcada_em is not null`,
+       from bolinhas where marcada_em is not null and cartela_id in (select id from cartelas where usuario_id in ${DO_CASAL})`,
+    [casal],
   );
   return rows[0].v;
 }
@@ -161,11 +164,12 @@ export async function situacaoDe(usuarioId: number): Promise<{ temCartela: boole
 }
 
 /** As marcas e as cartelas: a base da planilha e do PDF. */
-export async function historico() {
+export async function historico(casal: number) {
   const [registros, cartelas] = await Promise.all([
-    todasAsMarcas(),
-    banco().query<{ usuarioId: number; numero: number; meta: number }>(
-      `select usuario_id as "usuarioId", numero, meta from cartelas order by usuario_id, numero`,
+    todasAsMarcas(casal),
+    banco().query<{ lado: number; numero: number; meta: number }>(
+      `select u.lado, c.numero, c.meta from cartelas c join usuarios u on u.id = c.usuario_id where u.casal_id = $1 order by u.lado, c.numero`,
+      [casal],
     ),
   ]);
   return { registros, cartelas: cartelas.rows };

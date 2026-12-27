@@ -37,14 +37,17 @@ Os testes de banco **apagam tudo** no banco indicado e só rodam se o nome dele 
 - `src/lib/contas.ts`, `cartelas.ts`, `dinheiro.ts` e `avisos.ts`: acesso ao banco e envio dos avisos
 - `src/app/acoes.ts`: tudo que grava dados
 - `sql/`: tabelas
+- Casais: cada pessoa (`usuarios`) tem `casal_id` e `lado` (1 ou 2). O lado é o que as telas, o placar e os relatórios usam para cor e ordem; o `id` é da pessoa no sistema inteiro. Não troque um pelo outro: nos testes eles são diferentes de propósito.
+- Toda consulta do que é dos dois recebe o casal e filtra por `casal_id = $1` ou pelas pessoas dele (`DO_CASAL`, em `src/lib/banco.ts`). O casal vem sempre da sessão, nunca do navegador. O que muda o pote ou o objetivo passa antes por `travarCasal`, que só segura aquele casal.
+- Tabela ou função nova? Coloque um exemplo dela no casal vizinho de `testes/jogo.test.ts`. Depois de cada teste, ele confere que nada do vizinho mudou.
 - Dinheiro extra: `escolherBolinhas` (`src/lib/extra.ts`) acha as bolinhas em aberto que somam o valor, com o menor número delas; `definirMarcas` marca todas ou nenhuma.
 - Rendimento: tabela `rendimentos`. Entra no pote e no objetivo, nunca no placar. Só a sobra da última conferência pode ser anotada. `movimentos` (`src/lib/pote.ts`) junta rendimentos e retiradas.
 - Bilhetes: `src/lib/bilhetes.ts`. O texto de um bilhete lacrado não sai do banco para quem vai receber; quem decide se já chegaram ao ponto é o SQL.
 - Mês em dupla: tabela `meses_em_dupla`, contas em `src/lib/duplas.ts`. O mês corrente só muda até o dia 5. Mês em dupla não tem campeão nem aposta e não quebra uma sequência de vitórias.
-- Cópia de segurança: uma vez por dia, na carona de `/lembretes`, `src/lib/copias.ts` guarda no Vercel Blob privado (`BLOB_READ_WRITE_TOKEN`) um zip com planilha, fotos e dados, e à parte um `-lacrado.json` com senhas embaralhadas, bilhetes e provocações ainda fechados. Ficam as 14 últimas e a primeira de cada um dos últimos 12 meses; `/copia/completa` baixa a mais nova, sem o lacrado. Tabela nova? Inclua em `TABELAS` e em `scripts/restaurar.mjs`.
+- Cópia de segurança: uma vez por dia, na carona de `/lembretes`, `src/lib/copias.ts` guarda no Vercel Blob privado (`BLOB_READ_WRITE_TOKEN`) um zip com as fotos e os dados de todos os casais, e à parte um `-lacrado.json` com senhas embaralhadas, bilhetes e provocações ainda fechados. Ficam as 14 últimas e a primeira de cada um dos últimos 12 meses. Ela é só para recuperar o sistema e não sai pelo site: `/copia/completa` monta na hora uma cópia só do próprio casal, com a planilha e sem o lacrado. Tabela nova? Inclua em `TABELAS`, em `SO_DO_CASAL` e em `scripts/restaurar.mjs`.
 - Conexão: `src/lib/conexao.mjs` serve ao site e aos scripts. Se o endereço for do Supabase, confere o certificado dele. O pooler em modo transação não guarda estado entre consultas: nada de `listen`, travas de sessão ou consultas com nome.
 - Sinal de vida: a Vercel chama `/acordar` a cada 4 horas, com o `CRON_SECRET`, e ele grava a hora em `sinal_de_vida`. O plano gratuito do Supabase pausa projetos com pouca atividade em 7 dias.
 - Tabela nova? Ligue o RLS nela. Um teste reclama se faltar.
-- Devolver uma cópia a um banco vazio: `npm run migrar` e depois `DATABASE_URL=... node scripts/restaurar.mjs copia.zip copia-lacrado.json`.
+- Devolver uma cópia a um banco vazio: `npm run migrar` e depois `DATABASE_URL=... node scripts/restaurar.mjs copia.zip copia-lacrado.json`. Cópias de antes de existirem vários casais também voltam.
 - Tela inicial: pote, um cartão "Para hoje" e a cartela. `assuntosDeHoje` (`src/lib/hoje.ts`) decide a ordem dos assuntos; o primeiro aparece com o cartão fechado. Os primeiros passos saem dos dados e somem quando terminam ou em "Não mostrar mais" (`usuarios.passos_fechados`).
 - Data do objetivo: colunas `prazo*` em `objetivo`, contas em `src/lib/prazo.ts`. Mudar a data recomeça a conta do ritmo; mudar só o valor, não.

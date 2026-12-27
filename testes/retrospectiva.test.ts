@@ -3,7 +3,7 @@ import { albuns, chegaramA, ordemDo, type Marco } from "@/lib/marcos";
 import { anoEmDestaque, anosComRetrospectiva, montarRetrospectiva } from "@/lib/retrospectiva";
 import { trofeusDe } from "@/lib/trofeus";
 
-const m = (dia: string, valor: number, usuarioId = 1) => ({ dia, valor, usuarioId, meta: 1000, hora: "12:00", numero: 1, parte: 0.1 });
+const m = (dia: string, valor: number, lado = 1) => ({ dia, valor, lado, meta: 1000, hora: "12:00", numero: 1, parte: 0.1 });
 const montar = (marcas: ReturnType<typeof m>[], ano = "2026", hoje = "2026-12-26", provocacoes: { ano: string; de: number; quantas: number }[] = []) =>
   montarRetrospectiva({ ano, hoje, marcas, provocacoes, trofeus: [trofeusDe(marcas, 1, null, hoje.slice(0, 7)), trofeusDe(marcas, 2, null, hoje.slice(0, 7))] });
 
@@ -36,7 +36,7 @@ describe("caminho do objetivo", () => {
     expect(ordemDo(100, 25)).toBeGreaterThan(ordemDo(0, 100));
   });
   it("separa os álbuns por objetivo, do mais novo ao mais antigo", () => {
-    const f = (base: number, parte: 25 | 50, objetivo: string): Marco => ({ id: `${base}${parte}`, base, parte, objetivo, usuarioId: 1, foto: "x", frase: "", dia: "2026-12-01" });
+    const f = (base: number, parte: 25 | 50, objetivo: string): Marco => ({ id: `${base}${parte}`, base, parte, objetivo, lado: 1, foto: "x", frase: "", dia: "2026-12-01" });
     expect(albuns([f(0, 50, "Praia"), f(0, 25, "Praia"), f(900, 25, "Sofá")]).map((a) => [a.objetivo, a.fotos.map((x) => x.parte)])).toEqual([["Sofá", [25]], ["Praia", [25, 50]]]);
   });
 });

@@ -1,6 +1,9 @@
 import pg from "pg";
 import { conexao } from "./conexao.mjs";
 
+/** SQL: as pessoas do casal que está em `$1`. Toda consulta do que é dos dois começa por aqui ou por `casal_id = $1`. */
+export const DO_CASAL = "(select id from usuarios where casal_id = $1)";
+
 const guardado = globalThis as unknown as { pool?: pg.Pool };
 
 export function banco(): pg.Pool {

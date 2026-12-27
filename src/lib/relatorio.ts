@@ -8,7 +8,7 @@ import { trofeusDe, type MarcaCompleta } from "./trofeus";
 export type Dados = {
   nomes: [string, string];
   registros: MarcaCompleta[]; // do mais antigo ao mais novo
-  cartelas: { usuarioId: number; numero: number; meta: number }[];
+  cartelas: { lado: number; numero: number; meta: number }[];
   objetivo: Pick<Objetivo, "nome" | "valor" | "base" | "prazo"> | null;
   apostas: Map<string, Pick<Aposta, "premio">>;
   retiradas: Retirada[];
@@ -49,7 +49,7 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
   const total = somar(registros);
   const mexeu = movimentos(retiradas, rendimentos);
   const pessoas = doisLados((id) => {
-    const meus = registros.filter((r) => r.usuarioId === id);
+    const meus = registros.filter((r) => r.lado === id);
     return { id, nome: nomes[id - 1], total: somar(meus), bolinhas: meus.length };
   });
 
@@ -62,7 +62,7 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
     const dupla = combinado ? { meta: combinado.meta, ...andamentoDaDupla(doMes, combinado) } : null;
     return {
       mes, total: soma, acumulado, bolinhas: doMes.length, encerrado: mes < mesAtual,
-      valores: doisLados((id) => somar(doMes.filter((r) => r.usuarioId === id))),
+      valores: doisLados((id) => somar(doMes.filter((r) => r.lado === id))),
       placar: calcularPlacar(doMes, IDS), premio: dupla ? null : (apostas.get(mes)?.premio ?? null),
       dupla: dupla && { meta: dupla.meta, bateu: dupla.bateu, falta: dupla.falta },
     };
@@ -73,8 +73,8 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
   const maiorDia = [...porDia].reduce<{ dia: string; valor: number } | null>((a, [dia, valor]) => (!a || valor > a.valor ? { dia, valor } : a), null);
 
   const minhasCartelas = cartelas.map((c) => {
-    const guardado = somar(registros.filter((r) => r.usuarioId === c.usuarioId && r.numero === c.numero));
-    return { ...c, nome: nomes[c.usuarioId - 1], guardado };
+    const guardado = somar(registros.filter((r) => r.lado === c.lado && r.numero === c.numero));
+    return { ...c, nome: nomes[c.lado - 1], guardado };
   });
   // Um segredo aparece no relatório quando alguém já descobriu.
   const todos = doisLados((id) => trofeusDe(registros, id, objetivo, mesAtual, mexeu, emDupla));
@@ -90,7 +90,7 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
   return {
     hoje, total, saldo: saldo(total, mexeu), rendeu: somar(rendimentos), pessoas, meses, maiorDia, trofeus,
     hora: new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).format(agora),
-    registros: registros.map((r) => ({ ...r, nome: nomes[r.usuarioId - 1] })),
+    registros: registros.map((r) => ({ ...r, nome: nomes[r.lado - 1] })),
     retiradas, rendimentos,
     // A diferença da última pode já ter sido acertada, anotando rendimento, retirada ou bolinha.
     conferencias: conferencias.map((c, i) => {
@@ -103,8 +103,8 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
     esteMes: meses[meses.length - 1],
     mesPassado: meses[meses.length - 2]?.total ?? 0,
     melhorMes: meses.reduce((a, m) => (m.total > a.total ? m : a)),
-    semana: DIAS.map((dia, i) => ({ dia, valores: doisLados((id) => somar(registros.filter((r) => r.usuarioId === id && diaDaSemana(r.dia) === i))) })),
-    valores: VALORES.map((valor) => ({ valor, quantas: doisLados((id) => registros.filter((r) => r.usuarioId === id && r.valor === valor).length) })),
+    semana: DIAS.map((dia, i) => ({ dia, valores: doisLados((id) => somar(registros.filter((r) => r.lado === id && diaDaSemana(r.dia) === i))) })),
+    valores: VALORES.map((valor) => ({ valor, quantas: doisLados((id) => registros.filter((r) => r.lado === id && r.valor === valor).length) })),
     placar: calcularPlacar(registros, IDS),
     objetivo: objetivo && {
       ...objetivo, guardado, falta,

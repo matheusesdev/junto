@@ -41,7 +41,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
     registros
       .por(`A${l}`, serial(x.dia), { ...linha, formato: "dd/mm/yyyy", h: "left" })
       .por(`B${l}`, serial("1970-01-01", x.hora) - 25569, { ...linha, formato: "hh:mm", h: "left", cor: APAGADO })
-      .por(`C${l}`, nomes[x.usuarioId - 1], { ...linha, negrito: true, cor: CORES[x.usuarioId - 1] })
+      .por(`C${l}`, nomes[x.lado - 1], { ...linha, negrito: true, cor: CORES[x.lado - 1] })
       .por(`D${l}`, x.valor, { ...numero, formato: REAIS })
       .por(`E${l}`, x.numero, { ...numero, formato: "0" })
       .por(`F${l}`, { f: i ? `F${l - 1}+D${l}` : `D${l}`, v: soma }, { ...numero, formato: REAIS, cor: APAGADO });
@@ -66,7 +66,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
     if (x.motivo.length > 40) retiradas.alturas.set(y, 32);
     retiradas
       .por(`A${y}`, serial(x.dia), { ...linha, formato: "dd/mm/yyyy" })
-      .por(`B${y}`, nomes[x.usuarioId - 1], { ...linha, negrito: true, cor: CORES[x.usuarioId - 1] })
+      .por(`B${y}`, nomes[x.lado - 1], { ...linha, negrito: true, cor: CORES[x.lado - 1] })
       .por(`C${y}`, x.motivo, { ...linha, quebra: true })
       .por(`D${y}`, x.doObjetivo ? "Objetivo" : "Outra coisa", { ...linha, cor: APAGADO })
       .por(`E${y}`, x.valor, { ...numero, formato: REAIS });
@@ -83,7 +83,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
     const y = topoRend + 2 + i;
     retiradas.pintar(`A${y}:E${y}`, linha)
       .por(`A${y}`, serial(x.dia), { ...linha, formato: "dd/mm/yyyy" })
-      .por(`B${y}`, nomes[x.usuarioId - 1], { ...linha, negrito: true, cor: CORES[x.usuarioId - 1] })
+      .por(`B${y}`, nomes[x.lado - 1], { ...linha, negrito: true, cor: CORES[x.lado - 1] })
       .por(`E${y}`, x.valor, { ...numero, formato: REAIS });
   });
   const topoConf = fimRend + 2;
@@ -95,7 +95,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
     const y = topoConf + 2 + i;
     retiradas
       .por(`A${y}`, serial(x.dia), { ...linha, formato: "dd/mm/yyyy" })
-      .por(`B${y}`, nomes[x.usuarioId - 1], { ...linha, negrito: true, cor: CORES[x.usuarioId - 1] })
+      .por(`B${y}`, nomes[x.lado - 1], { ...linha, negrito: true, cor: CORES[x.lado - 1] })
       .por(`C${y}`, x.resultado, linha)
       .por(`D${y}`, x.esperado, { ...numero, formato: REAIS })
       .por(`E${y}`, x.valor, { ...numero, formato: REAIS });
@@ -151,7 +151,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   for (const c of r.cartelas) {
     const d: Estilo = { ...numero, formato: REAIS };
     detalhes
-      .por(`A${l}`, nomes[c.usuarioId - 1], { ...linha, negrito: true, cor: CORES[c.usuarioId - 1] })
+      .por(`A${l}`, nomes[c.lado - 1], { ...linha, negrito: true, cor: CORES[c.lado - 1] })
       .por(`B${l}`, c.numero, { ...linha, formato: '0"ª cartela"', h: "left" })
       .por(`C${l}`, c.meta, d)
       .por(`D${l}`, { f: `SUMIFS(${col("D")},${col("C")},A${l},${col("E")},B${l})`, v: c.guardado }, d)

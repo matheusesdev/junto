@@ -26,27 +26,27 @@ import { trofeusDe } from "@/lib/trofeus";
 export default async function Dentro({ children }: { children: ReactNode }) {
   const { eu, par, pessoas } = await casal();
   // Antes dos dados: se algo mudar no meio, a próxima checagem percebe.
-  const agora = await versao();
+  const agora = await versao(eu.casal);
   const hoje = hojeAqui();
   const mesAtual = hoje.slice(0, 7);
   const mesPassado = mesAnterior(mesAtual);
   const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto, rendeu, emDupla, cartas] = await Promise.all([
-    retiradas(), desafioVisto(eu.id), bolinhasNoPote(MAXIMO), situacaoDe(eu.id), todasAsMarcas(), objetivoAtual(),
-    dadosProvocar(eu, par), naoVistas(eu.id), faltaVerMes(eu.id, mesPassado), apostas(), trofeusErguidos(eu.id), marcos(), marcoVisto(eu.id), rendimentos(), duplas(), bilhetes(eu),
+    retiradas(eu.casal), desafioVisto(eu.id), bolinhasNoPote(eu.casal, MAXIMO), situacaoDe(eu.id), todasAsMarcas(eu.casal), objetivoAtual(eu.casal),
+    dadosProvocar(eu, par), naoVistas(eu), faltaVerMes(eu.id, mesPassado), apostas(eu.casal), trofeusErguidos(eu.id), marcos(eu.casal), marcoVisto(eu.id), rendimentos(eu.casal), duplas(eu.casal), bilhetes(eu),
   ]);
   const partes: [number, number] = [0, 0];
-  for (const m of marcas) partes[m.usuarioId - 1] += m.valor;
+  for (const m of marcas) partes[m.lado - 1] += m.valor;
   const juntos = partes[0] + partes[1];
   const mexeu = movimentos(saidas, rendeu);
   const retirado = saidas.reduce((a, s) => a + s.valor, 0);
   const rendido = rendeu.reduce((a, r) => a + r.valor, 0);
-  const trofeus = trofeusDe(marcas, eu.id, objetivo, mesAtual, mexeu, emDupla);
+  const trofeus = trofeusDe(marcas, eu.lado, objetivo, mesAtual, mexeu, emDupla);
   const ganhos = trofeus.filter((t) => t.ganhou);
 
   const surpresas: Surpresa[] = chegaram.map((p) => ({ tipo: "provocacao", qual: p.id, texto: p.texto }));
   const fim = faltaMes && par ? campeoes(marcas, [1, 2], mesAtual, emDupla).find((c) => c.mes === mesPassado) : undefined;
   if (fim) {
-    const nome = (id: number) => (id === eu.id ? eu.nome : par!.nome);
+    const nome = (lado: number) => (lado === eu.lado ? eu.nome : par!.nome);
     const premio = fim.lider && premios.get(mesPassado)?.premio;
     surpresas.push({
       tipo: "mes", qual: mesPassado, mes: nomeDoMes(mesPassado).toLowerCase().split(" ")[0],
@@ -79,14 +79,14 @@ export default async function Dentro({ children }: { children: ReactNode }) {
     surpresas.push({ tipo: "marco", qual: String(ordemDo(objetivo.base, parte)), texto: objetivo.nome, parte, temFoto: fotos.some((f) => f.base === objetivo.base && f.parte === parte) });
   const fraseDaData = objetivo?.prazo && fraseDoPrazo(andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle!, hoje), objetivo.prazo.ate);
   // Um bilhete só aparece depois que chegaram ao ponto dele.
-  if (par) for (const c of cartas) if (c.de !== eu.id && c.chegou && !c.lido) surpresas.push({ tipo: "bilhete", qual: c.id, texto: c.texto!, parte: c.parte, quando: c.dia.split("-").reverse().join("/") });
+  if (par) for (const c of cartas) if (c.de !== eu.lado && c.chegou && !c.lido) surpresas.push({ tipo: "bilhete", qual: c.id, texto: c.texto!, parte: c.parte, quando: c.dia.split("-").reverse().join("/") });
   return (
     <div className="ct-app cf-app">
       <Navegacao versao={agora} />
       <RenovarAvisos />
       <div className="ct-meio">
         <Topo />
-        <Juntos eu={eu.id} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} saldo={noPote} retirado={retirado} rendeu={rendido} emDupla={emDupla.has(mesAtual)} {...pote}>
+        <Juntos eu={eu.lado} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} saldo={noPote} retirado={retirado} rendeu={rendido} emDupla={emDupla.has(mesAtual)} {...pote}>
           {juntos === 0 ? (
             <p className="ct-sub">Marque a primeira bolinha: ela cai no pote.</p>
           ) : (
@@ -120,7 +120,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
         </Juntos>
         <Palco>{children}</Palco>
       </div>
-      {situacao.temCartela && <Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.usuarioId === par.id && m.dia === hoje) ? par.nome : null} />}
+      {situacao.temCartela && <Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} />}
       <Cerimonia novos={ganhos.filter((t) => !erguidos.has(t.chave))} eu={eu.nome} tem={ganhos.length} ao={trofeus.length} provocar={provocar} />
       <Surpresas lista={surpresas} provocar={provocar} />
     </div>

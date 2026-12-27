@@ -6,7 +6,7 @@ import { campeoes, gerarBolinhas } from "@/lib/regras";
 
 const b = (...valores: number[]) => valores.map((valor, i) => ({ id: String(i), valor, marcada: false }));
 const soma = (l: { valor: number }[]) => l.reduce((a, x) => a + x.valor, 0);
-const m = (dia: string, valor: number, usuarioId = 1) => ({ dia, valor, usuarioId, meta: 1000 });
+const m = (dia: string, valor: number, lado = 1) => ({ dia, valor, lado, meta: 1000 });
 
 describe("dinheiro extra", () => {
   it("fecha a soma mesmo quando pegar sempre a maior não fecharia", () => {
@@ -52,7 +52,7 @@ describe("mês em dupla", () => {
 });
 
 it("rendimento entra no pote e no objetivo; gasto no objetivo não baixa o objetivo", () => {
-  const base = { usuarioId: 1, hora: "10:00", motivo: "x" };
+  const base = { lado: 1, hora: "10:00", motivo: "x" };
   const mv = movimentos([{ ...base, id: "1", valor: 80, doObjetivo: true, dia: "2026-12-02" }], [{ ...base, id: "1", valor: 30, dia: "2026-12-01" }]);
   expect(mv.map((x) => x.valor)).toEqual([-30, 80]);
   expect([saldo(200, mv), paraObjetivo(200, 50, mv)]).toEqual([150, 180]);

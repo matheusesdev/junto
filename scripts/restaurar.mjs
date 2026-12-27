@@ -5,7 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import pg from "pg";
 import { conexao } from "../src/lib/conexao.mjs";
 
-const ORDEM = ["usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla"];
+const ORDEM = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla"];
 
 export async function restaurar(cliente, zip, lacrado) {
   const arquivos = unzipSync(zip);
@@ -14,6 +14,13 @@ export async function restaurar(cliente, zip, lacrado) {
   dados.usuarios = dados.usuarios.map((u) => ({ ...u, ...senhas.get(u.id) }));
   for (const t of ["bilhetes", "provocacoes"]) dados[t] = [...dados[t], ...lacrado[t]];
   for (const t of ["objetivo", "marcos"]) for (const l of dados[t]) if (l.foto) l.foto = "\\x" + Buffer.from(arquivos[l.foto]).toString("hex");
+  // Cópia de antes de existirem vários casais: era um só, e o número da pessoa era o lado dela.
+  if (!dados.casais) {
+    dados.casais = [{ id: 1, criado_em: dados.usuarios.map((u) => u.criado_em).sort()[0] }];
+    dados.usuarios = dados.usuarios.map((u) => ({ ...u, casal_id: 1, lado: u.id }));
+    dados.objetivo = dados.objetivo.map(({ id: _, ...o }) => ({ ...o, casal_id: 1 }));
+    for (const t of ["apostas", "marcos", "meses_em_dupla"]) dados[t] = dados[t].map((l) => ({ ...l, casal_id: 1 }));
+  }
   await cliente.query("begin");
   try {
     const { rows } = await cliente.query("select count(*)::int as n from usuarios");

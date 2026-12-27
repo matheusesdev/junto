@@ -1,12 +1,18 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
+import type { PoolClient } from "pg";
 import { banco, transacao } from "./banco";
 
 const derivar = promisify(scrypt) as (senha: string, sal: Buffer, tamanho: number) => Promise<Buffer>;
 const DIAS_DE_SESSAO = 90;
 const FALHAS_ATE_BLOQUEAR = 8;
 
-export type Usuario = { id: number; nome: string };
+/** `lado` é 1 ou 2: a cor e a ordem da pessoa nas telas do casal. `id` é da pessoa no sistema inteiro. */
+export type Lado = 1 | 2;
+export type Usuario = { id: number; nome: string; casal: number; lado: Lado };
+/** O bastante para saber quem age e em qual casal. */
+export type Eu = Pick<Usuario, "id" | "casal">;
+const PESSOA = 'u.id, u.nome, u.casal_id as casal, u.lado';
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string };
 
 const sha = (texto: string) => createHash("sha256").update(texto).digest();
@@ -22,6 +28,26 @@ async function confere(senha: string, hash: string): Promise<boolean> {
   return timingSafeEqual(await derivar(senha, sal, 64), chave);
 }
 
+/** Coloca a pessoa num casal que já existe, no lado livre, ou começa um casal novo. Devolve null se ele já tem os dois. */
+export async function porNoCasal(c: PoolClient, casal: number | null, d: { nome: string; login: string; senhaHash: string }): Promise<Usuario | null> {
+  const doCasal = casal ?? (await c.query<{ id: number }>("insert into casais default values returning id")).rows[0].id;
+  await travarCasal(c, doCasal); // duas pessoas entrando ao mesmo tempo
+  const { rows } = await c.query<Usuario>(
+    `insert into usuarios as u (nome, login, senha_hash, casal_id, lado)
+     select $2, $3, $4, $1, min(l) from unnest(array[1, 2]) l
+      where not exists (select 1 from usuarios where casal_id = $1 and lado = l) having count(*) > 0
+     returning ${PESSOA}`,
+    [doCasal, d.nome, d.login, d.senhaHash],
+  );
+  return rows[0] ?? null;
+}
+
+/** Uma mudança de cada vez no que é dos dois, até o fim da transação. Os outros casais não esperam. */
+export async function travarCasal(c: PoolClient, casal: number): Promise<void> {
+  await c.query("select 1 from casais where id = $1 for no key update", [casal]);
+}
+
+/** Por enquanto o código do site só completa o primeiro casal. */
 export async function criarConta(d: {
   nome: string;
   login: string;
@@ -41,12 +67,10 @@ export async function criarConta(d: {
   const hash = await gerarHash(d.senha);
   return transacao(async (c) => {
     await c.query("lock table usuarios in share row exclusive mode"); // duas criações ao mesmo tempo
-    const { rows } = await c.query<{ id: number; login: string }>("select id, login from usuarios");
+    const { rows } = await c.query<{ login: string; casal: number }>("select login, casal_id as casal from usuarios");
     if (rows.length >= 2) return { ok: false, erro: "As duas contas já foram criadas. Entre com a sua." };
     if (rows.some((u) => u.login === login)) return { ok: false, erro: "Esse usuário já existe. Escolha outro." };
-    const id = rows.some((u) => u.id === 1) ? 2 : 1;
-    await c.query("insert into usuarios (id, nome, login, senha_hash) values ($1, $2, $3, $4)", [id, nome, login, hash]);
-    return { ok: true, valor: { id, nome } };
+    return { ok: true, valor: (await porNoCasal(c, rows[0]?.casal ?? null, { nome, login, senhaHash: hash }))! };
   });
 }
 
@@ -55,9 +79,9 @@ let hashFalso: Promise<string> | undefined;
 export async function autenticar(loginDigitado: string, senha: string): Promise<Resultado<Usuario>> {
   const errado = { ok: false, erro: "Usuário ou senha incorretos." } as const;
   if (senha.length > 200) return errado;
-  const { rows } = await banco().query<{ id: number; nome: string; senha_hash: string; bloqueado: boolean }>(
-    `select id, nome, senha_hash, coalesce(bloqueado_ate > now(), false) as bloqueado
-       from usuarios where login = $1`,
+  const { rows } = await banco().query<Usuario & { senha_hash: string; bloqueado: boolean }>(
+    `select ${PESSOA}, senha_hash, coalesce(bloqueado_ate > now(), false) as bloqueado
+       from usuarios u where login = $1`,
     [loginDigitado.trim().toLowerCase()],
   );
   const u = rows[0];
@@ -78,7 +102,7 @@ export async function autenticar(loginDigitado: string, senha: string): Promise<
     return errado;
   }
   await banco().query("update usuarios set falhas = 0, bloqueado_ate = null where id = $1", [u.id]);
-  return { ok: true, valor: { id: u.id, nome: u.nome } };
+  return { ok: true, valor: { id: u.id, nome: u.nome, casal: u.casal, lado: u.lado } };
 }
 
 export async function abrirSessao(usuarioId: number): Promise<{ token: string; expiraEm: Date }> {
@@ -95,7 +119,7 @@ export async function abrirSessao(usuarioId: number): Promise<{ token: string; e
 
 export async function usuarioDaSessao(token: string): Promise<Usuario | null> {
   const { rows } = await banco().query<Usuario>(
-    `select u.id, u.nome from sessoes s join usuarios u on u.id = s.usuario_id
+    `select ${PESSOA} from sessoes s join usuarios u on u.id = s.usuario_id
       where s.token_hash = $1 and s.expira_em > now()`,
     [hashDoToken(token)],
   );
@@ -107,7 +131,10 @@ export async function fecharSessao(token: string): Promise<void> {
 }
 
 export async function parceiroDe(usuarioId: number): Promise<Usuario | null> {
-  const { rows } = await banco().query<Usuario>("select id, nome from usuarios where id <> $1", [usuarioId]);
+  const { rows } = await banco().query<Usuario>(
+    `select ${PESSOA} from usuarios u join usuarios eu on eu.casal_id = u.casal_id and eu.id <> u.id where eu.id = $1`,
+    [usuarioId],
+  );
   return rows[0] ?? null;
 }
 
@@ -141,8 +168,8 @@ export async function trocarSenha(d: { login: string; codigo: string; senha: str
   const hash = await gerarHash(d.senha);
   return transacao(async (c) => {
     const { rows } = await c.query<Usuario>(
-      `update usuarios set senha_hash = $3, recuperacao_hash = null, falhas = 0, bloqueado_ate = null
-        where login = $1 and recuperacao_hash = $2 returning id, nome`,
+      `update usuarios u set senha_hash = $3, recuperacao_hash = null, falhas = 0, bloqueado_ate = null
+        where login = $1 and recuperacao_hash = $2 returning ${PESSOA}`,
       [login, resumo, hash],
     );
     if (!rows[0]) return errado;
