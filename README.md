@@ -97,7 +97,7 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 
 - **PDF** com resumo, gráficos, placares, troféus e todos os registros.
 - **Planilha do Excel** com um painel de gráficos e fórmulas que somam a folha de registros.
-- **Cópia de segurança mensal** automática, com um script para devolver tudo a um banco vazio.
+- **Cópia de segurança diária** automática, com um script para devolver tudo a um banco vazio.
 
 ### No escuro e no computador
 
@@ -116,7 +116,7 @@ flowchart LR
   A -->|"consulta /novidades a cada 2,5 s"| B
   D["Agendador, de hora em hora"] -->|"/lembretes"| B
   B -->|Web Push| A
-  B -->|cópia mensal| E[("Armazenamento privado")]
+  B -->|cópia diária| E[("Armazenamento privado")]
 ```
 
 | Parte | Escolha | Por quê |
@@ -163,11 +163,11 @@ Preencha o `.env.local`:
 
 | Variável | Para quê | Obrigatória |
 | --- | --- | --- |
-| `DATABASE_URL` | Endereço do Postgres | Sim |
+| `DATABASE_URL` | Endereço do Postgres. No Supabase, o do *transaction pooler* (porta 6543) | Sim |
 | `CODIGO_CONVITE` | Código pedido para criar as duas contas | Sim |
 | `VAPID_PUBLICA` e `VAPID_PRIVADA` | Avisos no celular | Não |
-| `CRON_SECRET` | Protege a chamada de hora em hora | Para os lembretes e a cópia mensal |
-| `BLOB_READ_WRITE_TOKEN` | Cópia mensal no Vercel Blob | Não |
+| `CRON_SECRET` | Protege a chamada de hora em hora | Para os lembretes, a cópia diária e o sinal de vida do banco |
+| `BLOB_READ_WRITE_TOKEN` | Cópia diária no Vercel Blob | Não |
 
 Crie as tabelas, com o mesmo endereço do banco:
 
@@ -189,7 +189,7 @@ Para publicar uma cópia sua, troque também o endereço em `src/lib/avisos.ts`.
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 90 testes: montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 92 testes: montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
@@ -199,6 +199,7 @@ Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam 
 - As senhas são guardadas com `scrypt` e sal próprio. As sessões ficam no banco só como resumo criptográfico.
 - Tentativas seguidas de senha errada bloqueiam a entrada por 5 minutos.
 - As notificações de provocação não trazem o texto.
+- As tabelas ficam fechadas para a porta pública de dados do Supabase (RLS ligado, sem permissões).
 - A cópia de segurança separa as senhas embaralhadas e os bilhetes fechados num arquivo à parte.
 
 ## Créditos

@@ -1,12 +1,12 @@
 import pg from "pg";
+import { conexao } from "./conexao.mjs";
 
 const guardado = globalThis as unknown as { pool?: pg.Pool };
 
 export function banco(): pg.Pool {
   if (!guardado.pool) {
-    if (!process.env.DATABASE_URL) throw new Error("Falta a variável DATABASE_URL");
     guardado.pool = new pg.Pool({
-      connectionString: process.env.DATABASE_URL,
+      ...conexao(process.env.DATABASE_URL),
       max: 5,
       connectionTimeoutMillis: 10_000,
     });

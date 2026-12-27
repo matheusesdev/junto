@@ -7,6 +7,7 @@ import { bolinhasNoPote, cartelaAtual, criarCartela, definirMarca, definirMarcas
 import * as d from "@/lib/dinheiro";
 import * as j from "@/lib/jogo";
 import * as b from "@/lib/bilhetes";
+import { acordar } from "@/lib/acordar";
 import { copiarSeFalta, lacradoDe, TABELAS } from "@/lib/copias";
 import { esconderPassos, sobrePassos } from "@/lib/passos";
 import { combinar, descombinar, duplas } from "@/lib/dupla";
@@ -22,7 +23,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "009_supabase"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     await banco().query("truncate usuarios, sessoes, cartelas, bolinhas, objetivo, copias, bilhetes restart identity cascade");
@@ -111,6 +112,13 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     await d.retirar({ id: 1 }, { valor: 150, motivo: "x", doObjetivo: false });
     expect((await b.bilhetes({ id: 2 }))[0]).toMatchObject({ lido: true, texto: "mudei" }); // aberto continua aberto
   });
+  it("banco: toda tabela fechada para acesso de fora, e o sinal de vida fica anotado", async () => {
+    const { rows } = await banco().query("select relname from pg_class where relkind = 'r' and relnamespace = current_schema()::regnamespace and not relrowsecurity");
+    expect(rows).toEqual([]);
+    const antes = await acordar(), depois = await acordar();
+    expect(depois.getTime()).toBeGreaterThan(antes.getTime());
+    expect((await banco().query("select count(*)::int as n from sinal_de_vida")).rows[0].n).toBe(1);
+  });
   it("mês em dupla: combina, muda, desfaz só no prazo, e suspende a aposta", async () => {
     const ok = async (mes: string, meta: number, hoje: string) => (await combinar({ id: 1 }, { mes, meta }, hoje)).ok;
     expect([await ok("2026-12", 300, "2026-12-06"), await ok("2027-02", 300, "2026-12-06"), await ok("2027-01", 49, "2026-12-06"), await ok("2027-01", NaN, "2026-12-06")]).toEqual([false, false, false, false]);
@@ -123,7 +131,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     await combinar({ id: 1 }, { mes, meta: 300 }, `${mes}-01`);
     expect((await j.apostar({ id: 1, nome: "ana" }, "paga o jantar")).ok).toBe(false);
   });
-  it("cópia: uma por mês, guarda as lacradas à parte e volta igual para um banco vazio", async () => {
+  it("cópia: uma por dia, guarda as lacradas à parte e volta igual para um banco vazio", async () => {
     const cofre = new Map<string, Uint8Array>();
     const guardar = { guardar: async (n: string, x: Uint8Array) => void cofre.set(n, x), apagar: async (l: string[]) => l.forEach((n) => cofre.delete(n)) };
     const planilha = async () => new Uint8Array([1, 2, 3]);
@@ -140,7 +148,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     // Falhou no meio: não conta como feita.
     await expect(copiarSeFalta({ ...guardar, guardar: async () => { throw new Error("fora do ar"); } }, planilha, new Date("2026-12-26T15:00:00Z"))).rejects.toThrow();
     const arquivo = (await em("2026-12-26"))!;
-    expect([arquivo, await em("2026-12-31"), await em("2027-01-01")]).toEqual(["copias/2026-12-26.zip", null, "copias/2027-01-01.zip"]);
+    expect([arquivo, await em("2026-12-26"), await em("2026-12-27")]).toEqual(["copias/2026-12-26.zip", null, "copias/2026-12-27.zip"]);
     const zip = cofre.get(arquivo)!, lacrado = JSON.parse(strFromU8(cofre.get(lacradoDe(arquivo))!));
     const dentro = unzipSync(zip);
     expect(Object.keys(dentro).sort()).toEqual(["dados.json", "fotos/caminho-0-25.jpg", "fotos/objetivo.jpg", "junto.xlsx", "leia-me.txt"]);
@@ -158,11 +166,13 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect(await foto()).toEqual(antes);
     expect((await autenticar("ana", "senha-boa-1")).ok).toBe(true);
     expect((await d.retirar({ id: 1 }, { valor: 5, motivo: "depois", doObjetivo: false })).ok).toBe(true); // a numeração continua
-    // Ficam só as doze últimas. (O banco devolvido não conhece as cópias antigas.)
+    // Ficam as 14 últimas e a primeira de cada um dos 12 últimos meses. (O banco devolvido não conhece as cópias antigas.)
     cofre.clear();
-    const primeira = await em("2027-02-01");
-    for (let i = 2; i <= 15; i++) await em(new Date(Date.UTC(2027, i, 1)).toISOString().slice(0, 10));
-    expect([cofre.size, cofre.has(primeira!)]).toEqual([24, false]);
+    for (let i = 0; i < 40; i++) await em(new Date(Date.UTC(2027, 1, 1 + i)).toISOString().slice(0, 10)); // até 12 de março
+    const zips = () => [...cofre.keys()].filter((n) => n.endsWith(".zip")).map((n) => n.slice(7, 17)).sort();
+    expect([zips().length, zips()[0], zips()[1], cofre.size]).toEqual([15, "2027-02-01", "2027-02-27", 30]);
+    for (let i = 3; i <= 16; i++) await em(new Date(Date.UTC(2027, i, 5)).toISOString().slice(0, 10)); // um por mês, até maio de 2028
+    expect([zips().length, zips()[0]]).toEqual([14, "2027-04-05"]);
   });
 
   it("objetivo: valida, mantém a foto e só recomeça depois de alcançado", async () => {
