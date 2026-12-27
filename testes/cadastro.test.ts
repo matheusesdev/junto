@@ -12,6 +12,7 @@ import type { Carta } from "@/lib/email";
 import { relatar, type Relato } from "@/lib/relato";
 import { definirObjetivo, objetivoAtual } from "@/lib/jogo";
 import { pessoa, SENHA } from "./pessoa";
+const REDE = "203.0.113.50";
 
 const url = process.env.DATABASE_URL_TESTE ?? "";
 const FORTE = "girassol na janela";
@@ -52,7 +53,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     const juntos = await Promise.all([confirmar(t, codigo()), confirmar(t, ` ${codigo().slice(0, 3)} ${codigo().slice(3)} `)]);
     expect(juntos.filter((r) => r.ok)).toHaveLength(1);
     expect(await contas()).toBe(1);
-    expect((await autenticar("EVA@exemplo.com", FORTE)).ok).toBe(true);
+    expect((await autenticar("EVA@exemplo.com", FORTE, REDE)).ok).toBe(true);
     // A senha pura não fica em lugar nenhum.
     expect(JSON.stringify((await banco().query("select * from usuarios")).rows)).not.toContain(FORTE);
   });
@@ -112,19 +113,19 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect((await parceiroDe(solta.id))?.cor).toBeNull();
   });
   it("entrada: a recusa é igual com conta, sem conta e com a conta bloqueada", async () => {
-    const eva = await criar("eva@exemplo.com");
-    const sem = await autenticar("ninguem@exemplo.com", "errada");
-    for (let i = 0; i < 9; i++) expect(await autenticar("eva@exemplo.com", "errada")).toEqual(sem);
-    expect(await autenticar("eva@exemplo.com", FORTE)).toEqual(sem); // bloqueada, nem a certa entra
-    await banco().query("update usuarios set bloqueado_ate = null where id = $1", [eva.id]);
-    expect((await autenticar("eva@exemplo.com", FORTE)).ok).toBe(true);
+    await criar("eva@exemplo.com");
+    const sem = await autenticar("ninguem@exemplo.com", "errada", REDE);
+    for (let i = 0; i < 9; i++) expect(await autenticar("eva@exemplo.com", "errada", REDE)).toEqual(sem);
+    expect(await autenticar("eva@exemplo.com", FORTE, REDE)).toEqual(sem); // bloqueada, nem a certa entra
+    await banco().query("update tentativas set em = em - interval '6 minutes'");
+    expect((await autenticar("eva@exemplo.com", FORTE, REDE)).ok).toBe(true);
     // Esqueci a senha: mesma resposta ao pedir, ao errar e ao pedir outro código.
     const passo = async (email: string) => {
-      const p = await pedirSenha(email, mandar);
+      const p = await pedirSenha(email, REDE, mandar);
       if (!p.ok || !("valor" in p)) throw new Error("pedido");
       const dadas = await Promise.all(Array.from({ length: 6 }, () => confirmar(p.valor, "abc123456".replace(/\D/g, ""), { senha: "abacaxi com hortela", confirmaSenha: "abacaxi com hortela" })));
       await passaUmMinuto();
-      const outro = await reenviar(p.valor, mandar);
+      const outro = await reenviar(p.valor, REDE, mandar);
       return JSON.stringify([dadas.map((x) => !x.ok && x.erro).sort(), outro.ok, typeof outro.entregar]);
     };
     expect(await passo("eva@exemplo.com")).toBe(await passo("ninguem@exemplo.com"));
@@ -135,7 +136,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect(await faltam()).toBe(10);
     await banco().query("update confirmacoes set expira_em = now() + interval '1 minute'");
     await passaUmMinuto();
-    expect([(await reenviar(t, mandar)).ok, await faltam()]).toEqual([true, 10]);
+    expect([(await reenviar(t, REDE, mandar)).ok, await faltam()]).toEqual([true, 10]);
   });
   it("trocar a senha: pede a atual, sai dos outros aparelhos e mata códigos pedidos antes", async () => {
     const eva = await criar("eva@exemplo.com"), nova = "abacaxi com hortela";
@@ -143,10 +144,46 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     const mudar = (senhaAtual: string, senha = nova) => mudarSenha(eva.id, { senhaAtual, senha, confirmaSenha: senha }, aqui.token);
     expect(await mudar("errada")).toMatchObject({ ok: false, campo: "senhaAtual" });
     expect([await mudar(FORTE, "12345678"), await mudar(FORTE, FORTE)]).toMatchObject([{ campo: "senha" }, { campo: "senha" }]);
-    await pedirSenha("eva@exemplo.com", mandar);
+    await pedirSenha("eva@exemplo.com", REDE, mandar);
     expect(await mudar(FORTE)).toEqual({ ok: true, valor: { email: "eva@exemplo.com" } });
     expect([(await usuarioDaSessao(aqui.token))?.id, await usuarioDaSessao(outro.token), (await banco().query("select 1 from confirmacoes")).rowCount]).toEqual([eva.id, null, 0]);
-    expect([(await autenticar("eva@exemplo.com", FORTE)).ok, (await autenticar("eva@exemplo.com", nova)).ok]).toEqual([false, true]);
+    expect([(await autenticar("eva@exemplo.com", FORTE, REDE)).ok, (await autenticar("eva@exemplo.com", nova, REDE)).ok]).toEqual([false, true]);
+  });
+  it("errar a senha de alguém trava quem errou, e não o dono da conta", async () => {
+    const eva = await criar("eva@exemplo.com"), entra = async (rede: string, senha = FORTE) => (await autenticar("eva@exemplo.com", senha, rede)).ok;
+    for (let i = 0; i < 8; i++) await entra("198.51.100.1", "errada");
+    expect([await entra("198.51.100.1"), await entra(REDE)]).toEqual([false, true]);
+    // De muitas redes ao mesmo tempo, a conta para de aceitar tentativas de fora; quem já está dentro continua confirmando a senha.
+    for (let r = 0; r < 24; r++) for (let i = 0; i < 8; i++) await entra(`198.51.100.${r + 10}`, "errada");
+    expect([await entra(REDE), (await mudarSenha(eva.id, { senhaAtual: FORTE, senha: "abacaxi com hortela", confirmaSenha: "abacaxi com hortela" }, "x")).ok]).toEqual([false, true]);
+    expect(await entra(REDE, "abacaxi com hortela")).toBe(true); // senha nova, contagem nova
+  }, 60_000);
+  it("de fora, ninguém gasta os pedidos de senha nova do dono", async () => {
+    await criar("eva@exemplo.com");
+    const pede = async (rede: string) => (await pedirSenha("eva@exemplo.com", rede, mandar)).ok;
+    for (let i = 0; i < 5; i++) await pedir("eva@exemplo.com"); // cadastros com o e-mail dela
+    for (let i = 0; i < 5; i++) expect(await pede("198.51.100.1")).toBe(true);
+    expect([await pede("198.51.100.1"), await pede(REDE)]).toEqual([false, true]);
+    for (let i = 0; i < 9; i++) await pede(`198.51.100.${i + 2}`);
+    expect(await pede("198.51.100.99")).toBe(false); // e a caixa dela também não enche
+  });
+  it("uma conta não gasta os e-mails de todos, e a senha nova tem os últimos do dia", async () => {
+    const eva = await criar("eva@exemplo.com");
+    const troca = (n: number) => pedirTrocaDeEmail(eva, { email: `e${n}@exemplo.com`, confirmaEmail: `e${n}@exemplo.com`, senha: FORTE }, mandar);
+    for (let i = 0; i < 5; i++) expect((await troca(i)).ok).toBe(true);
+    const antes = caixa.length;
+    expect([(await troca(6)).ok, caixa.length]).toEqual([false, antes]);
+    await banco().query("insert into envios (para, de_verdade) select 'x' || i, true from generate_series(1, 350) i");
+    expect([(await pedir("rui@exemplo.com")).ok, (await pedirSenha("eva@exemplo.com", REDE, mandar)).ok]).toEqual([false, true]);
+    await banco().query("insert into envios (para, de_verdade) select 'y' || i, true from generate_series(1, 100) i");
+    expect((await pedirSenha("eva@exemplo.com", REDE, mandar)).ok).toBe(false);
+  });
+  it("os e-mails de cada rede contam pelo dia, e não pela hora", async () => {
+    expect(await cabeMais("cartas", REDE, 1)).toBe(true);
+    await banco().query("update tentativas set em = now() - interval '23 hours'");
+    expect(await cabeMais("cartas", REDE, 1)).toBe(false);
+    await banco().query("update tentativas set em = now() - interval '25 hours'");
+    expect(await cabeMais("cartas", REDE, 1)).toBe(true);
   });
   it("limite por rede: conta certo mesmo com pedidos juntos, e não guarda o endereço", async () => {
     const r = await Promise.all(Array.from({ length: 9 }, () => cabeMais("entrada", "203.0.113.7", 5)));
@@ -161,7 +198,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     const eva = await criar("eva@exemplo.com");
     expect((await mudarNome(eva.id, { nome: "Eva", sobrenome: "1" }))?.campo).toBe("sobrenome");
     expect(await mudarNome(eva.id, { nome: "Evinha", sobrenome: "Reis" })).toBeNull();
-    await pedirSenha("eva@exemplo.com", mandar);
+    await pedirSenha("eva@exemplo.com", REDE, mandar);
     expect((await apagarConta(eu(eva), "errada")).ok).toBe(false);
     const r = await Promise.all([apagarConta(eu(eva), FORTE), apagarConta(eu(eva), FORTE)].map((p) => p.catch(() => ({ ok: false }))));
     expect(r.filter((x) => x.ok)).toHaveLength(1);
@@ -173,9 +210,9 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     const primeiro = codigo();
     await Promise.all(Array.from({ length: 12 }, () => confirmar(t, errado())));
     expect((await confirmar(t, primeiro)).ok).toBe(false);
-    expect((await reenviar(t, mandar)).ok).toBe(false); // ainda não passou um minuto
+    expect((await reenviar(t, REDE, mandar)).ok).toBe(false); // ainda não passou um minuto
     await passaUmMinuto();
-    expect((await reenviar(t, mandar)).ok).toBe(true);
+    expect((await reenviar(t, REDE, mandar)).ok).toBe(true);
     if (codigo() !== primeiro) expect((await confirmar(t, primeiro)).ok).toBe(false);
     expect((await confirmar(t, codigo())).ok).toBe(true);
   });
@@ -194,7 +231,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     const { rows } = await banco().query("select serve, dados from confirmacoes");
     expect(rows).toEqual([{ serve: false, dados: null }]);
     expect((await confirmar(t, "000000")).ok).toBe(false);
-    expect((await autenticar("eva@exemplo.com", FORTE)).ok && eva.nome).toBe("Eva");
+    expect((await autenticar("eva@exemplo.com", FORTE, REDE)).ok && eva.nome).toBe("Eva");
   });
   it("dois cadastros do mesmo e-mail ao mesmo tempo criam uma conta só", async () => {
     const a = await token(pedir("eva@exemplo.com")), ca = codigo();
@@ -273,7 +310,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     const r = await Promise.all([aceitarPeloEmail({ ...dados, ...c }), aceitarPeloEmail({ ...dados, ...c })]);
     expect(r.filter((x) => x.ok)).toHaveLength(1);
     expect(await parceiroDe(eva.id)).toMatchObject({ nome: "Gil", casal: eva.casal, lado: 2 });
-    expect([(await autenticar("gil@exemplo.com", FORTE)).ok, await conviteDe(eva.casal)]).toEqual([true, null]);
+    expect([(await autenticar("gil@exemplo.com", FORTE, REDE)).ok, await conviteDe(eva.casal)]).toEqual([true, null]);
     expect(await aceitou((await parceiroDe(eva.id))!.id)).toBe(true);
   });
   it("convite por e-mail: mandar de novo mantém o link, trocar de e-mail derruba o antigo", async () => {
@@ -339,15 +376,15 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     const eva = await criar("eva@exemplo.com");
     const sessao = (await abrirSessao(eva.id)).token;
     const nova = { senha: "abacaxi com hortelã", confirmaSenha: "abacaxi com hortelã" };
-    const r = await pedirSenha("eva@exemplo.com", mandar);
+    const r = await pedirSenha("eva@exemplo.com", REDE, mandar);
     if (!r.ok || !("entregar" in r)) throw new Error();
     await r.entregar!();
     const c = codigo();
     expect(await confirmar(r.valor, c, { senha: "12345678", confirmaSenha: "12345678" })).toMatchObject({ ok: false, campo: "senha" });
     expect((await confirmar(r.valor, c, nova)).ok).toBe(true);
-    expect([await usuarioDaSessao(sessao), (await autenticar("eva@exemplo.com", FORTE)).ok, (await autenticar("eva@exemplo.com", nova.senha)).ok]).toEqual([null, false, true]);
+    expect([await usuarioDaSessao(sessao), (await autenticar("eva@exemplo.com", FORTE, REDE)).ok, (await autenticar("eva@exemplo.com", nova.senha, REDE)).ok]).toEqual([null, false, true]);
     const antes = caixa.length;
-    const ninguem = await pedirSenha("ninguem@exemplo.com", mandar);
+    const ninguem = await pedirSenha("ninguem@exemplo.com", REDE, mandar);
     if (!ninguem.ok || !("entregar" in ninguem)) throw new Error();
     await ninguem.entregar!();
     expect([await pedidoDe(ninguem.valor), caixa.length]).toEqual([{ tipo: "senha", email: "ninguem@exemplo.com" }, antes]);
@@ -360,9 +397,9 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     const t = await token(trocar("rui@exemplo.com"));
     expect((await dadosDaConta(rui.id)).email).toBeNull();
     expect(await confirmar(t, codigo())).toMatchObject({ ok: true, valor: { tipo: "email", emailAntigo: null } });
-    for (const e of ["rui", "rui@exemplo.com"]) expect((await autenticar(e, SENHA)).ok).toBe(true);
+    for (const e of ["rui", "rui@exemplo.com"]) expect((await autenticar(e, SENHA, REDE)).ok).toBe(true);
     // Um código de senha pedido no e-mail antigo não serve depois da troca.
-    const s = await pedirSenha("rui@exemplo.com", mandar);
+    const s = await pedirSenha("rui@exemplo.com", REDE, mandar);
     if (!s.ok || !("entregar" in s)) throw new Error();
     await s.entregar!();
     const c = codigo();

@@ -2,11 +2,11 @@ import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "nod
 import { promisify } from "node:util";
 import type { PoolClient } from "pg";
 import { banco, transacao } from "./banco";
+import { errosDeSenha } from "./limites";
 import { problemaNaSenha } from "./validar";
 
 const derivar = promisify(scrypt) as (senha: string, sal: Buffer, tamanho: number) => Promise<Buffer>;
 const DIAS_DE_SESSAO = 90;
-const FALHAS_ATE_BLOQUEAR = 8;
 
 /** `lado` é 1 ou 2: a cor e a ordem da pessoa nas telas do casal. `id` é da pessoa no sistema inteiro. */
 export type Lado = 1 | 2;
@@ -53,34 +53,23 @@ let hashFalso: Promise<string> | undefined;
 // Vai em toda recusa, com ou sem bloqueio: dizer "bloqueado" só nas contas que existem contaria quais existem.
 const ESPERE = "Depois de várias tentativas, espere 5 minutos.";
 
-/** Entra com o e-mail ou, nas contas de antes dele, com o usuário. */
-export async function autenticar(digitado: string, senha: string): Promise<Resultado<Usuario>> {
+/** Entra com o e-mail ou, nas contas de antes dele, com o usuário. `rede` é de onde vem o pedido, ou null para quem já está na conta. */
+export async function autenticar(digitado: string, senha: string, rede: string | null): Promise<Resultado<Usuario>> {
   const errado = { ok: false, erro: `E-mail ou senha incorretos. ${ESPERE}` } as const;
   if (senha.length > 200) return errado;
-  const { rows } = await banco().query<Usuario & { senha_hash: string; bloqueado: boolean }>(
-    `select ${PESSOA}, senha_hash, coalesce(bloqueado_ate > now(), false) as bloqueado
-       from usuarios u where login = $1 or email = $1`,
-    [digitado.trim().toLowerCase()],
-  );
+  const { rows } = await banco().query<Usuario & { senha_hash: string }>(`select ${PESSOA}, senha_hash from usuarios u where login = $1 or email = $1`, [digitado.trim().toLowerCase()]);
   const u = rows[0];
-  if (!u) {
-    // Gasta o mesmo tempo, para a demora não revelar quais usuários existem.
-    await confere(senha, await (hashFalso ??= gerarHash("ninguém")));
+  // Sem conta, faz o mesmo caminho, para a demora não revelar quais existem.
+  const guardada = u?.senha_hash ?? (await (hashFalso ??= gerarHash("ninguém")));
+  const erros = errosDeSenha(u?.id ?? 0, u ? guardada : digitado.trim().toLowerCase(), rede);
+  const demais = await erros.demais();
+  const certa = await confere(senha, guardada); // mesmo bloqueada, para demorar igual
+  if (demais) return errado;
+  if (!u || !certa) {
+    await erros.anotar();
     return errado;
   }
-  const certa = await confere(senha, u.senha_hash); // mesmo bloqueada, para demorar igual
-  if (u.bloqueado) return errado;
-  if (!certa) {
-    await banco().query(
-      `update usuarios set
-         falhas = case when falhas + 1 >= $2 then 0 else falhas + 1 end,
-         bloqueado_ate = case when falhas + 1 >= $2 then now() + interval '5 minutes' else bloqueado_ate end
-       where id = $1`,
-      [u.id, FALHAS_ATE_BLOQUEAR],
-    );
-    return errado;
-  }
-  await banco().query("update usuarios set falhas = 0, bloqueado_ate = null where id = $1", [u.id]);
+  await erros.esquecer();
   return { ok: true, valor: { id: u.id, nome: u.nome, casal: u.casal, lado: u.lado, cor: u.cor } };
 }
 
@@ -124,7 +113,7 @@ const limparCodigo = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
 /** Pede a senha de novo antes de algo delicado. Conta as tentativas erradas, como na entrada. */
 export async function conferirSenha(usuarioId: number, senha: string): Promise<Resultado<Usuario>> {
   const { rows } = await banco().query<{ entra: string }>("select coalesce(email, login) as entra from usuarios where id = $1", [usuarioId]);
-  const r = await autenticar(rows[0].entra, senha);
+  const r = await autenticar(rows[0].entra, senha, null);
   return r.ok ? r : { ok: false, erro: `Senha incorreta. ${ESPERE}` };
 }
 
@@ -137,7 +126,7 @@ export async function mudarSenha(usuarioId: number, d: { senhaAtual: string; sen
   if (d.senha === d.senhaAtual) return { ok: false, campo: "senha", erro: "Essa já é a sua senha. Escolha outra." };
   const hash = await gerarHash(d.senha);
   return transacao(async (c) => {
-    const { rows } = await c.query<{ email: string | null }>("update usuarios set senha_hash = $2, recuperacao_hash = null, falhas = 0, bloqueado_ate = null where id = $1 returning email", [usuarioId, hash]);
+    const { rows } = await c.query<{ email: string | null }>("update usuarios set senha_hash = $2, recuperacao_hash = null where id = $1 returning email", [usuarioId, hash]);
     await c.query("delete from sessoes where usuario_id = $1 and token_hash <> $2", [usuarioId, hashDoToken(token)]);
     await c.query("delete from confirmacoes where usuario_id = $1", [usuarioId]);
     return { ok: true as const, valor: rows[0] };
@@ -170,7 +159,7 @@ export async function trocarSenha(d: { login: string; codigo: string; senha: str
   const hash = await gerarHash(d.senha);
   return transacao(async (c) => {
     const { rows } = await c.query<Usuario>(
-      `update usuarios u set senha_hash = $3, recuperacao_hash = null, falhas = 0, bloqueado_ate = null
+      `update usuarios u set senha_hash = $3, recuperacao_hash = null
         where (login = $1 or email = $1) and recuperacao_hash = $2 returning ${PESSOA}`,
       [login, resumo, hash],
     );

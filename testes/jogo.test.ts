@@ -19,6 +19,7 @@ import type { PoolClient } from "pg";
 import { pessoa } from "./pessoa";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { emQueMes, hojeAqui, lerLembrete, mesAnterior, prever } from "@/lib/regras";
+const REDE = "203.0.113.50";
 
 const url = process.env.DATABASE_URL_TESTE ?? "";
 
@@ -239,7 +240,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
       await restaurar(c, zip, lacrado);
     } finally { c.release(); }
     expect(await foto()).toEqual(antes);
-    expect((await autenticar("ana", "senha-boa-1")).ok).toBe(true);
+    expect((await autenticar("ana", "senha-boa-1", REDE)).ok).toBe(true);
     expect((await d.retirar(ANA, { valor: 5, motivo: "depois", doObjetivo: false })).ok).toBe(true); // a numeração continua
     // Nenhuma cópia passa de 30 dias, nem quando não há cópia nova a fazer. (O banco devolvido não conhece as antigas.)
     cofre.clear();
@@ -506,8 +507,8 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect((await troca(novo.valor)).ok).toBe(false);
     expect(await usuarioDaSessao(token)).toBeNull();
     expect((await dadosDaConta(ANA.id)).temCodigo).toBe(false);
-    expect((await autenticar("ana", "outra-senha-longa")).ok).toBe(true);
-    expect((await autenticar("ana", "senha-boa-1")).ok).toBe(false);
+    expect((await autenticar("ana", "outra-senha-longa", REDE)).ok).toBe(true);
+    expect((await autenticar("ana", "senha-boa-1", REDE)).ok).toBe(false);
   });
   it("troféus: ergue uma vez, e desmarcar devolve só o que deixou de valer", async () => {
     await encher(ANA.id, 100);
