@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { confirmarCodigo, desistirDoPedido } from "@/app/acoes";
+import { Documentos } from "@/componentes/Documento";
 import { Formulario } from "@/componentes/Formulario";
 import { Porta } from "@/componentes/Porta";
 import { Reenviar } from "@/componentes/Reenviar";
@@ -31,6 +32,7 @@ export default async function Pagina() {
       />
       <Reenviar />
       <form action={desistirDoPedido}><button type="submit" className="cf-link">{senha ? "Voltar" : "Errei o e-mail"}</button></form>
+      <Documentos ajuda="/confirmar" />
     </Porta>
   );
 }

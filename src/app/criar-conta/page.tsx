@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CriarConta } from "@/componentes/CriarConta";
+import { Documentos } from "@/componentes/Documento";
 import { Porta } from "@/componentes/Porta";
 import { cadastroAberto } from "@/lib/cadastro";
 import { usuarioAtual } from "@/lib/sessao";
@@ -19,6 +20,7 @@ export default async function Pagina() {
   return (
     <Porta titulo="Criar sua conta" texto="Uma pessoa cria e já chama a outra, que só escolhe o nome e a senha.">
       <CriarConta />
+      <Documentos ajuda="/criar-conta" />
     </Porta>
   );
 }

@@ -31,7 +31,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         {(chamado || cadastroAberto()) && <Link className="cf-baixar justify-center w-full" href={chamado ? `/convite/${chamado}` : "/criar-conta"}>Criar conta</Link>}
         <Link className="cf-link justify-self-center" href="/recuperar">Esqueci a senha</Link>
       </Formulario>
-      <Documentos />
+      <Documentos ajuda="/entrar" />
     </Porta>
   );
 }

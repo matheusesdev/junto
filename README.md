@@ -10,7 +10,7 @@ Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marco
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
-**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 163 testes automáticos**
+**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 164 testes automáticos**
 
 [![Trecho do vídeo de apresentação](docs/video/junto.gif)](docs/video/junto.mp4)
 
@@ -121,6 +121,12 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 - **Planilha do Excel** com um painel de gráficos e fórmulas que somam a folha de registros.
 - **Cópia de segurança diária** automática, com um script para devolver tudo a um banco vazio, e uma só do casal para baixar quando quiser.
 
+### Contar um problema
+
+- Em **Nós dois, Sua conta**, a pessoa conta o que quebrou, o que está estranho ou uma ideia, e pode juntar um print. Chega ao e-mail do Juntô, e responder a mensagem fala direto com ela.
+- Também dá para contar de fora da conta (na entrada, no cadastro e na espera do código) e pela tela de erro, que já leva o código do erro.
+- Junto vão o nome da pessoa, a tela e o tipo do aparelho. Valores, só se ela escrever ou se aparecerem no print.
+
 ### No escuro e no computador
 
 ![A tela de entrada, uma foto do álbum e duas telas no tema escuro](docs/imagens/tema.jpg)
@@ -214,7 +220,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 163 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 164 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

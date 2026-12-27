@@ -818,3 +818,7 @@ html[data-passeio=preso] { touch-action: pinch-zoom; }
   .cf-gira { animation-duration: 2.4s; }
   .cf-app .ct-trilho, .cf-app .ct-trilho a, .cf-aba-nome { transition: none; }
 }
+
+/* Contar um problema */
+.cf-relato-print img { width: 84px; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; }
+.cf-relato-junto a { color: var(--ct-acento); text-decoration: underline; text-underline-offset: 3px; }

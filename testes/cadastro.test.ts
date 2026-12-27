@@ -9,6 +9,7 @@ import { cancelarConvite, convidarPorEmail, conviteDe, criarConvite, entrarNoCas
 import { aceitar, aceitou, apagarConta, mudarCor, mudarNome } from "@/lib/conta";
 import { cabeMais, redeDe } from "@/lib/limites";
 import type { Carta } from "@/lib/email";
+import { relatar, type Relato } from "@/lib/relato";
 import { definirObjetivo, objetivoAtual } from "@/lib/jogo";
 import { pessoa, SENHA } from "./pessoa";
 
@@ -70,6 +71,31 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect([await faltaPasseio(eva.id), await faltaPasseio(bia.id)]).toEqual([false, true]);
     await marcarPasseio(eva.id, false);
     expect(await faltaPasseio(eva.id)).toBe(true);
+  });
+  it("contar um problema: chega ao Juntô com o contexto, sem aceitar lixo, e cada pessoa tem um limite", async () => {
+    const eva = await criar("eva@exemplo.com"), quem = { id: eva.id, nome: "Eva", email: "eva@exemplo.com" };
+    const r: Relato = { tipo: "defeito", texto: "  O botão sumiu\n\nna aba Troféus ", email: "outra@exemplo.com", tela: "/trofeus", codigo: "123@E1", medida: "414x848 app", navegador: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)" };
+    expect(await relatar(quem, r, mandar)).toBeNull();
+    const c = caixa.at(-1)!, corpo = c.linhas.join("\n");
+    // A resposta vai para o e-mail da conta, nunca para o que veio da tela.
+    expect([c.assunto, c.responder, c.anexo]).toEqual(["[Não funciona] O botão sumiu na aba Troféus", "eva@exemplo.com", undefined]);
+    for (const t of ["na aba Troféus", `conta ${eva.id}`, "/trofeus", "123@E1", "iPhone, tela de 414x848, aberto pelo ícone"]) expect(corpo).toContain(t);
+
+    const antes = caixa.length;
+    for (const ruim of [{ texto: "  " }, { tipo: "toString" }, { texto: "a".repeat(2001) }, { foto: Buffer.from("<svg>") }]) expect(await relatar(quem, { ...r, ...ruim }, mandar)).toBeTruthy();
+    expect(await relatar(null, { ...r, email: "sem arroba" }, mandar)).toBeTruthy();
+    expect(caixa.length).toBe(antes);
+
+    // De fora, sem e-mail, e com um endereço de tela que traria o segredo de um convite.
+    expect(await relatar(null, { ...r, email: "", tela: "/convite/segredo", codigo: "<b>", foto: Buffer.from("ffd8ff00", "hex") }, mandar)).toBeNull();
+    const fora = caixa.at(-1)!;
+    expect([fora.responder, fora.anexo?.nome]).toEqual([undefined, "print.jpg"]);
+    expect(fora.linhas.join()).not.toMatch(/segredo|<b>/);
+
+    for (let i = 0; i < 4; i++) expect(await relatar(quem, r, mandar)).toBeNull();
+    expect(await relatar(quem, r, mandar)).toContain("Já recebemos");
+    expect(await relatar(null, r, async () => false)).toContain("Não conseguimos enviar");
+    expect((await banco().query("select count(*)::int as n from envios where para like '%relato%'")).rows[0].n).toBe(0);
   });
   it("cor: cada um escolhe a sua, os dois nunca têm a mesma, e dá para voltar ao padrão", async () => {
     const eva = await criar("eva@exemplo.com"), solta = await criar("bia@exemplo.com");
