@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { banco } from "@/lib/banco";
 import { confirmar, pedidoDe, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas } from "@/lib/cartelas";
-import { abrirSessao, autenticar, dadosDaConta, parceiroDe, usuarioDaSessao, type Usuario } from "@/lib/contas";
+import { abrirSessao, autenticar, dadosDaConta, mudarSenha, parceiroDe, usuarioDaSessao, type Usuario } from "@/lib/contas";
 import { cancelarConvite, conviteDe, criarConvite, entrarNoCasal, lerConvite } from "@/lib/convites";
 import { aceitar, aceitou, apagarConta, mudarNome } from "@/lib/conta";
 import { cabeMais, redeDe } from "@/lib/limites";
@@ -61,6 +61,43 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect(await aceitou(velha.id)).toBe(true);
     await banco().query("update usuarios set termos_versao = '2020-01-01' where id = $1", [eva.id]);
     expect(await aceitou(eva.id)).toBe(false);
+  });
+  it("entrada: a recusa é igual com conta, sem conta e com a conta bloqueada", async () => {
+    const eva = await criar("eva@exemplo.com");
+    const sem = await autenticar("ninguem@exemplo.com", "errada");
+    for (let i = 0; i < 9; i++) expect(await autenticar("eva@exemplo.com", "errada")).toEqual(sem);
+    expect(await autenticar("eva@exemplo.com", FORTE)).toEqual(sem); // bloqueada, nem a certa entra
+    await banco().query("update usuarios set bloqueado_ate = null where id = $1", [eva.id]);
+    expect((await autenticar("eva@exemplo.com", FORTE)).ok).toBe(true);
+    // Esqueci a senha: mesma resposta ao pedir, ao errar e ao pedir outro código.
+    const passo = async (email: string) => {
+      const p = await pedirSenha(email, mandar);
+      if (!p.ok || !("valor" in p)) throw new Error("pedido");
+      const dadas = await Promise.all(Array.from({ length: 6 }, () => confirmar(p.valor, "abc123456".replace(/\D/g, ""), { senha: "abacaxi com hortela", confirmaSenha: "abacaxi com hortela" })));
+      await passaUmMinuto();
+      const outro = await reenviar(p.valor, mandar);
+      return JSON.stringify([dadas.map((x) => !x.ok && x.erro).sort(), outro.ok, typeof outro.entregar]);
+    };
+    expect(await passo("eva@exemplo.com")).toBe(await passo("ninguem@exemplo.com"));
+  });
+  it("o código vale 10 minutos, e outro código recomeça o prazo", async () => {
+    const t = await token(pedir("eva@exemplo.com"));
+    const faltam = async () => Math.round((await banco().query("select extract(epoch from expira_em - now())::float as s from confirmacoes")).rows[0].s / 60);
+    expect(await faltam()).toBe(10);
+    await banco().query("update confirmacoes set expira_em = now() + interval '1 minute'");
+    await passaUmMinuto();
+    expect([(await reenviar(t, mandar)).ok, await faltam()]).toEqual([true, 10]);
+  });
+  it("trocar a senha: pede a atual, sai dos outros aparelhos e mata códigos pedidos antes", async () => {
+    const eva = await criar("eva@exemplo.com"), nova = "abacaxi com hortela";
+    const [aqui, outro] = [await abrirSessao(eva.id), await abrirSessao(eva.id)];
+    const mudar = (senhaAtual: string, senha = nova) => mudarSenha(eva.id, { senhaAtual, senha, confirmaSenha: senha }, aqui.token);
+    expect(await mudar("errada")).toMatchObject({ ok: false, campo: "senhaAtual" });
+    expect([await mudar(FORTE, "12345678"), await mudar(FORTE, FORTE)]).toMatchObject([{ campo: "senha" }, { campo: "senha" }]);
+    await pedirSenha("eva@exemplo.com", mandar);
+    expect(await mudar(FORTE)).toEqual({ ok: true, valor: { email: "eva@exemplo.com" } });
+    expect([(await usuarioDaSessao(aqui.token))?.id, await usuarioDaSessao(outro.token), (await banco().query("select 1 from confirmacoes")).rowCount]).toEqual([eva.id, null, 0]);
+    expect([(await autenticar("eva@exemplo.com", FORTE)).ok, (await autenticar("eva@exemplo.com", nova)).ok]).toEqual([false, true]);
   });
   it("limite por rede: conta certo mesmo com pedidos juntos, e não guarda o endereço", async () => {
     const r = await Promise.all(Array.from({ length: 9 }, () => cabeMais("entrada", "203.0.113.7", 5)));

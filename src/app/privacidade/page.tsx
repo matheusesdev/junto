@@ -12,7 +12,7 @@ const DADOS: { o: string; que: string; para: string; base: string; ate: string }
   { o: "O que vocês registram", que: "Metas, valores guardados e retirados com o motivo, rendimentos, conferências, objetivo, datas, apostas, troféus, fotos, frases, bilhetes e provocações.", para: "Fazer o Juntô funcionar para vocês dois.", base: "Execução do contrato (art. 7º, V).", ate: "Até você apagar a conta. Várias coisas dá para apagar antes, uma a uma." },
   { o: "Avisos no celular", que: "O endereço que o navegador cria para entregar avisos, e o dia e a hora do lembrete.", para: "Enviar os avisos que você pediu.", base: "Execução do que você pediu ao ligar os avisos (art. 7º, V). Você desliga quando quiser.", ate: "Até você desligar os avisos, sair da conta ou apagá-la." },
   { o: "Entrada", que: "Um registro de cada aparelho em que a conta está aberta, só com a data em que ele vence, e a contagem de senhas erradas seguidas.", para: "Manter você dentro da conta e barrar quem tenta adivinhar a senha.", base: "Execução do contrato e interesse legítimo em proteger as contas (art. 7º, V e IX).", ate: "Até você sair ou, no máximo, 90 dias depois de entrar." },
-  { o: "Códigos por e-mail e convites", que: "Os dados do cadastro que ainda não foi confirmado, um resumo do código enviado, um resumo do e-mail que recebeu e o link do convite.", para: "Confirmar que o e-mail é seu e trazer o seu par.", base: "Passos para criar o contrato, pedidos por você, e interesse legítimo em evitar abuso (art. 7º, V e IX).", ate: "O código vale 30 minutos, e os dados de cadastro sem confirmação são apagados em até um dia. O resumo do e-mail fica cerca de um dia. O convite vale 7 dias." },
+  { o: "Códigos por e-mail e convites", que: "Os dados do cadastro que ainda não foi confirmado, um resumo do código enviado, um resumo do e-mail que recebeu e o link do convite.", para: "Confirmar que o e-mail é seu e trazer o seu par.", base: "Passos para criar o contrato, pedidos por você, e interesse legítimo em evitar abuso (art. 7º, V e IX).", ate: "O código vale 10 minutos, e os dados de cadastro sem confirmação são apagados em até um dia. O resumo do e-mail fica cerca de um dia. O convite vale 7 dias." },
   { o: "Endereço de internet (IP)", que: "Um resumo do endereço da sua rede ao entrar, criar conta ou pedir código. O Juntô não guarda o endereço em si.", para: "Barrar robôs e tentativas em excesso.", base: "Interesse legítimo em proteger o serviço e as pessoas (art. 7º, IX).", ate: "Cerca de um dia. A Vercel, que hospeda o site, também mantém registros técnicos próprios por um período curto." },
   { o: "Mensagens por e-mail", que: "As mensagens que o Juntô manda para você e as que você manda para nós, com o seu endereço. Ficam na caixa do Gmail do Juntô.", para: "Atender você e comprovar o que foi enviado.", base: "Execução do contrato e exercício de direitos (art. 7º, V e VI).", ate: "Até 12 meses, ou antes, se você pedir." },
   { o: "Cópias de segurança", que: "Uma cópia diária de quase tudo o que está acima, menos os códigos, os convites, as entradas, os endereços de avisos e os resumos de IP.", para: "Recuperar os dados de vocês se algo der errado.", base: "Execução do contrato: não perder o que você confiou ao Juntô (art. 7º, V).", ate: "Cada cópia é apagada depois de cerca de 30 dias." },
@@ -76,7 +76,7 @@ export default function Pagina() {
       <p>Usamos só o necessário. Não há cookies de propaganda nem de medição, e por isso não aparece aviso de cookies.</p>
       <ul>
         <li><b>sessao:</b> mantém você dentro da conta por até 90 dias.</li>
-        <li><b>pedido:</b> lembra, por 30 minutos, que você está esperando um código.</li>
+        <li><b>pedido:</b> lembra, por 10 minutos, que você está esperando um código.</li>
         <li><b>Memória do navegador:</b> guarda, só no seu aparelho, se você prefere o tema escuro e o som ligado.</li>
       </ul>
 
@@ -92,7 +92,7 @@ export default function Pagina() {
         <li>saber que pode não dar o consentimento, e o que acontece nesse caso;</li>
         <li>retirar o consentimento e se opor a um uso que descumpra a lei.</li>
       </ul>
-      <p><b>Sozinho, dentro do Juntô,</b> em Nós dois, Sua conta: baixar seus dados, mudar nome e e-mail e <Link href="/apagar-conta">apagar a conta</Link>. Os avisos se desligam na mesma tela.</p>
+      <p><b>Sozinho, dentro do Juntô,</b> em Nós dois, Sua conta: baixar seus dados, mudar nome, e-mail e senha e <Link href="/apagar-conta">apagar a conta</Link>. Os avisos se desligam na mesma tela.</p>
       <p><b>Por e-mail,</b> em {mail}: qualquer outro pedido. Respondemos em até 15 dias. Podemos pedir uma confirmação de que é você, como responder pelo e-mail da conta.</p>
       <p>Se não ficar satisfeito, você pode reclamar à <a href="https://www.gov.br/anpd" target="_blank" rel="noreferrer">ANPD</a>, a autoridade que cuida da proteção de dados no Brasil, ou ao Procon.</p>
 
@@ -104,6 +104,13 @@ export default function Pagina() {
         <li>Nas cópias de segurança, seus dados somem em cerca de 30 dias. Até lá, elas só servem para recuperar o sistema.</li>
         <li>As mensagens trocadas por e-mail seguem o prazo da parte 2. Para apagá-las antes, escreva para nós.</li>
         <li>O que o seu par já tiver baixado fica com ele, e não conseguimos apagar.</li>
+      </ul>
+
+      <p><b>O que a lei manda guardar.</b> Quem apaga a conta tem direito à eliminação dos dados, e só fica o que a lei obrigar (LGPD, art. 16; Marco Civil, art. 7º, X). Hoje, nenhuma dessas regras nos obriga a guardar algo da sua conta:</p>
+      <ul>
+        <li>O Marco Civil (art. 15) manda guardar por 6 meses a data, a hora e o IP dos acessos, mas só a empresas com fins econômicos. O Juntô é um projeto gratuito de pessoa física.</li>
+        <li>Se houver um incidente de segurança, a ANPD exige guardar por 5 anos o relatório do que aconteceu. Ele descreve o caso, sem a sua conta.</li>
+        <li>Se uma ordem judicial mandar guardar algo, guardaremos só o que ela pedir.</li>
       </ul>
 
       <h2>8. Segurança</h2>

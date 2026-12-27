@@ -6,8 +6,8 @@ import { after } from "next/server";
 import { avisarChegada, avisarPar, avisarSaida, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
 import { aceitar, apagarConta, mudarNome } from "@/lib/conta";
-import { avisarContaApagada, avisarEmailAntigo, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
-import { autenticar, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
+import { avisarContaApagada, avisarEmailAntigo, avisarSenhaTrocada, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
+import { autenticar, criarRecuperacao, mudarSenha, trocarSenha, type Resultado } from "@/lib/contas";
 import { cancelarConvite, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
 import { esconderPassos } from "@/lib/passos";
 import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
@@ -72,9 +72,10 @@ export async function confirmarCodigo(_: EstadoFormulario, dados: FormData): Pro
   if (!(await redeDentroDoLimite("codigo"))) return { erro: DEMAIS, campos: {} };
   const r = await confirmar(token, texto(dados, "codigo"), { senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha") });
   if (!r.ok) return { ...r, campos: {} };
-  const { tipo, usuario, comPar, emailAntigo } = r.valor;
+  const { tipo, usuario, comPar, emailAntigo, senhaDe } = r.valor;
   await guardarPedido(null);
   if (emailAntigo) after(() => avisarEmailAntigo(emailAntigo));
+  if (senhaDe) after(() => avisarSenhaTrocada(senhaDe));
   if (comPar) after(() => avisarChegada(usuario).catch((e) => console.error("Aviso da chegada falhou", e)));
   if (tipo === "email") redirect("/nos-dois#conta");
   await iniciarSessao(usuario.id);
@@ -85,7 +86,10 @@ export async function reenviarCodigo(): Promise<string | null> {
   const token = await pedidoAtual();
   if (!token) return "Esse pedido venceu. Comece de novo.";
   const r = await reenviar(token);
-  return r.ok ? null : r.erro;
+  if (!r.ok) return r.erro;
+  if (r.entregar) after(r.entregar);
+  await guardarPedido(token); // o prazo recomeça
+  return null;
 }
 
 export async function desistirDoPedido(): Promise<void> {
@@ -101,6 +105,15 @@ export async function trocarEmail(_: EstadoFormulario, dados: FormData): Promise
   if (!r.ok) return { ...r, campos: campos(dados, "email", "confirmaEmail") };
   await guardarPedido(r.valor);
   redirect("/confirmar");
+}
+
+export async function trocarMinhaSenha(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const eu = await exigirUsuario();
+  const r = await mudarSenha(eu.id, { senhaAtual: texto(dados, "senhaAtual"), senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha") }, (await tokenAtual())!);
+  if (!r.ok) return { ...r, campos: {} };
+  const { email } = r.valor;
+  if (email) after(() => avisarSenhaTrocada(email));
+  return null;
 }
 
 export async function aceitarTermos(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {

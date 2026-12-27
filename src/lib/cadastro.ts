@@ -7,7 +7,7 @@ import { mandar, type Carta } from "./email";
 import { VERSAO } from "./termos";
 import { limparEmail, limparNome, problemaNaSenha, problemaNoCadastro, problemaNoEmail, type DadosDoCadastro, type Problema } from "./validar";
 
-const MINUTOS = 30, TENTATIVAS = 5, REENVIOS = 4, ESPERA = 60;
+const MINUTOS = 10, TENTATIVAS = 5, REENVIOS = 4, ESPERA = 60;
 /** Por endereço, a cada hora; e no total, por dia. O Gmail para em 500 por dia. */
 const POR_HORA = 5, POR_DIA = 450;
 
@@ -127,8 +127,8 @@ export async function pedidoDe(token: string): Promise<Pedido | null> {
   return rows[0] ?? null;
 }
 
-/** Outro código para o mesmo pedido. O anterior para de valer. */
-export async function reenviar(token: string, enviar: Mandar = mandar): Promise<Resultado<null>> {
+/** Outro código para o mesmo pedido, com o prazo inteiro. O anterior para de valer. `entregar`: como em pedirSenha. */
+export async function reenviar(token: string, enviar: Mandar = mandar): Promise<Resultado<null> & { entregar?: () => Promise<unknown> }> {
   const { rows } = await banco().query<Pedido & { serve: boolean; pronto: boolean; envios: number }>(
     `select tipo, email, serve, envios, enviado_em < now() - make_interval(secs => $2) as pronto from confirmacoes where token_hash = $1 and expira_em > now()`,
     [hashDoToken(token), ESPERA],
@@ -142,15 +142,16 @@ export async function reenviar(token: string, enviar: Mandar = mandar): Promise<
   if (limite) return { ok: false, erro: limite };
   const codigo = novoCodigo();
   const { rowCount } = await banco().query(
-    `update confirmacoes set codigo_hash = $2, tentativas = 0, envios = envios + 1, enviado_em = now()
+    `update confirmacoes set codigo_hash = $2, tentativas = 0, envios = envios + 1, enviado_em = now(), expira_em = now() + make_interval(mins => $4)
       where token_hash = $1 and envios = $3`,
-    [hashDoToken(token), hashDoCodigo(token, codigo), p.envios],
+    [hashDoToken(token), hashDoCodigo(token, codigo), p.envios, MINUTOS],
   );
+  if (p.tipo === "senha") return { ok: true, valor: null, entregar: async () => Boolean(rowCount) && vai && enviar(carta(p.tipo, p.email, true, codigo)) };
   if (rowCount && vai && !(await enviar(carta(p.tipo, p.email, p.serve, codigo)))) return { ok: false, erro: NAO_FOI };
   return { ok: true, valor: null };
 }
 
-export type Confirmado = { tipo: Tipo; usuario: Usuario; comPar: boolean; emailAntigo: string | null };
+export type Confirmado = { tipo: Tipo; usuario: Usuario; comPar: boolean; emailAntigo: string | null; senhaDe: string | null };
 
 /** Confere o código e faz o que ele autoriza: criar a conta, trocar a senha ou trocar o e-mail. */
 export async function confirmar(token: string, digitado: string, nova?: { senha: string; confirmaSenha: string }): Promise<Resultado<Confirmado> | Falha> {
@@ -190,7 +191,7 @@ async function cumprir(c: PoolClient, tokenHash: string, { tipo, email }: Pedido
     const casal = convite ? await gastarConvite(c, convite) : null;
     const usuario = convite && !casal ? null : await porNoCasal(c, casal, { ...conta, email });
     if (!usuario) return { ok: false, erro: "Esse convite não vale mais. Peça outro link ao seu par." };
-    return { ok: true, valor: { tipo, usuario, comPar: casal !== null, emailAntigo: null } };
+    return { ok: true, valor: { tipo, usuario, comPar: casal !== null, emailAntigo: null, senhaDe: null } };
   }
   const antes = (await c.query<{ email: string | null }>("select email from usuarios where id = $1 for update", [p.usuario_id])).rows[0];
   const { rows } = tipo === "senha"
@@ -200,13 +201,18 @@ async function cumprir(c: PoolClient, tokenHash: string, { tipo, email }: Pedido
   if (!rows[0]) return { ok: false, erro: "Esse código não vale mais. Comece de novo." };
   if (tipo === "senha") await c.query("delete from sessoes where usuario_id = $1", [p.usuario_id]);
   await c.query("delete from confirmacoes where usuario_id = $1", [p.usuario_id]);
-  return { ok: true, valor: { tipo, usuario: rows[0], comPar: false, emailAntigo: tipo === "email" ? antes.email : null } };
+  return { ok: true, valor: { tipo, usuario: rows[0], comPar: false, emailAntigo: tipo === "email" ? antes.email : null, senhaDe: tipo === "senha" ? email : null } };
 }
 
 /** Quem tinha o e-mail antigo fica sabendo, para o caso de não ter sido a própria pessoa. */
 export const avisarEmailAntigo = (para: string, enviar: Mandar = mandar) => enviar({
   para, assunto: "O e-mail da sua conta do Juntô mudou",
   linhas: ["A sua conta do Juntô agora usa outro e-mail, e este aqui não serve mais para entrar.", "Se não foi você, responda a esta mensagem o quanto antes."],
+});
+
+export const avisarSenhaTrocada = (para: string, enviar: Mandar = mandar) => enviar({
+  para, assunto: "A senha da sua conta do Juntô mudou",
+  linhas: ["A senha da sua conta do Juntô acabou de ser trocada, e os outros aparelhos saíram da conta.", "Se não foi você, toque em \"Esqueci a senha\" na tela de entrada para criar outra e responda a esta mensagem."],
 });
 
 export const avisarContaApagada = (para: string, enviar: Mandar = mandar) => enviar({

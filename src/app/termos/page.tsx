@@ -36,7 +36,7 @@ export default function Pagina() {
       <ul>
         <li>Use seu nome e um e-mail seu, e mantenha os dois corretos. Você pode mudá-los em Nós dois, Sua conta.</li>
         <li>Guarde sua senha e não a conte a ninguém, nem ao seu par. O Juntô nunca pede sua senha ou o código por mensagem.</li>
-        <li>Se achar que alguém entrou na sua conta, troque a senha em &quot;Esqueci a senha&quot; e nos avise. Trocar a senha encerra a conta em todos os aparelhos.</li>
+        <li>Se achar que alguém entrou na sua conta, troque a senha em Nós dois, Sua conta, ou em &quot;Esqueci a senha&quot;, e nos avise. Trocar a senha tira a conta dos outros aparelhos.</li>
       </ul>
 
       <h2>5. Você e o seu par</h2>

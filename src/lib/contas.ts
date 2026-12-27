@@ -50,9 +50,12 @@ export async function travarCasal(c: PoolClient, casal: number): Promise<void> {
 
 let hashFalso: Promise<string> | undefined;
 
+// Vai em toda recusa, com ou sem bloqueio: dizer "bloqueado" só nas contas que existem contaria quais existem.
+const ESPERE = "Depois de várias tentativas, espere 5 minutos.";
+
 /** Entra com o e-mail ou, nas contas de antes dele, com o usuário. */
 export async function autenticar(digitado: string, senha: string): Promise<Resultado<Usuario>> {
-  const errado = { ok: false, erro: "E-mail ou senha incorretos." } as const;
+  const errado = { ok: false, erro: `E-mail ou senha incorretos. ${ESPERE}` } as const;
   if (senha.length > 200) return errado;
   const { rows } = await banco().query<Usuario & { senha_hash: string; bloqueado: boolean }>(
     `select ${PESSOA}, senha_hash, coalesce(bloqueado_ate > now(), false) as bloqueado
@@ -65,8 +68,9 @@ export async function autenticar(digitado: string, senha: string): Promise<Resul
     await confere(senha, await (hashFalso ??= gerarHash("ninguém")));
     return errado;
   }
-  if (u.bloqueado) return { ok: false, erro: "Muitas tentativas erradas. Espere 5 minutos e tente de novo." };
-  if (!(await confere(senha, u.senha_hash))) {
+  const certa = await confere(senha, u.senha_hash); // mesmo bloqueada, para demorar igual
+  if (u.bloqueado) return errado;
+  if (!certa) {
     await banco().query(
       `update usuarios set
          falhas = case when falhas + 1 >= $2 then 0 else falhas + 1 end,
@@ -121,7 +125,23 @@ const limparCodigo = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
 export async function conferirSenha(usuarioId: number, senha: string): Promise<Resultado<Usuario>> {
   const { rows } = await banco().query<{ entra: string }>("select coalesce(email, login) as entra from usuarios where id = $1", [usuarioId]);
   const r = await autenticar(rows[0].entra, senha);
-  return r.ok ? r : { ok: false, erro: r.erro.replace("E-mail ou senha incorretos.", "Senha incorreta.") };
+  return r.ok ? r : { ok: false, erro: `Senha incorreta. ${ESPERE}` };
+}
+
+/** Troca a senha de quem está dentro. Os outros aparelhos saem da conta, e códigos pedidos antes deixam de valer. */
+export async function mudarSenha(usuarioId: number, d: { senhaAtual: string; senha: string; confirmaSenha: string }, token: string): Promise<Resultado<{ email: string | null }> | { ok: false; erro: string; campo?: string }> {
+  const conferida = await conferirSenha(usuarioId, d.senhaAtual);
+  if (!conferida.ok) return { ...conferida, campo: "senhaAtual" };
+  const problema = problemaNaSenha(d.senha, d.confirmaSenha, [conferida.valor.nome]);
+  if (problema) return { ok: false, ...problema };
+  if (d.senha === d.senhaAtual) return { ok: false, campo: "senha", erro: "Essa já é a sua senha. Escolha outra." };
+  const hash = await gerarHash(d.senha);
+  return transacao(async (c) => {
+    const { rows } = await c.query<{ email: string | null }>("update usuarios set senha_hash = $2, recuperacao_hash = null, falhas = 0, bloqueado_ate = null where id = $1 returning email", [usuarioId, hash]);
+    await c.query("delete from sessoes where usuario_id = $1 and token_hash <> $2", [usuarioId, hashDoToken(token)]);
+    await c.query("delete from confirmacoes where usuario_id = $1", [usuarioId]);
+    return { ok: true as const, valor: rows[0] };
+  });
 }
 
 /** Código que troca a senha uma vez, para quem ainda não cadastrou um e-mail. Só o resumo dele fica no banco; criar outro cancela o anterior. */

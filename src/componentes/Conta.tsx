@@ -3,14 +3,15 @@
 import { Download } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { trocarEmail, trocarNome } from "@/app/acoes";
+import { trocarEmail, trocarMinhaSenha, trocarNome } from "@/app/acoes";
 import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
 import { Formulario } from "./Formulario";
 
 /** A conta da pessoa: nome, e-mail, os dados dela e apagar tudo. */
 export function Conta({ nome, sobrenome, email }: { nome: string; sobrenome: string | null; email: string | null }) {
-  const [aberta, setAberta] = useState<"email" | "nome" | null>(null);
+  const [aberta, setAberta] = useState<"email" | "nome" | "senha" | null>(null);
+  const [trocou, setTrocou] = useState(false);
   return (
     <section className="ct-cartao is-claro cf-avisos" id="conta">
       <h2 className="ct-h2">Sua conta</h2>
@@ -18,7 +19,16 @@ export function Conta({ nome, sobrenome, email }: { nome: string; sobrenome: str
       <div className="cf-baixar-dois">
         <PressButton size="lg" variant={email ? "outline" : "primary"} onClick={() => setAberta("email")}>{email ? "Trocar o e-mail" : "Cadastrar meu e-mail"}</PressButton>
         <PressButton size="lg" variant="outline" onClick={() => setAberta("nome")}>Mudar meu nome</PressButton>
+        <PressButton size="lg" variant="outline" onClick={() => { setTrocou(false); setAberta("senha"); }}>Trocar a senha</PressButton>
       </div>
+      <p role="status">{trocou && `Senha trocada. Os outros aparelhos saíram da conta${email ? ", e mandamos um aviso para o seu e-mail" : ""}.`}</p>
+      <SettleModal open={aberta === "senha"} onClose={() => setAberta(null)} title="Trocar a senha" description="Os outros aparelhos saem da conta.">
+        <Formulario acao={async (e, d) => { const r = await trocarMinhaSenha(e, d); if (!r) { setAberta(null); setTrocou(true); } return r; }} conferir="senha" botao="Trocar a senha" enviando="Trocando…" campos={[
+          { nome: "senhaAtual", rotulo: "Senha atual", tipo: "password", autoComplete: "current-password" },
+          { nome: "senha", rotulo: "Senha nova", tipo: "password", autoComplete: "new-password", forca: true, dica: "Pelo menos 8 caracteres." },
+          { nome: "confirmaSenha", rotulo: "Confirme a senha nova", tipo: "password", autoComplete: "new-password" },
+        ]} />
+      </SettleModal>
       <hr className="cf-corte" />
       <h2 className="ct-h2">Seus dados</h2>
       <p>Baixe tudo o que o Juntô tem sobre você, ou apague a sua conta quando quiser.</p>

@@ -13,7 +13,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   const eu = await usuarioAtual();
   if (!eu) {
     if (!(await searchParams).feito) redirect("/entrar");
-    return <Porta titulo="Conta apagada" texto="Tudo o que era seu saiu do Juntô. As cópias de segurança somem em até 30 dias."><Link className="cf-link" href="/entrar">Voltar para o início</Link></Porta>;
+    return <Porta titulo="Conta apagada" texto="Tudo o que era seu saiu do Juntô. As cópias de segurança somem em até 30 dias, e nenhuma lei nos obriga a guardar mais nada da sua conta."><Link className="cf-link" href="/entrar">Voltar para o início</Link></Porta>;
   }
   const par = await parceiroDe(eu.id);
   return (

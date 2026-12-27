@@ -49,7 +49,7 @@ const PEDIDO = "pedido";
 export const pedidoAtual = async () => (await cookies()).get(PEDIDO)?.value;
 export async function guardarPedido(token: string | null): Promise<void> {
   const loja = await cookies();
-  if (token) loja.set(PEDIDO, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 1800 });
+  if (token) loja.set(PEDIDO, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
   else loja.delete(PEDIDO);
 }
 
