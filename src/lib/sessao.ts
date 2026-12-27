@@ -42,3 +42,12 @@ export async function encerrarSessao(): Promise<void> {
   if (token) await fecharSessao(token);
   loja.delete(NOME);
 }
+
+const PEDIDO = "pedido";
+/** O pedido de código em andamento neste navegador (cadastro, senha ou e-mail). */
+export const pedidoAtual = async () => (await cookies()).get(PEDIDO)?.value;
+export async function guardarPedido(token: string | null): Promise<void> {
+  const loja = await cookies();
+  if (token) loja.set(PEDIDO, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 1800 });
+  else loja.delete(PEDIDO);
+}

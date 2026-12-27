@@ -35,9 +35,9 @@ describe("para hoje", () => {
     expect(assuntosDeHoje({ ...tudo, passos: false, desafio: { cumprido: true, faltamDias: 0 } }).at(-1)).toBe("desafio");
     expect(assuntosDeHoje(nada)).toEqual([]);
   });
-  it("sem par não pede bilhete; sem objetivo o bilhete leva ao objetivo", () => {
+  it("sem par chama o par e não pede bilhete; sem objetivo o bilhete leva ao objetivo", () => {
     const d = { bolinha: true, objetivo: false, bilhete: false, avisos: false };
-    expect(primeirosPassos(d, null).map((p) => p.chave)).toEqual(["bolinha", "objetivo", "avisos"]);
+    expect(primeirosPassos(d, null).map((p) => p.chave)).toEqual(["bolinha", "convite", "objetivo", "avisos"]);
     expect(primeirosPassos(d, "Ju")[2]).toMatchObject({ href: "/nos-dois#objetivo", feito: false });
   });
 });

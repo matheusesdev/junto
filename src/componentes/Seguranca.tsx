@@ -7,8 +7,8 @@ import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
 import { useEnvio } from "./useEnvio";
 
-/** Código para trocar a senha esquecida e o relatório dos dois em planilha ou PDF. */
-export function Seguranca({ temCodigo, copia }: { temCodigo: boolean; copia: { ultima: string | null } | null }) {
+/** Código para trocar a senha esquecida (só para quem não tem e-mail; nele, `temCodigo` é null) e o relatório dos dois em planilha ou PDF. */
+export function Seguranca({ temCodigo, copia }: { temCodigo: boolean | null; copia: { ultima: string | null } | null }) {
   const [aberta, setAberta] = useState(false);
   const [senha, setSenha] = useState("");
   const [codigo, setCodigo] = useState<string | null>(null);
@@ -17,10 +17,12 @@ export function Seguranca({ temCodigo, copia }: { temCodigo: boolean; copia: { u
   const abrir = () => { setSenha(""); setCodigo(null); setCopiado(false); setAberta(true); };
   return (
     <section className="ct-cartao is-claro cf-avisos">
+      {temCodigo !== null && <>
       <h2 className="ct-h2">Se esquecer a senha</h2>
       <p>{temCodigo || codigo ? "Você já tem um código de recuperação. Se perdeu, crie outro: o anterior para de valer." : "Crie um código de recuperação agora e guarde fora do Juntô. É ele que troca a sua senha se você esquecer."}</p>
       <PressButton size="lg" variant={temCodigo ? "outline" : "primary"} onClick={abrir}>{temCodigo ? "Criar outro código" : "Criar meu código"}</PressButton>
       <hr className="cf-corte" />
+      </>}
       <h2 className="ct-h2">Relatório de vocês</h2>
       <p>Painel com gráficos, placar, troféus e tudo o que já foi guardado.</p>
       <div className="cf-baixar-dois">

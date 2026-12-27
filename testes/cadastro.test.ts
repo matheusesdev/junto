@@ -1,0 +1,198 @@
+import { readFile } from "node:fs/promises";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { banco } from "@/lib/banco";
+import { confirmar, pedidoDe, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
+import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas } from "@/lib/cartelas";
+import { abrirSessao, autenticar, dadosDaConta, parceiroDe, usuarioDaSessao, type Usuario } from "@/lib/contas";
+import { cancelarConvite, conviteDe, criarConvite, entrarNoCasal, lerConvite } from "@/lib/convites";
+import type { Carta } from "@/lib/email";
+import { definirObjetivo, objetivoAtual } from "@/lib/jogo";
+import { pessoa, SENHA } from "./pessoa";
+
+const url = process.env.DATABASE_URL_TESTE ?? "";
+const FORTE = "girassol na janela";
+
+describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
+  let caixa: Carta[] = [];
+  const mandar = async (c: Carta) => { caixa.push(c); return true; };
+  const codigo = () => caixa.at(-1)!.codigo!;
+  const errado = () => String((Number(codigo()) + 1) % 1_000_000).padStart(6, "0");
+  const pedir = (email: string, convite: string | null = null, nome = "Eva") =>
+    pedirConta({ nome, sobrenome: "Souza", email, confirmaEmail: email, senha: FORTE, confirmaSenha: FORTE, convite }, mandar);
+  const token = async (r: Promise<{ ok: boolean }>) => { const v = await r; if (!v.ok) throw new Error(JSON.stringify(v)); return (v as unknown as { valor: string }).valor; };
+  const criar = async (email: string, convite: string | null = null, nome = "Eva"): Promise<Usuario> => {
+    const r = await confirmar(await token(pedir(email, convite, nome)), codigo());
+    if (!r.ok) throw new Error(r.erro);
+    return r.valor.usuario;
+  };
+  const contas = async () => (await banco().query("select count(*)::int as n from usuarios")).rows[0].n;
+  const passaUmMinuto = () => banco().query("update confirmacoes set enviado_em = enviado_em - interval '61 seconds'");
+  const eu = (u: Usuario) => ({ id: u.id, casal: u.casal });
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = url;
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+  });
+  beforeEach(async () => {
+    caixa = [];
+    process.env.CADASTRO_ABERTO = "sim";
+    await banco().query("truncate casais, usuarios, confirmacoes, envios, convites restart identity cascade");
+  });
+  afterAll(() => banco().end());
+
+  it("a conta só nasce com o código, que serve uma vez", async () => {
+    const t = await token(pedir(" Eva@Exemplo.com "));
+    expect([await contas(), caixa[0].para]).toEqual([0, "eva@exemplo.com"]);
+    expect((await confirmar(t, errado())).ok).toBe(false);
+    expect((await confirmar("outro-navegador", codigo())).ok).toBe(false);
+    const juntos = await Promise.all([confirmar(t, codigo()), confirmar(t, ` ${codigo().slice(0, 3)} ${codigo().slice(3)} `)]);
+    expect(juntos.filter((r) => r.ok)).toHaveLength(1);
+    expect(await contas()).toBe(1);
+    expect((await autenticar("EVA@exemplo.com", FORTE)).ok).toBe(true);
+    // A senha pura não fica em lugar nenhum.
+    expect(JSON.stringify((await banco().query("select * from usuarios")).rows)).not.toContain(FORTE);
+  });
+  it("cinco erros matam o código, mesmo todos juntos; outro código volta a valer", async () => {
+    const t = await token(pedir("eva@exemplo.com"));
+    const primeiro = codigo();
+    await Promise.all(Array.from({ length: 12 }, () => confirmar(t, errado())));
+    expect((await confirmar(t, primeiro)).ok).toBe(false);
+    expect((await reenviar(t, mandar)).ok).toBe(false); // ainda não passou um minuto
+    await passaUmMinuto();
+    expect((await reenviar(t, mandar)).ok).toBe(true);
+    if (codigo() !== primeiro) expect((await confirmar(t, primeiro)).ok).toBe(false);
+    expect((await confirmar(t, codigo())).ok).toBe(true);
+  });
+  it("o código vence", async () => {
+    const t = await token(pedir("eva@exemplo.com"));
+    await banco().query("update confirmacoes set expira_em = now() - interval '1 second'");
+    expect((await confirmar(t, codigo())).ok).toBe(false);
+    expect(await pedidoDe(t)).toBeNull();
+  });
+  it("e-mail que já tem conta: a tela responde igual, e só o dono do e-mail fica sabendo", async () => {
+    const eva = await criar("eva@exemplo.com");
+    const t = await token(pedir("eva@exemplo.com", null, "Falsa"));
+    expect(await pedidoDe(t)).toEqual({ tipo: "conta", email: "eva@exemplo.com" });
+    expect(caixa.at(-1)).toMatchObject({ assunto: "Você já tem conta no Juntô" });
+    expect(caixa.at(-1)!.codigo).toBeUndefined();
+    const { rows } = await banco().query("select serve, dados from confirmacoes");
+    expect(rows).toEqual([{ serve: false, dados: null }]);
+    expect((await confirmar(t, "000000")).ok).toBe(false);
+    expect((await autenticar("eva@exemplo.com", FORTE)).ok && eva.nome).toBe("Eva");
+  });
+  it("dois cadastros do mesmo e-mail ao mesmo tempo criam uma conta só", async () => {
+    const a = await token(pedir("eva@exemplo.com")), ca = codigo();
+    const b = await token(pedir("eva@exemplo.com")), cb = codigo();
+    const r = await Promise.all([confirmar(a, ca), confirmar(b, cb)]);
+    expect(r.filter((x) => x.ok)).toHaveLength(1);
+    expect(await contas()).toBe(1);
+    expect((await banco().query("select count(*)::int as n from casais")).rows[0].n).toBe(1);
+  });
+  it("não enche a caixa de ninguém nem passa do limite do dia", async () => {
+    const r = await Promise.all(Array.from({ length: 9 }, () => pedir("eva@exemplo.com")));
+    expect(r.filter((x) => x.ok)).toHaveLength(5);
+    expect(caixa).toHaveLength(5);
+    await banco().query("insert into envios (para, de_verdade) select 'x' || i, true from generate_series(1, 450) i");
+    expect((await pedir("outra@exemplo.com")).ok).toBe(false);
+    await banco().query("update envios set em = now() - interval '25 hours'");
+    expect((await pedir("outra@exemplo.com")).ok).toBe(true);
+  });
+  it("se o e-mail não sai, o pedido não fica guardado", async () => {
+    const d = { nome: "Eva", sobrenome: "Souza", email: "eva@exemplo.com", confirmaEmail: "eva@exemplo.com", senha: FORTE, confirmaSenha: FORTE, convite: null };
+    expect((await pedirConta(d, async () => false)).ok).toBe(false);
+    expect((await banco().query("select 1 from confirmacoes")).rowCount).toBe(0);
+  });
+  it("fechado, só entra quem tem convite", async () => {
+    const eva = await criar("eva@exemplo.com");
+    process.env.CADASTRO_ABERTO = "";
+    expect((await pedir("gil@exemplo.com")).ok).toBe(false);
+    expect((await pedir("gil@exemplo.com", "A".repeat(22))).ok).toBe(false);
+    const gil = await criar("gil@exemplo.com", await token(criarConvite(eu(eva))), "Gil");
+    expect(gil).toMatchObject({ casal: eva.casal, lado: 2 });
+  });
+
+  it("convite: serve uma vez, some quando o par entra e pode ser cancelado", async () => {
+    const eva = await criar("eva@exemplo.com");
+    const velho = await token(criarConvite(eu(eva))), novo = await token(criarConvite(eu(eva)));
+    expect([await lerConvite(velho), await conviteDe(eva.casal)]).toEqual([null, novo]);
+    expect(await lerConvite(novo)).toEqual({ casal: eva.casal, nome: "Eva", sobrenome: "Souza" });
+    // Dois abriram o mesmo link: entra o primeiro, e o outro não vira conta solta.
+    const a = await token(pedir("gil@exemplo.com", novo)), ca = codigo();
+    const b = await token(pedir("ivo@exemplo.com", novo)), cb = codigo();
+    const r = await Promise.all([confirmar(a, ca), confirmar(b, cb)]);
+    expect(r.filter((x) => x.ok)).toHaveLength(1);
+    expect(await contas()).toBe(2);
+    expect((await criarConvite(eu(eva))).ok).toBe(false);
+    const lia = await criar("lia@exemplo.com");
+    const dela = await token(criarConvite(eu(lia)));
+    await cancelarConvite(lia.casal);
+    expect(await lerConvite(dela)).toBeNull();
+    const vencido = await token(criarConvite(eu(lia)));
+    await banco().query("update convites set expira_em = now() - interval '1 second'");
+    expect([await lerConvite(vencido), await conviteDe(lia.casal)]).toEqual([null, null]);
+  });
+  it("quem já tinha conta e estava sozinho entra no casal levando o que guardou", async () => {
+    const eva = await criar("eva@exemplo.com"), gil = await criar("gil@exemplo.com", null, "Gil");
+    for (const p of [eva, gil]) { await criarCartela(p.id, 500); await definirMarca(p.id, (await cartelaAtual(p.id))!.bolinhas[0].id, true); }
+    await definirObjetivo(eva.casal, { nome: "Praia", valor: 1000, novo: false });
+    await definirObjetivo(gil.casal, { nome: "Moto", valor: 9000, novo: false });
+    const convite = await token(criarConvite(eu(eva)));
+    expect((await entrarNoCasal(eu(eva), convite)).ok).toBe(false); // o próprio
+    expect((await entrarNoCasal(eu(gil), convite)).ok).toBe(true);
+    expect(await parceiroDe(eva.id)).toMatchObject({ id: gil.id, casal: eva.casal, lado: 2 });
+    expect((await todasAsMarcas(eva.casal)).map((m) => m.lado).sort()).toEqual([1, 2]);
+    expect((await objetivoAtual(eva.casal))?.nome).toBe("Praia");
+    expect((await banco().query("select id from casais")).rows).toEqual([{ id: eva.casal }]);
+    // Já com par, não troca de casal.
+    const lia = await criar("lia@exemplo.com");
+    expect((await entrarNoCasal(eu({ ...gil, casal: eva.casal }), await token(criarConvite(eu(lia))))).ok).toBe(false);
+  });
+  it("dois que se convidaram e aceitam ao mesmo tempo ficam juntos, sem travar", async () => {
+    const eva = await criar("eva@exemplo.com"), gil = await criar("gil@exemplo.com", null, "Gil");
+    const dela = await token(criarConvite(eu(eva))), dele = await token(criarConvite(eu(gil)));
+    const r = await Promise.all([entrarNoCasal(eu(gil), dela), entrarNoCasal(eu(eva), dele)]);
+    expect(r.filter((x) => x.ok)).toHaveLength(1);
+    expect((await parceiroDe(eva.id))?.id).toBe(gil.id);
+    expect((await banco().query("select 1 from casais")).rowCount).toBe(1);
+  });
+
+  it("esqueci a senha: troca, sai de todos os aparelhos e não revela quem tem conta", async () => {
+    const eva = await criar("eva@exemplo.com");
+    const sessao = (await abrirSessao(eva.id)).token;
+    const nova = { senha: "abacaxi com hortelã", confirmaSenha: "abacaxi com hortelã" };
+    const r = await pedirSenha("eva@exemplo.com", mandar);
+    if (!r.ok || !("entregar" in r)) throw new Error();
+    await r.entregar!();
+    const c = codigo();
+    expect(await confirmar(r.valor, c, { senha: "12345678", confirmaSenha: "12345678" })).toMatchObject({ ok: false, campo: "senha" });
+    expect((await confirmar(r.valor, c, nova)).ok).toBe(true);
+    expect([await usuarioDaSessao(sessao), (await autenticar("eva@exemplo.com", FORTE)).ok, (await autenticar("eva@exemplo.com", nova.senha)).ok]).toEqual([null, false, true]);
+    const antes = caixa.length;
+    const ninguem = await pedirSenha("ninguem@exemplo.com", mandar);
+    if (!ninguem.ok || !("entregar" in ninguem)) throw new Error();
+    await ninguem.entregar!();
+    expect([await pedidoDe(ninguem.valor), caixa.length]).toEqual([{ tipo: "senha", email: "ninguem@exemplo.com" }, antes]);
+    expect((await confirmar(ninguem.valor, "123456", nova)).ok).toBe(false);
+  });
+  it("e-mail: conta antiga cadastra o seu, com a senha, e entra dos dois jeitos", async () => {
+    const rui = await pessoa("rui", null);
+    const trocar = (email: string, senha = SENHA) => pedirTrocaDeEmail(rui, { email, confirmaEmail: email, senha }, mandar);
+    expect((await trocar("rui@exemplo.com", "errada")).ok).toBe(false);
+    const t = await token(trocar("rui@exemplo.com"));
+    expect((await dadosDaConta(rui.id)).email).toBeNull();
+    expect(await confirmar(t, codigo())).toMatchObject({ ok: true, valor: { tipo: "email", emailAntigo: null } });
+    for (const e of ["rui", "rui@exemplo.com"]) expect((await autenticar(e, SENHA)).ok).toBe(true);
+    // Um código de senha pedido no e-mail antigo não serve depois da troca.
+    const s = await pedirSenha("rui@exemplo.com", mandar);
+    if (!s.ok || !("entregar" in s)) throw new Error();
+    await s.entregar!();
+    const c = codigo();
+    expect(await confirmar(await token(trocar("novo@exemplo.com")), codigo())).toMatchObject({ valor: { emailAntigo: "rui@exemplo.com" } });
+    expect((await confirmar(s.valor, c, { senha: FORTE, confirmaSenha: FORTE })).ok).toBe(false);
+    // E-mail de outra pessoa não dá para tomar.
+    await criar("eva@exemplo.com");
+    const tomar = await token(trocar("eva@exemplo.com"));
+    expect((await confirmar(tomar, "000000")).ok).toBe(false);
+    expect((await dadosDaConta(rui.id)).email).toBe("novo@exemplo.com");
+  });
+});

@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
+import { avisarChegada, avisarPar, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
-import { autenticar, criarConta, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
+import { avisarEmailAntigo, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
+import { autenticar, criarRecuperacao, trocarSenha, type Resultado } from "@/lib/contas";
+import { cancelarConvite, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
 import { esconderPassos } from "@/lib/passos";
 import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
 import { avisarMarco, guardarMarco, tirarMarco, verMarco } from "@/lib/caminho";
@@ -13,9 +15,10 @@ import { abrirBilhete, avisarBilhete, escreverBilhete, rasgarBilhete } from "@/l
 import { avisarRendimento, avisarRetirada, conferir, desfazerRendimento, desfazerRetirada, render, retirar, verDesafio } from "@/lib/dinheiro";
 import { avisarDupla, combinar, descombinar } from "@/lib/dupla";
 import { lerLembrete } from "@/lib/regras";
-import { encerrarSessao, exigirUsuario, iniciarSessao, tokenAtual } from "@/lib/sessao";
+import { encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, tokenAtual } from "@/lib/sessao";
 
-export type EstadoFormulario = { erro: string; campos: Record<string, string> } | null;
+/** `campo` é onde está o problema, quando ele é de um campo só. */
+export type EstadoFormulario = { erro: string; campo?: string; campos: Record<string, string> } | null;
 
 const texto = (dados: FormData, campo: string) => {
   const v = dados.get(campo);
@@ -27,15 +30,88 @@ export async function entrar(_: EstadoFormulario, dados: FormData): Promise<Esta
   const r = await autenticar(login, texto(dados, "senha"));
   if (!r.ok) return { erro: r.erro, campos: { login } };
   await iniciarSessao(r.valor.id);
+  const convite = texto(dados, "convite");
+  redirect(pareceConvite(convite) ? `/convite/${convite}` : "/");
+}
+
+/** Os campos que voltam preenchidos se der erro. As senhas nunca voltam. */
+const campos = (dados: FormData, ...nomes: string[]) => Object.fromEntries(nomes.map((n) => [n, texto(dados, n)]));
+
+export async function cadastrar(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const convite = texto(dados, "convite") || null;
+  const r = await pedirConta({
+    nome: texto(dados, "nome"), sobrenome: texto(dados, "sobrenome"), email: texto(dados, "email"), confirmaEmail: texto(dados, "confirmaEmail"),
+    senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha"), convite,
+  });
+  if (!r.ok) return { ...r, campos: campos(dados, "nome", "sobrenome", "email", "confirmaEmail") };
+  await guardarPedido(r.valor);
+  redirect("/confirmar");
+}
+
+export async function pedirSenhaNova(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const r = await pedirSenha(texto(dados, "email"));
+  if (!r.ok) return { ...r, campos: campos(dados, "email") };
+  if ("entregar" in r && r.entregar) after(r.entregar);
+  await guardarPedido(r.valor);
+  redirect("/confirmar");
+}
+
+export async function confirmarCodigo(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const token = await pedidoAtual();
+  if (!token) return { erro: "Esse pedido venceu. Comece de novo.", campos: {} };
+  const r = await confirmar(token, texto(dados, "codigo"), { senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha") });
+  if (!r.ok) return { ...r, campos: {} };
+  const { tipo, usuario, comPar, emailAntigo } = r.valor;
+  await guardarPedido(null);
+  if (emailAntigo) after(() => avisarEmailAntigo(emailAntigo));
+  if (comPar) after(() => avisarChegada(usuario).catch((e) => console.error("Aviso da chegada falhou", e)));
+  if (tipo === "email") redirect("/nos-dois#conta");
+  await iniciarSessao(usuario.id);
   redirect("/");
 }
 
-export async function cadastrar(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
-  const campos = { nome: texto(dados, "nome"), login: texto(dados, "login"), codigo: texto(dados, "codigo") };
-  const r = await criarConta({ ...campos, senha: texto(dados, "senha") });
-  if (!r.ok) return { erro: r.erro, campos };
-  await iniciarSessao(r.valor.id);
-  redirect("/");
+export async function reenviarCodigo(): Promise<string | null> {
+  const token = await pedidoAtual();
+  if (!token) return "Esse pedido venceu. Comece de novo.";
+  const r = await reenviar(token);
+  return r.ok ? null : r.erro;
+}
+
+export async function desistirDoPedido(): Promise<void> {
+  const token = await pedidoAtual();
+  if (token) await esquecerPedido(token);
+  await guardarPedido(null);
+  redirect("/entrar");
+}
+
+export async function trocarEmail(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
+  const eu = await exigirUsuario();
+  const r = await pedirTrocaDeEmail(eu, { email: texto(dados, "email"), confirmaEmail: texto(dados, "confirmaEmail"), senha: texto(dados, "senhaAtual") });
+  if (!r.ok) return { ...r, campos: campos(dados, "email", "confirmaEmail") };
+  await guardarPedido(r.valor);
+  redirect("/confirmar");
+}
+
+export async function convidar(): Promise<string | null> {
+  const r = await criarConvite(await exigirUsuario());
+  revalidatePath("/nos-dois");
+  return r.ok ? null : r.erro;
+}
+
+export async function desconvidar(): Promise<string | null> {
+  await cancelarConvite((await exigirUsuario()).casal);
+  revalidatePath("/nos-dois");
+  return null;
+}
+
+export async function aceitarConvite(token: string): Promise<string | null> {
+  const eu = await exigirUsuario();
+  const r = await entrarNoCasal(eu, String(token));
+  if (!r.ok) return r.erro;
+  await devolverTrofeus(r.valor);
+  after(() => avisarChegada(eu).catch((e) => console.error("Aviso da chegada falhou", e)));
+  revalidatePath("/", "layout");
+  redirect("/nos-dois");
 }
 
 export async function sair(): Promise<void> {
@@ -89,9 +165,8 @@ export async function desligarAvisos(endpoint: string): Promise<void> {
 }
 
 export async function recuperar(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
-  const campos = { login: texto(dados, "login"), codigo: texto(dados, "codigo") };
-  const r = await trocarSenha({ ...campos, senha: texto(dados, "senha") });
-  if (!r.ok) return { erro: r.erro, campos };
+  const r = await trocarSenha({ login: texto(dados, "login"), codigo: texto(dados, "codigo"), senha: texto(dados, "senha"), confirmaSenha: texto(dados, "confirmaSenha") });
+  if (!r.ok) return { ...r, campos: campos(dados, "login", "codigo") };
   await iniciarSessao(r.valor.id);
   redirect("/nos-dois"); // é onde se cria o próximo código
 }

@@ -1,10 +1,11 @@
-/** Os quatro primeiros passos, na ordem em que fazem sentido. */
-export type Passo = { chave: "bolinha" | "objetivo" | "bilhete" | "avisos"; texto: string; href: string; feito: boolean };
+/** Os primeiros passos, na ordem em que fazem sentido. */
+export type Passo = { chave: "bolinha" | "convite" | "objetivo" | "bilhete" | "avisos"; texto: string; href: string; feito: boolean };
 export function primeirosPassos(d: { bolinha: boolean; objetivo: boolean; bilhete: boolean; avisos: boolean }, par: string | null): Passo[] {
   const passos: Passo[] = [
     { chave: "bolinha", texto: "Marcar a primeira bolinha", href: "#cartela", feito: d.bolinha },
     { chave: "objetivo", texto: "Escolher o objetivo de vocês", href: "/nos-dois#objetivo", feito: d.objetivo },
   ];
+  if (!par) passos.splice(1, 0, { chave: "convite", texto: "Chamar o seu par", href: "/nos-dois#convite", feito: false });
   // O bilhete precisa de um objetivo e de alguém para ler.
   if (par) passos.push({ chave: "bilhete", texto: `Escrever um bilhete para ${par}`, href: d.objetivo ? "/nos-dois#caminho" : "/nos-dois#objetivo", feito: d.bilhete });
   passos.push({ chave: "avisos", texto: "Ligar os avisos no celular", href: "/nos-dois#avisos", feito: d.avisos });

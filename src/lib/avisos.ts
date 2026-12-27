@@ -108,3 +108,9 @@ export async function avisarPar(eu: Usuario): Promise<void> {
   const desafio = acabouDeCumprir(marcas, eu.lado, valor, hojeAqui());
   await enviar(aparelhos, { titulo: `${eu.nome} guardou ${reais(valor)}`, corpo: desafio ? "E com isso vocês cumpriram o desafio da semana! 🎉" : `Juntos, vocês já guardaram ${reais(juntos)}.` });
 }
+
+/** Conta para quem convidou que o par chegou. */
+export async function avisarChegada(eu: { id: number; nome: string }): Promise<void> {
+  const par = await parceiroDe(eu.id);
+  if (par) await enviar(await aparelhosDe(par.id), { titulo: `${eu.nome} entrou no Juntô`, corpo: "Agora o pote é de vocês dois.", url: "/nos-dois" });
+}
