@@ -14,14 +14,14 @@ export const metadata: Metadata = { title: "Troféus" };
 
 export default async function Pagina() {
   const { eu, par } = await casal();
-  const [marcas, objetivo, saidas, rendeu, emDupla] = await Promise.all([todasAsMarcas(), objetivoAtual(), retiradas(), rendimentos(), duplas()]);
-  const de = (id: number) => trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7), movimentos(saidas, rendeu), emDupla);
-  const dela = par ? de(par.id) : null;
-  const meus: NaEstante[] = de(eu.id).map((t, i) => esconder({ ...t, par: dela?.[i].ganhou ?? false }));
+  const [marcas, objetivo, saidas, rendeu, emDupla] = await Promise.all([todasAsMarcas(eu.casal), objetivoAtual(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal)]);
+  const de = (lado: number) => trofeusDe(marcas, lado, objetivo, hojeAqui().slice(0, 7), movimentos(saidas, rendeu), emDupla);
+  const dela = par ? de(par.lado) : null;
+  const meus: NaEstante[] = de(eu.lado).map((t, i) => esconder({ ...t, par: dela?.[i].ganhou ?? false }));
   const conta = meus.filter((t) => t.ganhou).length;
   const placar = [{ ...eu, n: conta }, ...(par ? [{ ...par, n: dela!.filter((t) => t.ganhou).length }] : [])];
   const quase = meus.filter((t) => !t.ganhou && t.andamento && t.parte > 0 && t.grupo !== "Secretos").sort((a, b) => b.parte - a.parte).slice(0, 3);
-  const cores: [string, string] = [`p${eu.id}`, `p${3 - eu.id}`];
+  const cores: [string, string] = [`p${eu.lado}`, `p${3 - eu.lado}`];
 
   return (
     <>
@@ -30,7 +30,7 @@ export default async function Pagina() {
         <div className="cf-disputas">
           <div>
             {placar.map((p) => (
-              <div key={p.id} className={`cf-linha p${p.id}${placar.every((o) => o.id === p.id || o.n < p.n) && p.n ? " venceu" : ""}`}>
+              <div key={p.id} className={`cf-linha p${p.lado}${placar.every((o) => o.id === p.id || o.n < p.n) && p.n ? " venceu" : ""}`}>
                 <span>{p.nome}</span>
                 <span className="cf-barra" aria-hidden><i style={{ width: `${(p.n / meus.length) * 100}%` }} /></span>
                 <span className="ct-num">{p.n} de {meus.length}</span>

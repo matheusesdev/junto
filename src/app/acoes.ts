@@ -59,7 +59,7 @@ export async function marcar(bolinhaId: string, marcada: boolean): Promise<boole
   const ok = await definirMarca(eu.id, String(bolinhaId), marcada === true);
   // Depois da resposta, para o toque não esperar pelo aviso.
   if (ok && marcada === true) after(() => avisarPar(eu).catch((e) => console.error("Aviso ao par falhou", e)));
-  if (ok && marcada !== true) await devolverTrofeus();
+  if (ok && marcada !== true) await devolverTrofeus(eu.casal);
   revalidatePath("/", "layout");
   return ok;
 }
@@ -69,7 +69,7 @@ export async function marcarVarias(ids: string[], marcada: boolean): Promise<boo
   const eu = await exigirUsuario();
   const ok = Array.isArray(ids) && (await definirMarcas(eu.id, ids.map(String), marcada === true));
   if (ok && marcada === true) after(() => avisarPar(eu).catch((e) => console.error("Aviso ao par falhou", e)));
-  if (ok && marcada !== true) await devolverTrofeus();
+  if (ok && marcada !== true) await devolverTrofeus(eu.casal);
   revalidatePath("/", "layout");
   return ok;
 }
@@ -103,9 +103,9 @@ export async function criarCodigo(senha: string): Promise<Resultado<string>> {
 
 /** As ações daqui para baixo devolvem a mensagem de erro, ou null se deu certo. */
 export async function salvarObjetivo(dados: FormData): Promise<string | null> {
-  await exigirUsuario();
+  const eu = await exigirUsuario();
   const foto = dados.get("foto");
-  const r = await definirObjetivo({
+  const r = await definirObjetivo(eu.casal, {
     nome: texto(dados, "nome"),
     valor: Number(texto(dados, "valor") || NaN),
     novo: texto(dados, "novo") === "sim",
@@ -143,7 +143,7 @@ export async function mandarProvocacao(frase: string): Promise<string | null> {
 
 export async function surpresaVista(tipo: "provocacao" | "mes" | "desafio" | "marco" | "bilhete", qual: string): Promise<void> {
   const eu = await exigirUsuario();
-  await (tipo === "bilhete" ? abrirBilhete(eu.id, String(qual)) : tipo === "marco" ? verMarco(eu.id, Number(qual)) : tipo === "desafio" ? verDesafio(eu.id, Number(qual)) : (tipo === "mes" ? verMes : verProvocacao)(eu.id, String(qual)));
+  await (tipo === "bilhete" ? abrirBilhete(eu, String(qual)) : tipo === "marco" ? verMarco(eu.id, Number(qual)) : tipo === "desafio" ? verDesafio(eu.id, Number(qual)) : tipo === "mes" ? verMes(eu.id, String(qual)) : verProvocacao(eu, String(qual)));
   revalidatePath("/", "layout");
 }
 
@@ -174,8 +174,8 @@ export async function anotarRetirada(d: { valor: number; motivo: string; doObjet
 }
 
 export async function apagarRetirada(id: string): Promise<string | null> {
-  await exigirUsuario();
-  await desfazerRetirada(String(id));
+  const eu = await exigirUsuario();
+  await desfazerRetirada(eu.casal, String(id));
   revalidatePath("/", "layout");
   return null;
 }
@@ -204,8 +204,8 @@ export async function salvarMarco(dados: FormData): Promise<string | null> {
 }
 
 export async function apagarMarco(id: string): Promise<string | null> {
-  await exigirUsuario();
-  await tirarMarco(String(id));
+  const eu = await exigirUsuario();
+  await tirarMarco(eu.casal, String(id));
   revalidatePath("/", "layout");
   return null;
 }
@@ -220,9 +220,9 @@ export async function anotarRendimento(valor: number): Promise<string | null> {
 }
 
 export async function apagarRendimento(id: string): Promise<string | null> {
-  await exigirUsuario();
-  await desfazerRendimento(String(id));
-  await devolverTrofeus();
+  const eu = await exigirUsuario();
+  await desfazerRendimento(eu.casal, String(id));
+  await devolverTrofeus(eu.casal);
   revalidatePath("/", "layout");
   return null;
 }
@@ -249,17 +249,17 @@ export async function combinarDupla(d: { mes: string; meta: number }): Promise<s
   const mes = String(d?.mes), meta = Number(d?.meta);
   const r = await combinar(eu, { mes, meta });
   if (!r.ok) return r.erro;
-  await devolverTrofeus();
+  await devolverTrofeus(eu.casal);
   if (r.valor.mudou) after(() => avisarDupla(eu, mes, meta).catch((e) => console.error("Aviso do mês em dupla falhou", e)));
   revalidatePath("/", "layout");
   return null;
 }
 
 export async function descombinarDupla(mes: string): Promise<string | null> {
-  await exigirUsuario();
-  const r = await descombinar(String(mes));
+  const eu = await exigirUsuario();
+  const r = await descombinar(eu.casal, String(mes));
   if (!r.ok) return r.erro;
-  await devolverTrofeus();
+  await devolverTrofeus(eu.casal);
   revalidatePath("/", "layout");
   return null;
 }

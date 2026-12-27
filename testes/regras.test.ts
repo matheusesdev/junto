@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calcularPlacar, campeoes, ajustarMeta, gerarBolinhas, lerMeta, milhar, validarMeta, type Marca } from "@/lib/regras";
 
-const m = (usuarioId: number, valor: number, dia: string, meta = 1000): Marca => ({ usuarioId, valor, dia, meta });
+const m = (lado: number, valor: number, dia: string, meta = 1000): Marca => ({ lado, valor, dia, meta });
 
 describe("gerarBolinhas", () => {
   it("soma exatamente qualquer meta válida, só com os valores permitidos", () => {

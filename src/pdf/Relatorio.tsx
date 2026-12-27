@@ -251,9 +251,9 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
           <View style={e.cartao} wrap={r.cartelas.length > 10}>
             <Text style={e.h2}>Cartelas</Text>
             {r.cartelas.map((c) => (
-              <View key={`${c.usuarioId}-${c.numero}`} style={[e.linha, { gap: 10 }]} wrap={false}>
-                <Text style={{ width: 150 }}><Text style={[e.forte, { color: CORES[c.usuarioId - 1] }]}>{curtos[c.usuarioId - 1]}</Text>, {c.numero}ª cartela</Text>
-                <View style={{ flex: 1 }}><Barra altura={7} partes={[{ parte: c.guardado / c.meta, cor: CORES[c.usuarioId - 1] }]} /></View>
+              <View key={`${c.lado}-${c.numero}`} style={[e.linha, { gap: 10 }]} wrap={false}>
+                <Text style={{ width: 150 }}><Text style={[e.forte, { color: CORES[c.lado - 1] }]}>{curtos[c.lado - 1]}</Text>, {c.numero}ª cartela</Text>
+                <View style={{ flex: 1 }}><Barra altura={7} partes={[{ parte: c.guardado / c.meta, cor: CORES[c.lado - 1] }]} /></View>
                 <Text style={{ width: 150, textAlign: "right" }}>{reais(c.guardado)} de {reais(c.meta)}</Text>
               </View>
             ))}
@@ -283,7 +283,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
             {[...r.retiradas].reverse().map((x) => (
               <View key={x.id} style={[e.linha, { gap: 10 }]} wrap={false}>
                 <Text style={{ width: 62, color: APAGADO }}>{diaCurto(x.dia)}</Text>
-                <Text style={[e.forte, { width: 90, color: CORES[x.usuarioId - 1] }]}>{curtos[x.usuarioId - 1]}</Text>
+                <Text style={[e.forte, { width: 90, color: CORES[x.lado - 1] }]}>{curtos[x.lado - 1]}</Text>
                 <Text style={{ flex: 1 }}>{limpo(x.motivo) || "Sem descrição"}{x.doObjetivo ? ", do objetivo" : ""}</Text>
                 <Text style={{ width: 60, textAlign: "right" }}>{reais(x.valor)}</Text>
               </View>
@@ -291,13 +291,13 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
             {[...r.rendimentos].reverse().map((x) => (
               <View key={`r${x.id}`} style={[e.linha, { gap: 10 }]} wrap={false}>
                 <Text style={{ width: 62, color: APAGADO }}>{diaCurto(x.dia)}</Text>
-                <Text style={[e.forte, { width: 90, color: CORES[x.usuarioId - 1] }]}>{curtos[x.usuarioId - 1]}</Text>
+                <Text style={[e.forte, { width: 90, color: CORES[x.lado - 1] }]}>{curtos[x.lado - 1]}</Text>
                 <Text style={{ flex: 1 }}>Rendimento da conta</Text>
                 <Text style={{ width: 60, textAlign: "right" }}>+ {reais(x.valor)}</Text>
               </View>
             ))}
             {r.conferencias.slice(-1).map((c) => (
-              <Text key="conferencia" style={[e.nota, { marginTop: 8 }]}>Última conferência com o dinheiro de verdade, em {diaCurto(c.dia)}: {curtos[c.usuarioId - 1]} contou {reais(c.valor)}, e deveria haver {reais(c.esperado)}. {c.resultado}.</Text>
+              <Text key="conferencia" style={[e.nota, { marginTop: 8 }]}>Última conferência com o dinheiro de verdade, em {diaCurto(c.dia)}: {curtos[c.lado - 1]} contou {reais(c.valor)}, e deveria haver {reais(c.esperado)}. {c.resultado}.</Text>
             ))}
           </View>
         )}
@@ -332,7 +332,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
                 {f[k]?.map((x, n) => (
                   <View key={n} style={{ flexDirection: "row", borderBottomWidth: 0.5, borderBottomColor: LINHA, height: 15, alignItems: "center", fontSize: 8.5 }}>
                     <Text style={{ width: 84, color: APAGADO }}>{diaCurto(x.dia)} {x.hora}</Text>
-                    <Text style={{ flex: 1, fontWeight: 700, color: CORES[x.usuarioId - 1], maxLines: 1, textOverflow: "ellipsis" }}>{curtos[x.usuarioId - 1]}</Text>
+                    <Text style={{ flex: 1, fontWeight: 700, color: CORES[x.lado - 1], maxLines: 1, textOverflow: "ellipsis" }}>{curtos[x.lado - 1]}</Text>
                     <Text style={{ width: 42, textAlign: "right" }}>{reais(x.valor)}</Text>
                   </View>
                 ))}

@@ -1,5 +1,5 @@
 import "server-only";
-import { del, get, put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 import type { Cofre } from "./copias";
 
 /** Armazenamento privado da Vercel: só abre com a chave do projeto, nunca por um endereço público. */
@@ -10,4 +10,3 @@ export const cofre: Cofre = {
   },
   async apagar(nomes) { await del(nomes); },
 };
-export const abrirDoCofre = (nome: string) => get(nome, { access: "private", useCache: false });

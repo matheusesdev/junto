@@ -1,7 +1,7 @@
 import { aparelhosDe, enviar } from "./avisos";
-import { banco, transacao } from "./banco";
+import { banco, DO_CASAL, transacao } from "./banco";
 import { todasAsMarcas } from "./cartelas";
-import { parceiroDe, type Resultado } from "./contas";
+import { parceiroDe, travarCasal, type Eu, type Lado, type Resultado } from "./contas";
 import { PARA_OBJETIVO, rendimentos, retiradas } from "./dinheiro";
 import { duplas } from "./dupla";
 import { movimentos } from "./pote";
@@ -15,16 +15,17 @@ const AQUI = "at time zone 'America/Sao_Paulo'";
 /** `foto` é a versão da imagem, ou null se não há. */
 export type Objetivo = { nome: string; valor: number; base: number; foto: string | null; prazo: Prazo | null };
 
-export async function objetivoAtual(): Promise<Objetivo | null> {
+export async function objetivoAtual(casal: number): Promise<Objetivo | null> {
   const { rows } = await banco().query<Objetivo>(
     `select nome, valor, base, case when foto is not null then md5(foto) end as foto,
-            case when prazo is not null then json_build_object('ate', prazo, 'desde', prazo_desde, 'de', prazo_de) end as prazo from objetivo`,
+            case when prazo is not null then json_build_object('ate', prazo, 'desde', prazo_desde, 'de', prazo_de) end as prazo from objetivo where casal_id = $1`,
+    [casal],
   );
   return rows[0] ?? null;
 }
 
-export async function fotoDoObjetivo(): Promise<Buffer | null> {
-  const { rows } = await banco().query<{ foto: Buffer | null }>("select foto from objetivo");
+export async function fotoDoObjetivo(casal: number): Promise<Buffer | null> {
+  const { rows } = await banco().query<{ foto: Buffer | null }>("select foto from objetivo where casal_id = $1", [casal]);
   return rows[0]?.foto ?? null;
 }
 
@@ -32,7 +33,7 @@ export async function fotoDoObjetivo(): Promise<Buffer | null> {
 export const fotoValida = (f: Buffer) => f.length <= 700_000 && f.subarray(0, 3).toString("hex") === "ffd8ff";
 
 /** `foto`: uma imagem troca, null tira, undefined mantém. `prazo`: 'AAAA-MM-DD' ou null para não ter data. `novo` só vale se o atual já foi alcançado. */
-export async function definirObjetivo(d: { nome: string; valor: number; foto?: Buffer | null; prazo?: string | null; novo: boolean }, hoje = hojeAqui()): Promise<Resultado<null>> {
+export async function definirObjetivo(casal: number, d: { nome: string; valor: number; foto?: Buffer | null; prazo?: string | null; novo: boolean }, hoje = hojeAqui()): Promise<Resultado<null>> {
   const nome = linhaUnica(d.nome);
   if (nome.length < 1 || nome.length > 40) return { ok: false, erro: "Dê um nome ao objetivo, com até 40 letras." };
   if (!Number.isInteger(d.valor) || d.valor < 100 || d.valor > 999_999)
@@ -41,9 +42,10 @@ export async function definirObjetivo(d: { nome: string; valor: number; foto?: B
     return { ok: false, erro: "Não consegui usar essa foto. Tente outra." };
   const prazo = d.prazo ?? null;
   return transacao(async (c) => {
-    await c.query("lock table objetivo in share row exclusive mode");
+    await travarCasal(c, casal);
     const { rows } = await c.query<{ base: number; valor: number; total: number; prazo: string | null }>(
-      `select base, valor, prazo::text, ${PARA_OBJETIVO} as total from objetivo`,
+      `select base, valor, prazo::text, ${PARA_OBJETIVO} as total from objetivo where casal_id = $1`,
+      [casal],
     );
     const atual = rows[0];
     const proximo = d.novo && atual && atual.total - atual.base >= atual.valor;
@@ -52,38 +54,38 @@ export async function definirObjetivo(d: { nome: string; valor: number; foto?: B
     const mudouPrazo = proximo || prazo !== (atual?.prazo ?? null);
     if (mudouPrazo && prazo !== null && !prazoValido(prazo, hoje)) return { ok: false, erro: "Escolha uma data depois de hoje." };
     await c.query(
-      `insert into objetivo (nome, valor, base, foto) values ($1, $2, $3, $4)
-       on conflict (id) do update set nome = $1, valor = $2, base = $3, mudado_em = clock_timestamp(),
+      `insert into objetivo (nome, valor, base, foto, casal_id) values ($1, $2, $3, $4, $6)
+       on conflict (casal_id) do update set nome = $1, valor = $2, base = $3, mudado_em = clock_timestamp(),
          foto = case when $5 then $4 else objetivo.foto end`,
-      [nome, d.valor, base, d.foto ?? null, proximo || d.foto !== undefined],
+      [nome, d.valor, base, d.foto ?? null, proximo || d.foto !== undefined, casal],
     );
     // Mudar a data recomeça a conta do ritmo de hoje.
     if (mudouPrazo)
-      await c.query(`update objetivo set prazo = $1::date, prazo_desde = case when $1 is not null then $2::date end,
-                       prazo_de = case when $1 is not null then greatest(0, ${PARA_OBJETIVO} - base) end`, [prazo, hoje]);
+      await c.query(`update objetivo set prazo = $2::date, prazo_desde = case when $2 is not null then $3::date end,
+                       prazo_de = case when $2 is not null then greatest(0, ${PARA_OBJETIVO} - base) end where casal_id = $1`, [casal, prazo, hoje]);
     // Corrigir o nome vale também para o álbum. O de objetivos anteriores fica como estava.
-    for (const t of ["marcos", "bilhetes"]) await c.query(`update ${t} set objetivo = $2 where base = $1 and objetivo <> $2`, [base, nome]);
+    for (const [t, dono] of [["marcos", "usuario_id"], ["bilhetes", "de"]]) await c.query(`update ${t} set objetivo = $3 where ${dono} in ${DO_CASAL} and base = $2 and objetivo <> $3`, [casal, base, nome]);
     return { ok: true, valor: null };
   });
 }
 
 /* ---------- Aposta do mês ---------- */
-export type Aposta = { mes: string; premio: string; usuarioId: number };
+export type Aposta = { mes: string; premio: string; lado: Lado };
 
-export async function apostas(): Promise<Map<string, Aposta>> {
-  const { rows } = await banco().query<Aposta>(`select mes, premio, usuario_id as "usuarioId" from apostas`);
+export async function apostas(casal: number): Promise<Map<string, Aposta>> {
+  const { rows } = await banco().query<Aposta>(`select a.mes, a.premio, u.lado from apostas a join usuarios u on u.id = a.usuario_id where a.casal_id = $1`, [casal]);
   return new Map(rows.map((a) => [a.mes, a]));
 }
 
 /** Só a do mês que está correndo: a de um mês encerrado não muda mais. */
-export async function apostar(eu: { id: number; nome: string }, texto: string): Promise<Resultado<{ mudou: boolean; premio: string }>> {
+export async function apostar(eu: Eu, texto: string): Promise<Resultado<{ mudou: boolean; premio: string }>> {
   const premio = linhaUnica(texto).replace(/^quem perder,?\s+/i, "").replace(/\.+$/, "");
   if (premio.length < 1 || premio.length > TEXTO_MAXIMO) return { ok: false, erro: `Escreva o que quem perder faz, com até ${TEXTO_MAXIMO} letras.` };
-  if ((await duplas()).has(hojeAqui().slice(0, 7))) return { ok: false, erro: "Este mês é em dupla: ninguém perde, então não tem aposta." };
+  if ((await duplas(eu.casal)).has(hojeAqui().slice(0, 7))) return { ok: false, erro: "Este mês é em dupla: ninguém perde, então não tem aposta." };
   const { rowCount } = await banco().query(
-    `insert into apostas (mes, premio, usuario_id) values (to_char(now() ${AQUI}, 'YYYY-MM'), $1, $2)
-     on conflict (mes) do update set premio = $1, usuario_id = $2, mudada_em = clock_timestamp() where apostas.premio <> $1`,
-    [premio, eu.id],
+    `insert into apostas (mes, premio, usuario_id, casal_id) values (to_char(now() ${AQUI}, 'YYYY-MM'), $1, $2, $3)
+     on conflict (casal_id, mes) do update set premio = $1, usuario_id = $2, mudada_em = clock_timestamp() where apostas.premio <> $1`,
+    [premio, eu.id, eu.casal],
   );
   return { ok: true, valor: { mudou: rowCount === 1, premio } };
 }
@@ -124,17 +126,17 @@ export async function avisarProvocacao(eu: { id: number; nome: string }): Promis
   if (par) await enviar(await aparelhosDe(par.id), { ...MISTERIOS[Math.floor(Math.random() * MISTERIOS.length)](eu.nome), url: "/" });
 }
 
-export async function naoVistas(usuarioId: number): Promise<Provocacao[]> {
+export async function naoVistas(eu: Eu): Promise<Provocacao[]> {
   const { rows } = await banco().query<Provocacao>(
-    "select id::text, texto from provocacoes where de <> $1 and vista_em is null order by id limit 10",
-    [usuarioId],
+    `select id::text, texto from provocacoes where de in ${DO_CASAL} and de <> $2 and vista_em is null order by id limit 10`,
+    [eu.casal, eu.id],
   );
   return rows;
 }
 
-export async function verProvocacao(usuarioId: number, id: string): Promise<void> {
+export async function verProvocacao(eu: Eu, id: string): Promise<void> {
   if (!/^\d{1,18}$/.test(id)) return;
-  await banco().query("update provocacoes set vista_em = now() where id = $2 and de <> $1 and vista_em is null", [usuarioId, id]);
+  await banco().query(`update provocacoes set vista_em = now() where id = $3 and de in ${DO_CASAL} and de <> $2 and vista_em is null`, [eu.casal, eu.id, id]);
 }
 
 /** A última que a pessoa mandou e quantas ainda pode mandar hoje. */
@@ -148,9 +150,10 @@ export async function minhasProvocacoes(usuarioId: number): Promise<{ ultima: { 
 }
 
 /** Quantas cada um mandou em cada ano. */
-export async function provocacoesPorAno(): Promise<{ ano: string; de: number; quantas: number }[]> {
+export async function provocacoesPorAno(casal: number): Promise<{ ano: string; de: number; quantas: number }[]> {
   const { rows } = await banco().query<{ ano: string; de: number; quantas: number }>(
-    `select to_char(criada_em ${AQUI}, 'YYYY') as ano, de, count(*)::int as quantas from provocacoes group by 1, 2`,
+    `select to_char(p.criada_em ${AQUI}, 'YYYY') as ano, u.lado as de, count(*)::int as quantas from provocacoes p join usuarios u on u.id = p.de where u.casal_id = $1 group by 1, 2`,
+    [casal],
   );
   return rows;
 }
@@ -167,7 +170,7 @@ export async function dadosProvocar(eu: { id: number }, par: { id: number; nome:
 export async function faltaVerMes(usuarioId: number, mes: string): Promise<boolean> {
   const { rows } = await banco().query<{ falta: boolean }>(
     `select count(*) = 2 and max(to_char(criado_em ${AQUI}, 'YYYY-MM')) <= $2
-            and coalesce(max(mes_visto) filter (where id = $1), '') < $2 as falta from usuarios`,
+            and coalesce(max(mes_visto) filter (where id = $1), '') < $2 as falta from usuarios where casal_id = (select casal_id from usuarios where id = $1)`,
     [usuarioId, mes],
   );
   return rows[0].falta;
@@ -238,10 +241,12 @@ export async function erguerTrofeus(usuarioId: number, chaves: string[]): Promis
   await banco().query("insert into trofeus (usuario_id, chave) select $1, unnest($2::text[]) on conflict do nothing", [usuarioId, CHAVES.filter((c) => chaves.includes(c))]);
 }
 /** Quando uma bolinha é desmarcada, o troféu que deixou de valer volta a ter cerimônia se for ganho de novo. */
-export async function devolverTrofeus(): Promise<void> {
-  const [marcas, objetivo, saidas, rendeu, emDupla] = await Promise.all([todasAsMarcas(), objetivoAtual(), retiradas(), rendimentos(), duplas()]);
-  await Promise.all([1, 2].map((id) => {
-    const valem = trofeusDe(marcas, id, objetivo, hojeAqui().slice(0, 7), movimentos(saidas, rendeu), emDupla).filter((t) => t.ganhou).map((t) => t.chave);
+export async function devolverTrofeus(casal: number): Promise<void> {
+  const [pessoas, marcas, objetivo, saidas, rendeu, emDupla] = await Promise.all([
+    banco().query<{ id: number; lado: Lado }>("select id, lado from usuarios where casal_id = $1", [casal]), todasAsMarcas(casal), objetivoAtual(casal), retiradas(casal), rendimentos(casal), duplas(casal),
+  ]);
+  await Promise.all(pessoas.rows.map(({ id, lado }) => {
+    const valem = trofeusDe(marcas, lado, objetivo, hojeAqui().slice(0, 7), movimentos(saidas, rendeu), emDupla).filter((t) => t.ganhou).map((t) => t.chave);
     return banco().query("delete from trofeus where usuario_id = $1 and chave <> all($2::text[])", [id, valem]);
   }));
 }

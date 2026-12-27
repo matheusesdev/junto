@@ -6,8 +6,9 @@ import { Relatorio } from "@/pdf/Relatorio";
 
 /** O mesmo relatório da planilha, em PDF. */
 export async function GET() {
-  if (!(await usuarioAtual())) return new Response(null, { status: 401 });
+  const eu = await usuarioAtual();
+  if (!eu) return new Response(null, { status: 401 });
   const agora = new Date();
-  const [dados, foto] = await Promise.all([relatorioDe(agora), fotoDoObjetivo()]);
+  const [dados, foto] = await Promise.all([relatorioDe(eu.casal, agora), fotoDoObjetivo(eu.casal)]);
   return baixar(await renderToBuffer(<Relatorio dados={dados} foto={foto} />), "application/pdf", "pdf", agora);
 }

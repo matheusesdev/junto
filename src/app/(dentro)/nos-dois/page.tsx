@@ -35,9 +35,9 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
   const [cartelas, registros, marcas, objetivo, provocar, minhas, lembrete, temCodigo, saidas, contadas, fotos, rendeu, cartas, copia] = await Promise.all([
-    Promise.all([cartelaAtual(1), cartelaAtual(2)]), ultimosRegistros(), todasAsMarcas(), objetivoAtual(),
+    Promise.all(pessoas.map((p) => (p ? cartelaAtual(p.id) : null))), ultimosRegistros(eu.casal), todasAsMarcas(eu.casal), objetivoAtual(eu.casal),
     dadosProvocar(eu, par), minhasProvocacoes(eu.id), lembreteDe(eu.id), temRecuperacao(eu.id),
-    retiradas(), conferencias(), marcos(), rendimentos(), bilhetes(eu), ultimaCopia(),
+    retiradas(eu.casal), conferencias(eu.casal), marcos(eu.casal), rendimentos(eu.casal), bilhetes(eu), ultimaCopia(),
   ]);
   const hoje = hojeAqui();
   const juntos = marcas.reduce((a, m) => a + m.valor, 0);
@@ -47,16 +47,16 @@ export default async function Pagina() {
   const doPrazo = objetivo?.prazo && andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle, hoje);
   const fraseDaData = doPrazo && fraseDoPrazo(doPrazo, objetivo.prazo!.ate);
   const somar = (l: { valor: number }[]) => l.reduce((a, x) => a + x.valor, 0);
-  const nomeDe = (id: number) => pessoas[id - 1]?.nome ?? "Seu par";
+  const nomeDe = (lado: number) => pessoas[lado - 1]?.nome ?? "Seu par";
   const dia = (d: string) => `${Number(d.slice(8))} de ${MESES[Number(d.slice(5, 7)) - 1]}${d.startsWith(hoje.slice(0, 4)) ? "" : ` de ${d.slice(0, 4)}`}`;
-  const foto = (m: Marco) => ({ id: m.id, parte: m.parte, foto: m.foto, frase: m.frase, dono: m.usuarioId, quem: nomeDe(m.usuarioId), quando: dia(m.dia) });
-  const carta = (b: Bilhete) => ({ id: b.id, parte: b.parte, meu: b.de === eu.id, texto: b.texto, lido: b.lido, quem: nomeDe(b.de), quando: dia(b.dia) });
+  const foto = (m: Marco) => ({ id: m.id, parte: m.parte, foto: m.foto, frase: m.frase, dono: m.lado, quem: nomeDe(m.lado), quando: dia(m.dia) });
+  const carta = (b: Bilhete) => ({ id: b.id, parte: b.parte, meu: b.de === eu.lado, texto: b.texto, lido: b.lido, quem: nomeDe(b.de), quando: dia(b.dia) });
   const ultima = contadas.at(-1);
   // Guardar e retirar na mesma linha do tempo.
   const linhas = [
-    ...registros.map((r) => ({ id: `b${r.id}`, dono: r.usuarioId, valor: r.valor, quando: r.quando, motivo: null, rendeu: false })),
-    ...[...saidas].reverse().map((s) => ({ id: `r${s.id}`, dono: s.usuarioId, valor: s.valor, quando: new Date(`${s.dia}T${s.hora}:59-03:00`), motivo: s.motivo, rendeu: false })),
-    ...[...rendeu].reverse().map((s) => ({ id: `n${s.id}`, dono: s.usuarioId, valor: s.valor, quando: new Date(`${s.dia}T${s.hora}:59-03:00`), motivo: null, rendeu: true })),
+    ...registros.map((r) => ({ id: `b${r.id}`, dono: r.lado, valor: r.valor, quando: r.quando, motivo: null, rendeu: false })),
+    ...[...saidas].reverse().map((s) => ({ id: `r${s.id}`, dono: s.lado, valor: s.valor, quando: new Date(`${s.dia}T${s.hora}:59-03:00`), motivo: s.motivo, rendeu: false })),
+    ...[...rendeu].reverse().map((s) => ({ id: `n${s.id}`, dono: s.lado, valor: s.valor, quando: new Date(`${s.dia}T${s.hora}:59-03:00`), motivo: null, rendeu: true })),
   ].sort((a, b) => b.quando.getTime() - a.quando.getTime()).slice(0, 15);
   return (
     <>
@@ -79,9 +79,9 @@ export default async function Pagina() {
       {marcas.length > 0 && (
         <Dinheiro
           saldo={noPote} guardado={juntos} retirado={somar(saidas)} quantas={saidas.length}
-          rendeu={somar(rendeu)} quantosRendimentos={rendeu.length} rendimentos={rendeu.slice(-3).reverse().map((s) => ({ id: s.id, dono: s.usuarioId, quem: nomeDe(s.usuarioId), valor: s.valor, quando: dia(s.dia) }))}
-          retiradas={saidas.slice(-5).reverse().map((s) => ({ id: s.id, dono: s.usuarioId, quem: nomeDe(s.usuarioId), valor: s.valor, motivo: s.motivo, quando: dia(s.dia) }))}
-          ultima={ultima ? { quem: nomeDe(ultima.usuarioId), valor: ultima.valor, esperado: ultima.esperado, quando: dia(ultima.dia), desteMes: ultima.dia.startsWith(hoje.slice(0, 7)) } : null}
+          rendeu={somar(rendeu)} quantosRendimentos={rendeu.length} rendimentos={rendeu.slice(-3).reverse().map((s) => ({ id: s.id, dono: s.lado, quem: nomeDe(s.lado), valor: s.valor, quando: dia(s.dia) }))}
+          retiradas={saidas.slice(-5).reverse().map((s) => ({ id: s.id, dono: s.lado, quem: nomeDe(s.lado), valor: s.valor, motivo: s.motivo, quando: dia(s.dia) }))}
+          ultima={ultima ? { quem: nomeDe(ultima.lado), valor: ultima.valor, esperado: ultima.esperado, quando: dia(ultima.dia), desteMes: ultima.dia.startsWith(hoje.slice(0, 7)) } : null}
           objetivo={objetivo && { nome: objetivo.nome, tevePassados: objetivo.base > 0 }}
         />
       )}

@@ -22,7 +22,7 @@ describe("relatório", () => {
   });
 
   it("um mês sem ninguém guardar continua na linha do tempo", () => {
-    const d = { ...vazio, registros: [{ usuarioId: 1, valor: 50, dia: "2026-09-10", hora: "10:00", numero: 1, meta: 500, parte: 0.1 }] };
+    const d = { ...vazio, registros: [{ lado: 1, valor: 50, dia: "2026-09-10", hora: "10:00", numero: 1, meta: 500, parte: 0.1 }] };
     expect(montarRelatorio(d, agora).meses.map((m) => m.total)).toEqual([50, 0, 0, 0]);
   });
 

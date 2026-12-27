@@ -1,14 +1,14 @@
 import { reais } from "./regras";
 
-export type Retirada = { id: string; usuarioId: number; valor: number; motivo: string; doObjetivo: boolean; dia: string; hora: string };
-export type Rendimento = { id: string; usuarioId: number; valor: number; dia: string; hora: string };
+export type Retirada = { id: string; lado: number; valor: number; motivo: string; doObjetivo: boolean; dia: string; hora: string };
+export type Rendimento = { id: string; lado: number; valor: number; dia: string; hora: string };
 /** O que mexe no pote sem ser bolinha. Rendimento é uma saída ao contrário: valor negativo. */
 export type Movimento = Pick<Retirada, "valor" | "doObjetivo" | "dia" | "hora">;
 export const movimentos = (retiradas: Retirada[], rendimentos: Rendimento[]): Movimento[] =>
   [...retiradas, ...rendimentos.map((r) => ({ valor: -r.valor, doObjetivo: false, dia: r.dia, hora: r.hora }))]
     .sort((a, b) => (a.dia + a.hora < b.dia + b.hora ? -1 : a.dia + a.hora > b.dia + b.hora ? 1 : 0));
 
-export type Conferencia = { usuarioId: number; valor: number; esperado: number; dia: string };
+export type Conferencia = { lado: number; valor: number; esperado: number; dia: string };
 
 const somar = (l: { valor: number }[]) => l.reduce((a, x) => a + x.valor, 0);
 

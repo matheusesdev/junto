@@ -22,7 +22,7 @@ import { casal } from "@/lib/sessao";
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(), conferencias(), retiradas(), rendimentos(), duplas(), objetivoAtual(), sobrePassos(eu.id)]);
+  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id)]);
 
   if (!cartela)
     return (
@@ -35,16 +35,16 @@ export default async function Pagina() {
 
   const falta = cartela.bolinhas.reduce((a, b) => a + (b.marcada ? 0 : b.valor), 0);
   const hoje = hojeAqui();
-  const minhas = marcas.filter((m) => m.usuarioId === eu.id);
+  const minhas = marcas.filter((m) => m.lado === eu.lado);
   const previsao = falta && minhas.length ? fraseDaPrevisao(prever(minhas, falta, hoje), hoje, "você completa a cartela") : null;
   const marcadas = cartela.bolinhas.filter((b) => b.marcada).length;
   const desafio = desafios(marcas, hoje);
   // Nos que pedem os dois, diz de quem está faltando.
   const pedeOsDois = { mesmoDia: 1, cada: 2 }[desafio.atual.chave];
-  const jaFez = (id: number) => marcas.filter((m) => m.usuarioId === id && (desafio.atual.chave === "mesmoDia" ? m.dia === hoje : semanaDe(m.dia) === desafio.atual.semana)).length >= pedeOsDois!;
-  const quemFalta = !pedeOsDois || !par ? null : jaFez(eu.id) && !jaFez(par.id) ? `Você já fez a sua parte. Falta ${par.nome}.` : !jaFez(eu.id) && jaFez(par.id) ? `${par.nome} já guardou. Falta você.` : null;
+  const jaFez = (lado: number) => marcas.filter((m) => m.lado === lado && (desafio.atual.chave === "mesmoDia" ? m.dia === hoje : semanaDe(m.dia) === desafio.atual.semana)).length >= pedeOsDois!;
+  const quemFalta = !pedeOsDois || !par ? null : jaFez(eu.lado) && !jaFez(par.lado) ? `Você já fez a sua parte. Falta ${par.nome}.` : !jaFez(eu.lado) && jaFez(par.lado) ? `${par.nome} já guardou. Falta você.` : null;
   const destaque = anoEmDestaque(hoje);
-  const anos = await retrospectivas(anosComRetrospectiva(marcas, hoje).filter((a) => a === destaque), hoje, marcas, movimentos(saidas, rendeu), par !== null);
+  const anos = await retrospectivas(eu.casal, anosComRetrospectiva(marcas, hoje).filter((a) => a === destaque), hoje, marcas, movimentos(saidas, rendeu), par !== null);
   const dupla = par && emDupla.get(hoje.slice(0, 7));
   const faltaConferir = marcas.length > 0 && !contadas.at(-1)?.dia.startsWith(hoje.slice(0, 7));
   const passos = primeirosPassos({ bolinha: minhas.length > 0, objetivo: objetivo !== null, bilhete: sobre.bilhete, avisos: sobre.avisos }, par?.nome ?? null);

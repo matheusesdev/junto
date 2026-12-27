@@ -8,16 +8,16 @@ import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas, versao } from 
 // Apaga tudo a cada teste: só roda contra um banco cujo nome termina em _teste.
 const url = process.env.DATABASE_URL_TESTE ?? "";
 const pronto = /_teste$/.test(url);
-const somaDe = async (id: number) => (await todasAsMarcas()).reduce((a, m) => a + (m.usuarioId === id ? m.valor : 0), 0);
+const somaDe = async (id: number) => (await todasAsMarcas(1)).reduce((a, m) => a + (m.lado === id ? m.valor : 0), 0);
 const conta = (login: string, codigo = "convite") => criarConta({ nome: login, login, senha: "senha-boa-1", codigo });
 
 describe.skipIf(!pronto)("banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
     process.env.CODIGO_CONVITE = "convite";
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
-  beforeEach(() => banco().query("truncate usuarios, sessoes, cartelas, bolinhas restart identity cascade"));
+  beforeEach(() => banco().query("truncate casais, usuarios, sessoes, cartelas, bolinhas restart identity cascade"));
   afterAll(() => banco().end());
 
   it("aceita só duas contas, mesmo criadas ao mesmo tempo", async () => {
@@ -92,13 +92,13 @@ describe.skipIf(!pronto)("banco", () => {
     await conta("ana");
     await criarCartela(1, 500);
     const { id } = (await cartelaAtual(1))!.bolinhas[0];
-    const antes = await versao();
-    expect(await versao()).toBe(antes);
+    const antes = await versao(1);
+    expect(await versao(1)).toBe(antes);
     await definirMarca(1, id, true);
-    const marcada = await versao();
+    const marcada = await versao(1);
     expect(marcada).not.toBe(antes);
     await definirMarca(1, id, false);
-    expect(await versao()).not.toBe(marcada);
+    expect(await versao(1)).not.toBe(marcada);
   });
   it("troca a cartela em branco, protege a que está em andamento e soma as completas", async () => {
     await conta("ana");
@@ -118,7 +118,7 @@ describe.skipIf(!pronto)("banco", () => {
     await conta("ana");
     await criarCartela(1, 100);
     await banco().query("update bolinhas set marcada_em = '2027-01-01T01:30:00Z' where posicao = 1");
-    expect((await todasAsMarcas())[0].dia).toBe("2026-12-31");
+    expect((await todasAsMarcas(1))[0].dia).toBe("2026-12-31");
   });
 });
 

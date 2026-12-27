@@ -2,7 +2,7 @@
 export const PARTES = [25, 50, 75, 100] as const;
 export type Parte = (typeof PARTES)[number];
 /** `foto` é a versão da imagem. */
-export type Marco = { id: string; base: number; objetivo: string; parte: Parte; usuarioId: number; foto: string; frase: string; dia: string };
+export type Marco = { id: string; base: number; objetivo: string; parte: Parte; lado: number; foto: string; frase: string; dia: string };
 
 export const NOMES: Record<Parte, string> = { 25: "Um quarto do caminho", 50: "Metade do caminho", 75: "Três quartos", 100: "Chegamos!" };
 export const FRASE_MAXIMA = 80;

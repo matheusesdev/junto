@@ -1,7 +1,7 @@
 import type { Marca } from "./regras";
 
 /** Contas do mês em dupla, sem banco, para a tela também usar. */
-export type MesEmDupla = { mes: string; meta: number; usuarioId: number };
+export type MesEmDupla = { mes: string; meta: number; lado: number };
 export const META_DUPLA = [50, 99_999] as const;
 /** Até este dia ainda dá para combinar ou mudar o mês corrente. Depois, quem está perdendo poderia fugir da disputa. */
 export const ATE_DIA = 5;
@@ -17,7 +17,7 @@ export const mesesAbertos = (hoje: string) => {
 
 export function andamentoDaDupla(marcas: Marca[], { mes, meta }: Pick<MesEmDupla, "mes" | "meta">) {
   const partes: [number, number] = [0, 0];
-  for (const m of marcas) if (m.dia.startsWith(mes)) partes[m.usuarioId - 1] += m.valor;
+  for (const m of marcas) if (m.dia.startsWith(mes)) partes[m.lado - 1] += m.valor;
   const juntos = partes[0] + partes[1];
   return { partes, juntos, falta: Math.max(0, meta - juntos), bateu: juntos >= meta };
 }
