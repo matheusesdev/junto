@@ -10,7 +10,7 @@ Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marco
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
-**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 162 testes automáticos**
+**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 163 testes automáticos**
 
 [![Trecho do vídeo de apresentação](docs/video/junto.gif)](docs/video/junto.mp4)
 
@@ -34,6 +34,10 @@ O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheir
 ![O pote, que é o "u" da palavra, ao lado da logo inteira](docs/imagens/marca.jpg)
 
 O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele é o ícone do aplicativo. O desenho fica em `src/lib/marca.ts` e aparece no site, no PDF e na imagem da retrospectiva.
+
+Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a marca e a frase "Juntar dinheiro virou disputa". O link de convite tem o seu próprio texto, sem o nome de ninguém.
+
+![O cartão que aparece ao mandar o link](public/cartao.jpg)
 
 ## As ideias por trás
 
@@ -210,7 +214,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 162 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 163 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
