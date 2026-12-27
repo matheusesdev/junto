@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { RenovarAvisos } from "@/componentes/Avisos";
-import { Bota } from "@/componentes/Bota";
 import { Cerimonia } from "@/componentes/Cerimonia";
 import { Juntos } from "@/componentes/Juntos";
+import { Mascote } from "@/componentes/Mascote";
 import { Navegacao, Topo } from "@/componentes/Navegacao";
 import { Palco } from "@/componentes/Palco";
 import { Surpresas, type Surpresa } from "@/componentes/Surpresas";
@@ -120,7 +120,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
         </Juntos>
         <Palco>{children}</Palco>
       </div>
-      {situacao.temCartela && <Bota guardouHoje={situacao.guardouHoje} />}
+      {situacao.temCartela && <Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.usuarioId === par.id && m.dia === hoje) ? par.nome : null} />}
       <Cerimonia novos={ganhos.filter((t) => !erguidos.has(t.chave))} eu={eu.nome} tem={ganhos.length} ao={trofeus.length} provocar={provocar} />
       <Surpresas lista={surpresas} provocar={provocar} />
     </div>

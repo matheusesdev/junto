@@ -74,7 +74,7 @@ function Final({ dados, nomes }: { dados: Dados; nomes: [string, string] }) {
   const partilha = imagem !== null && !!navigator.canShare?.({ files: [imagem.file] });
   return (
     <div className="cf-retro-final">
-      <span ref={rosto} hidden><Carinha feliz /></span>
+      <span ref={rosto} hidden><Carinha humor="feliz" /></span>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {imagem && <motion.img src={imagem.url} alt={`Imagem com o resumo de ${dados.ano}`} draggable={false} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35 }} />}
       {erro && <p role="alert">Não consegui montar a imagem neste aparelho. Tire um print das telas anteriores.</p>}
@@ -99,7 +99,7 @@ function telasDe({ dados: r, objetivo }: Ano, nomes: [string, string], temPar: b
   por("inicio", "cobre", (
     <div className="cf-retro cf-retro-inicio">
       <Sobe><p className="cf-retro-ano">{r.ano}</p></Sobe>
-      <motion.div className="cf-retro-cara" initial={{ x: "-100vw", rotate: -360 }} animate={{ x: 0, rotate: 0 }} transition={{ type: "spring", duration: 1.3, bounce: 0.25, delay: 0.3 }}><Carinha feliz /></motion.div>
+      <motion.div className="cf-retro-cara" initial={{ x: "-100vw", rotate: -360 }} animate={{ x: 0, rotate: 0 }} transition={{ type: "spring", duration: 1.3, bounce: 0.25, delay: 0.3 }}><Carinha humor="feliz" /></motion.div>
       <Sobe quando={5}><h2>{temPar ? `${nomes[0]} e ${nomes[1]}, olhem o que vocês fizeram` : "Olha o que você fez"}</h2></Sobe>
     </div>
   ));
@@ -169,7 +169,7 @@ function telasDe({ dados: r, objetivo }: Ano, nomes: [string, string], temPar: b
     por("provocou", "cobre", (
       <div className="cf-retro">
         <Sobe className="cf-retro-balao"><p>{a === b ? "Um não deixou o outro quieto" : `${nomes[mais]} não deu sossego`}</p></Sobe>
-        <motion.div className="cf-retro-cara" animate={{ rotate: [0, -7, 7, -5, 5, 0] }} transition={{ duration: 0.8, delay: 0.7, repeat: 2, repeatDelay: 0.8 }}><Carinha /></motion.div>
+        <motion.div className="cf-retro-cara" animate={{ rotate: [0, -7, 7, -5, 5, 0] }} transition={{ duration: 0.8, delay: 0.7, repeat: 2, repeatDelay: 0.8 }}><Carinha humor="piscando" /></motion.div>
         <Sobe quando={4}><p>{a === b ? `Foram ${plural(a, "provocação", "provocações")} de cada um.` : `Foram ${plural(r.provocou[mais], "provocação", "provocações")}. ${nomes[1 - mais]} ${r.provocou[1 - mais] ? `mandou ${r.provocou[1 - mais]}` : "nem respondeu"}.`}</p></Sobe>
       </div>
     ));

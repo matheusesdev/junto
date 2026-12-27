@@ -21,7 +21,7 @@ export function JanelaProvocar({ aberta, fechar, par, restam, avisa }: DadosProv
       description={mandou ? undefined : restam > 0 ? `O aviso no celular não conta o que é. A surpresa só aparece no Juntô. ${restam === 1 ? "Resta 1" : `Restam ${restam}`} hoje.` : "Você já usou as provocações de hoje. Amanhã tem mais."}>
       {mandou ? (
         <div className="cf-mandou">
-          <Carinha feliz />
+          <Carinha humor="piscando" />
           <p>{avisa ? `${par} vai receber um aviso misterioso agora.` : `${par} ainda não ligou os avisos no celular, então vai ver a surpresa quando abrir o Juntô.`}</p>
           <PressButton size="lg" fullWidth onClick={sair}>Fechar</PressButton>
         </div>

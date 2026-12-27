@@ -1,5 +1,5 @@
 import path from "node:path";
-import { Circle, Defs, Document, Font, G, Image, Line, LinearGradient, Page, Path, RadialGradient, Rect, Stop, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import { Circle, Defs, Document, Font, G, Image, Line, Page, Path, RadialGradient, Rect, Stop, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
 import { PALAVRA } from "@/lib/marca";
 import { milhar, mostrarPorcento, nomeDoMes } from "@/lib/regras";
@@ -36,20 +36,16 @@ const Rodape = () => (
   </View>
 );
 
+/** O mascote feliz, sem os borrões que o PDF não desenha. O traço é o mesmo de `componentes/Carinha`. */
 function Carinha() {
   return (
-    <Svg viewBox="0 60 660 660" style={{ width: 62, height: 62 }}>
-      <Defs>
-        <RadialGradient id="corpo" cx="0.4" cy="0.25" r="0.8"><Stop offset="0" stopColor="#fff08a" /><Stop offset="0.45" stopColor="#ffdf48" /><Stop offset="0.75" stopColor="#fdb92a" /><Stop offset="1" stopColor="#ee8d12" /></RadialGradient>
-        <LinearGradient id="mao" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#ffe46a" /><Stop offset="1" stopColor="#f1960f" /></LinearGradient>
-      </Defs>
-      <Path d="M66 392C22 412 2 462 4 516c3 74 54 124 118 124 34 0 60-8 78-26l30-180Z" fill="url('#mao')" />
-      <Path d="M62 385C62 205 190 90 342 90s280 125 280 285c0 128-82 226-192 260-58 18-98 33-145 33-80 0-130-66-130-148 0-60-93-60-93-135Z" fill="url('#corpo')" />
-      <G stroke="#7a3c0c" strokeWidth={17} strokeLinecap="round" fill="none">
-        <Path d="M385 268c18-26 46-34 70-22" /><Path d="M548 246c20-8 40 2 50 22" />
-        <Path d="M400 372c14-38 74-38 92 0" /><Path d="M540 368c10-32 52-32 64 0" />
-      </G>
-      <Path d="M452 420c14 66 84 70 104 4 -30 10-74 8-104-4Z" fill="#7c2d12" />
+    <Svg viewBox="-24 0 660 660" style={{ width: 62, height: 62 }}>
+      <Defs><RadialGradient id="corpo" cx="0.35" cy="0.22" r="0.85"><Stop offset="0" stopColor="#eba154" /><Stop offset="0.5" stopColor="#c67a2f" /><Stop offset="1" stopColor="#8f5019" /></RadialGradient></Defs>
+      <Circle cx={306} cy={352} r={240} fill="url('#corpo')" />
+      <G stroke="#fff8ee" strokeWidth={22} strokeLinecap="round" fill="none"><Path d="M168 334q46-66 92 0" /><Path d="M352 334q46-66 92 0" /></G>
+      <Path d="M234 394h144c4 62-30 96-72 96s-76-34-72-96Z" fill="#1f1b16" />
+      <Path d="M262 462c12-22 76-22 88 0-10 18-26 26-44 26s-34-8-44-26Z" fill="#e8795a" />
+      <Path d="M206 148L306 74L406 148" transform="rotate(5 306 110)" fill="none" stroke="#1f1b16" strokeWidth={56} />
     </Svg>
   );
 }

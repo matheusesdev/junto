@@ -21,7 +21,7 @@ export type Surpresa =
 
 const CHEGOU: Record<Parte, string> = { 25: "Um quarto do caminho!", 50: "Metade do caminho!", 75: "Falta só um quarto!", 100: "Vocês chegaram!" };
 
-/** Bolinhas que saltam da carinha: valor, para que lado, até que altura e quanto giram. */
+/** Bolinhas que saltam do mascote: valor, para que lado, até que altura e quanto giram. */
 const CHUVA = [5, 100, 20, 50, 10, 100, 5, 20, 50, 10, 20, 100].map((valor, i) => [valor, (i - 5.5) * 27, -150 - ((i * 53) % 90), (i % 2 ? 1 : -1) * (120 + i * 20)] as const);
 
 /** O que ficou esperando a pessoa abrir o Juntô. Primeiro o mistério; o toque revela. */
@@ -89,7 +89,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
                 animate={calmo ? {} : aberta ? { y: [0, -70, 0, -26, 0], scaleY: [0.8, 1.06, 0.9, 1.02, 1] } : { rotate: [0, -6, 6, -4, 4, 0] }}
                 transition={aberta ? { duration: 1 } : { duration: 0.7, delay: 1.3, repeat: Infinity, repeatDelay: 1.5 }}
               >
-                <Carinha feliz={aberta} />
+                <Carinha humor={!aberta ? "pedindo" : atual.tipo === "provocacao" ? "piscando" : "feliz"} />
               </motion.span>
               {aberta && (atual.tipo === "desafio" || atual.tipo === "marco") && !calmo && CHUVA.map(([valor, x, y, giro], i) => (
                 <motion.i key={i} className="cf-bola cheia cf-voa" aria-hidden
@@ -125,7 +125,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
             ) : (
               <>
                 <p className="cf-surpresa-nota">{par} mandou.</p>
-                <PressButton size="lg" fullWidth onClick={() => { fechar(); router.push("/"); }}>Vou botar agora</PressButton>
+                <PressButton size="lg" fullWidth onClick={() => { fechar(); router.push("/"); }}>Guardar agora</PressButton>
                 {provocar && provocar.restam > 0 && <PressButton size="lg" fullWidth variant="secondary" onClick={() => { fechar(); setResposta(true); }}>Provocar de volta</PressButton>}
               </>
             )}

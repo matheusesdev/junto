@@ -37,7 +37,7 @@ function Conferir({ pronto, retirar }: { pronto: () => void; retirar: (valor: nu
   if (anotou && resultado)
     return (
       <div className="cf-mandou" role="status">
-        <Carinha feliz />
+        <Carinha humor="feliz" />
         <p className="cf-premio">{reais(resultado.quanto)} de graça!</p>
         <p>Entrou no pote como bolinha dourada e conta para o objetivo. Ninguém ganha ponto por isso.</p>
         <PressButton size="lg" fullWidth onClick={pronto}>Fechar</PressButton>
@@ -46,7 +46,7 @@ function Conferir({ pronto, retirar }: { pronto: () => void; retirar: (valor: nu
   if (resultado)
     return (
       <div className="cf-mandou" role="status">
-        <Carinha feliz={resultado.tipo !== "falta"} />
+        <Carinha humor={resultado.tipo === "falta" ? "triste" : "feliz"} />
         <p className="cf-premio">{resultado.frase}{resultado.tipo === "bateu" && "!"}</p>
         {resultado.tipo === "bateu" && <p>O que vocês marcaram está mesmo guardado.</p>}
         {resultado.tipo === "falta" && <p>Pode ser uma bolinha marcada antes de guardar o dinheiro, ou uma saída que ninguém anotou.</p>}

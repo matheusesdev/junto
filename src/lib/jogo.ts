@@ -222,7 +222,7 @@ export async function enviarLembretes(): Promise<number> {
   const quem = await lembretesDaHora();
   await Promise.all(
     quem.map(async ({ id, nome }) =>
-      enviar(await aparelhosDe(id), { titulo: `Ain, bota, ${nome}!`, corpo: "É dia de guardar. Qual bolinha vai ser hoje?", url: "/" }),
+      enviar(await aparelhosDe(id), { titulo: `Ô, ${nome}, hoje é dia!`, corpo: "Seu lugar no pote está guardado. Qual bolinha vai ser hoje?", url: "/" }),
     ),
   );
   return quem.length;
