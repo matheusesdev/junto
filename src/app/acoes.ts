@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { avisarChegada, avisarPar, avisarSaida, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
@@ -8,7 +9,7 @@ import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
 import { aceitar, apagarConta, mudarCor, mudarNome } from "@/lib/conta";
 import type { Cor } from "@/lib/cores";
 import { aceitarPeloEmail, avisarContaApagada, avisarEmailAntigo, avisarSenhaTrocada, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
-import { autenticar, criarRecuperacao, mudarSenha, trocarSenha, type Resultado } from "@/lib/contas";
+import { autenticar, criarRecuperacao, mudarSenha, dadosDaConta, trocarSenha, type Resultado } from "@/lib/contas";
 import { cancelarConvite, convidarPorEmail, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
 import { marcarPasseio } from "@/lib/passeio";
 import { esconderPassos } from "@/lib/passos";
@@ -21,9 +22,10 @@ import { apagarMetaPessoal, criarMetaPessoal, marcarPessoal, mudarMetaPessoal, p
 import { avisarDupla, combinar, descombinar } from "@/lib/dupla";
 import { DEMAIS } from "@/lib/limites";
 import { problemaNoAceite } from "@/lib/validar";
+import { NAO_FOI, relatar } from "@/lib/relato";
 import { minhaParte } from "@/lib/partes";
 import { lerLembrete } from "@/lib/regras";
-import { encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, redeDentroDoLimite, tokenAtual } from "@/lib/sessao";
+import { usuarioAtual, encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, redeDentroDoLimite, tokenAtual } from "@/lib/sessao";
 
 /** `campo` é onde está o problema, quando ele é de um campo só. */
 export type EstadoFormulario = { erro: string; campo?: string; campos: Record<string, string> } | null;
@@ -497,4 +499,23 @@ export async function descombinarDupla(mes: string): Promise<string | null> {
   await devolverTrofeus(eu.casal);
   revalidatePath("/", "layout");
   return null;
+}
+
+/** Vale para quem está dentro e para quem não conseguiu entrar. */
+export async function contarProblema(dados: FormData): Promise<string | null> {
+  if (texto(dados, "site")) return "Não conseguimos enviar. Tente de novo.";
+  try {
+    if (!(await redeDentroDoLimite("relato"))) return DEMAIS;
+    const eu = await usuarioAtual();
+    const foto = dados.get("foto");
+    return await relatar(eu && { id: eu.id, nome: eu.nome, email: (await dadosDaConta(eu.id)).email }, {
+      tipo: texto(dados, "tipo"), texto: texto(dados, "texto"), email: texto(dados, "email"),
+      foto: foto instanceof File ? Buffer.from(await foto.arrayBuffer()) : undefined,
+      tela: texto(dados, "tela"), codigo: texto(dados, "codigo"), medida: texto(dados, "medida"),
+      navegador: (await headers()).get("user-agent") ?? "",
+    });
+  } catch (e) {
+    console.error("Relato não enviado", e);
+    return NAO_FOI(); // sem banco não há limite de envios, então não sai e-mail
+  }
 }

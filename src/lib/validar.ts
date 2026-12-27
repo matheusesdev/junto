@@ -86,3 +86,8 @@ export type DadosDoCadastro = DadosDoConvidado & { email: string; confirmaEmail:
 export function problemaNoCadastro(d: DadosDoCadastro): Problema | null {
   return problemaNoNome(d) ?? problemaNoEmail(d.email, d.confirmaEmail) ?? problemaNaSenha(d.senha, d.confirmaSenha, [d.nome, d.sobrenome, d.email.split("@")[0]]) ?? problemaNoPar(d.emailPar, d.email) ?? problemaNoAceite(d);
 }
+
+/** O que a pessoa pode contar em /problema. */
+export const TIPOS_DE_RELATO = { defeito: "Não funciona", estranho: "Está estranho", ideia: "Tive uma ideia" };
+export type TipoDeRelato = keyof typeof TIPOS_DE_RELATO;
+export const RELATO_MAXIMO = 2000;

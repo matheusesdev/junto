@@ -15,11 +15,13 @@ export function Documento({ titulo, children }: { titulo: string; children: Reac
   );
 }
 
-export function Documentos() {
+/** `ajuda`: nas telas de fora, onde não há a lista de Sua conta. */
+export function Documentos({ ajuda }: { ajuda?: string }) {
   return (
     <nav className="cf-documentos" aria-label="Documentos">
       <Link className="cf-link" href="/termos">Termos de uso</Link>
       <Link className="cf-link" href="/privacidade">Política de privacidade</Link>
+      {ajuda && <Link className="cf-link" href={`/problema?tela=${ajuda}`}>Contar um problema</Link>}
     </nav>
   );
 }
