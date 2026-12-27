@@ -5,7 +5,8 @@ import { conferirSenha, gerarHash, hashDoToken, porNoCasal, type Resultado, type
 import { gastarConvite, gastarConviteDoEmail, lerConvite, lerConviteDoEmail } from "./convites";
 import { chegou } from "./divisao";
 import { mandar, type Carta } from "./email";
-import { podeEnviar } from "./envios";
+import { podeEnviar, VARIOS } from "./envios";
+import { cabeMais, redeDe } from "./limites";
 import { VERSAO } from "./termos";
 import { limparEmail, limparNome, problemaNaSenha, problemaNoCadastro, problemaNoConvidado, problemaNoEmail, type DadosDoCadastro, type DadosDoConvidado, type Problema } from "./validar";
 
@@ -78,13 +79,17 @@ export async function pedirConta(d: DadosDoCadastro & { convite: string | null }
   return { ok: false, erro: NAO_FOI };
 }
 
+/** Quantos códigos de senha cada rede pede para um endereço. Uma rede no limite não impede o dono de pedir da dele. */
+const senhaPara = (email: string, rede: string) => cabeMais("senhaPara", hashDoToken(`${email} ${redeDe(rede)}`));
+
 /** `entregar` roda depois da resposta: a demora do envio não revela se o e-mail tem conta. */
-export async function pedirSenha(digitado: string, enviar: Mandar = mandar): Promise<(Resultado<string> & { entregar?: () => Promise<unknown> }) | Falha> {
+export async function pedirSenha(digitado: string, rede: string, enviar: Mandar = mandar): Promise<(Resultado<string> & { entregar?: () => Promise<unknown> }) | Falha> {
   const problema = problemaNoEmail(digitado, digitado);
   if (problema) return falha(problema);
   const email = limparEmail(digitado);
   const id = await temConta(email);
-  const limite = await podeEnviar(email, id !== undefined);
+  if (!(await senhaPara(email, rede))) return { ok: false, erro: VARIOS };
+  const limite = await podeEnviar(email, id !== undefined, "senha");
   if (limite) return { ok: false, erro: limite };
   const { token, codigo } = await guardar({ tipo: "senha", email, serve: id !== undefined, usuarioId: id });
   return { ok: true, valor: token, entregar: async () => id !== undefined && enviar(carta("senha", email, true, codigo)) };
@@ -98,6 +103,7 @@ export async function pedirTrocaDeEmail(eu: { id: number }, d: { email: string; 
   const email = limparEmail(d.email);
   const dono = await temConta(email);
   if (dono === eu.id) return { ok: false, erro: "Esse já é o seu e-mail." };
+  if (!(await cabeMais("trocaDeEmail", `conta ${eu.id}`))) return { ok: false, erro: "Você já pediu várias trocas de e-mail. Espere uma hora e tente de novo." };
   const limite = await podeEnviar(email, true);
   if (limite) return { ok: false, erro: limite };
   const { token, codigo } = await guardar({ tipo: "email", email, serve: dono === undefined, usuarioId: eu.id });
@@ -112,7 +118,7 @@ export async function pedidoDe(token: string): Promise<Pedido | null> {
 }
 
 /** Outro código para o mesmo pedido, com o prazo inteiro. O anterior para de valer. `entregar`: como em pedirSenha. */
-export async function reenviar(token: string, enviar: Mandar = mandar): Promise<Resultado<null> & { entregar?: () => Promise<unknown> }> {
+export async function reenviar(token: string, rede: string, enviar: Mandar = mandar): Promise<Resultado<null> & { entregar?: () => Promise<unknown> }> {
   const { rows } = await banco().query<Pedido & { serve: boolean; pronto: boolean; envios: number }>(
     `select tipo, email, serve, envios, enviado_em < now() - make_interval(secs => $2) as pronto from confirmacoes where token_hash = $1 and expira_em > now()`,
     [hashDoToken(token), ESPERA],
@@ -122,7 +128,8 @@ export async function reenviar(token: string, enviar: Mandar = mandar): Promise<
   if (p.envios >= REENVIOS) return { ok: false, erro: "Já enviamos vários códigos. Confira o e-mail digitado e comece de novo." };
   if (!p.pronto) return { ok: false, erro: "Espere um minuto antes de pedir outro código." };
   const vai = p.serve || p.tipo !== "senha";
-  const limite = await podeEnviar(p.email, vai);
+  if (p.tipo === "senha" && !(await senhaPara(p.email, rede))) return { ok: false, erro: VARIOS };
+  const limite = await podeEnviar(p.email, vai, p.tipo === "senha" ? "senha" : "geral");
   if (limite) return { ok: false, erro: limite };
   const codigo = novoCodigo();
   const { rowCount } = await banco().query(
@@ -181,7 +188,7 @@ async function cumprir(c: PoolClient, tokenHash: string, { tipo, email }: Pedido
   const antes = (await c.query<{ email: string | null }>("select email from usuarios where id = $1 for update", [p.usuario_id])).rows[0];
   const { rows } = tipo === "senha"
     // Se a conta trocou de e-mail nesse meio-tempo, o código do antigo não serve mais.
-    ? await c.query<Usuario>(`update usuarios set senha_hash = $2, recuperacao_hash = null, falhas = 0, bloqueado_ate = null where id = $1 and email = $3 returning ${PESSOA}`, [p.usuario_id, senhaHash, email])
+    ? await c.query<Usuario>(`update usuarios set senha_hash = $2, recuperacao_hash = null where id = $1 and email = $3 returning ${PESSOA}`, [p.usuario_id, senhaHash, email])
     : await c.query<Usuario>(`update usuarios set email = $2, recuperacao_hash = null where id = $1 returning ${PESSOA}`, [p.usuario_id, email]);
   if (!rows[0]) return { ok: false, erro: "Esse código não vale mais. Comece de novo." };
   if (tipo === "senha") await c.query("delete from sessoes where usuario_id = $1", [p.usuario_id]);
