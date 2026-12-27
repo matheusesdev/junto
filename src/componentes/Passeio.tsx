@@ -44,10 +44,58 @@ async function achar(seletor: string, vivo: () => boolean): Promise<Element | nu
   return null;
 }
 
+const CAMPOS = { nome: "#obj-nome", valor: "#obj-valor", cartela: "#meta" };
+const BASE = { allowClose: false, allowKeyboardControl: false, scrollIntoView: false, overlayColor: "#14110d", overlayOpacity: 0.72, stagePadding: 8, stageRadius: 22, popoverOffset: 14, popoverClass: "cf-balao", focus: "none" } as const;
+
+/** O teclado do celular cobre a página sem avisar: aqui se mede o pedaço que continua visível.
+ * Marca `data-digitando` no <html> e devolve um número que muda quando a tela para de se ajustar. */
+function useTeclado(ligado: boolean): number {
+  const [assentou, setAssentou] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!ligado || !vv || !matchMedia("(pointer: coarse)").matches) return;
+    const raiz = document.documentElement;
+    let largura = innerWidth, cheia = innerHeight;
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const medir = () => {
+      if (innerWidth !== largura) { largura = innerWidth; cheia = 0; } // girou o celular
+      const altura = vv.height * vv.scale; // o zoom também encolhe, e não é teclado
+      cheia = Math.max(cheia, innerHeight, altura);
+      const digita = document.activeElement?.matches("input:not([type=range], [type=checkbox])") ?? false;
+      if (digita && cheia - altura > 140) raiz.dataset.digitando = "sim";
+      else delete raiz.dataset.digitando;
+      raiz.style.setProperty("--vis-topo", `${vv.offsetTop}px`);
+      raiz.style.setProperty("--vis-altura", `${vv.height}px`);
+    };
+    const mudou = () => { medir(); clearTimeout(espera); espera = setTimeout(() => setAssentou((n) => n + 1), 140); };
+    medir();
+    vv.addEventListener("resize", mudou);
+    vv.addEventListener("scroll", medir);
+    document.addEventListener("focusin", mudou);
+    return () => {
+      clearTimeout(espera);
+      vv.removeEventListener("resize", mudou);
+      vv.removeEventListener("scroll", medir);
+      document.removeEventListener("focusin", mudou);
+      delete raiz.dataset.digitando;
+      raiz.style.removeProperty("--vis-topo");
+      raiz.style.removeProperty("--vis-altura");
+    };
+  }, [ligado]);
+  return assentou;
+}
+const digitando = () => "digitando" in document.documentElement.dataset;
+
 /** Deixa o destaque e o balão inteiros na tela, longe do menu de baixo, e diz de que lado o balão cabe. */
 function enquadrar(el: Element, balaoEmCima: boolean): "top" | "bottom" {
   const BALAO = 290;
   let r = el.getBoundingClientRect();
+  if (digitando()) {
+    const { offsetTop, height } = window.visualViewport!;
+    const tira = document.querySelector(".cf-balao")?.getBoundingClientRect().height ?? 90;
+    scrollBy({ top: r.top - offsetTop - Math.max(12, (height - tira - 8 - r.height) / 2), behavior: "instant" });
+    return "bottom";
+  }
   const sobra = innerHeight - r.height - BALAO;
   const topo = sobra < 24 ? 14 : sobra / 2 + (balaoEmCima ? BALAO : 0);
   scrollTo({ top: Math.max(0, scrollY + r.top - topo), behavior: "instant" });
@@ -121,6 +169,8 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
   const router = useRouter();
   const calmo = useReducedMotion() ?? false;
 
+  const assentou = useTeclado(onde !== null && !acabou);
+
   const i = passos.findIndex((p) => p.chave === onde);
   const passo = i < 0 ? null : passos[i];
 
@@ -155,7 +205,9 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
       if (passo.alvo && !alvo) return seguir(i); // a parte não existe para esta pessoa
       const lado = alvo ? enquadrar(alvo, Boolean(passo.campo) || passo.botao === null) : "bottom";
       setVisto(passo.chave);
-      guia.current ??= driver({ allowClose: false, allowKeyboardControl: false, animate: !calmo, scrollIntoView: false, overlayColor: "#14110d", overlayOpacity: 0.72, stagePadding: 8, stageRadius: 22, popoverOffset: 14, popoverClass: "cf-balao", focus: "none" });
+      const base = { ...BASE, animate: !calmo };
+      guia.current ??= driver(base);
+      guia.current.setConfig(passo.justo && alvo ? { ...base, stagePadding: 0, stageRadius: parseFloat(getComputedStyle(alvo).borderTopLeftRadius) || 0 } : base);
       guia.current.highlight({
         element: alvo ?? undefined,
         disableActiveInteraction: !passo.mexe,
@@ -165,7 +217,10 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
           onPopoverRender: (p) => {
             p.description.replaceChildren(caixa);
             p.wrapper.setAttribute("aria-label", passo.titulo);
-            setTimeout(() => titulo.current?.focus({ preventScroll: true }), 60);
+            // Com o teclado aberto, o próximo campo já recebe o toque: fechar e abrir de novo faria a tela pular.
+            const campo = digitando() && passo.campo ? document.querySelector<HTMLInputElement>(CAMPOS[passo.campo]) : null;
+            if (campo) { if (document.activeElement !== campo) campo.focus({ preventScroll: true }); }
+            else setTimeout(() => { if (!document.activeElement?.matches("input")) titulo.current?.focus({ preventScroll: true }); }, 60);
           },
         },
       });
@@ -174,6 +229,16 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
     // `seguir` muda a cada atualização da tela; só o passo e a tela redesenham o destaque.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passo, caminho, caixa, calmo, router]);
+
+  // O teclado abriu ou fechou: traz o campo de volta para a parte visível.
+  useEffect(() => {
+    if (!assentou || !passo?.alvo || visto !== passo.chave) return;
+    const alvo = document.querySelector(passo.alvo);
+    if (!alvo) return;
+    enquadrar(alvo, Boolean(passo.campo) || passo.botao === null);
+    guia.current?.refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assentou]);
 
   // O balão muda de tamanho com o texto, e o destaque com o que a pessoa mexe.
   useEffect(() => {
@@ -189,9 +254,10 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
     if (!passo) return;
     const p = problema(passo.campo);
     if (p) return setErro(p);
-    (document.activeElement as HTMLElement | null)?.blur();
+    const proximo = passos.find((x) => x.chave === vizinho(i, 1));
+    if (!(digitando() && proximo?.campo)) (document.activeElement as HTMLElement | null)?.blur();
     seguir(i);
-  }, [passo, i, seguir]);
+  }, [passo, passos, i, seguir, vizinho]);
 
   // Enter num campo leva ao próximo passo, em vez de enviar o formulário pela metade.
   useEffect(() => {
@@ -229,7 +295,7 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
   if (onde === "fim")
     return (
       <Cena rotulo="Fim do passeio" humor="feliz" bolinhas falas={[`Pronto, ${eu}!`, "Agora é com vocês!"]}
-        nota="Guarde qualquer valor hoje, nem que seja R$ 5, e marque a primeira bolinha. Para rever o passeio, vá em Nós dois.">
+        nota="Guarde qualquer valor hoje, nem que seja R$ 5, e marque a primeira bolinha. Para rever o passeio, toque no ? em Metas.">
         <PressButton size="lg" fullWidth onClick={() => encerrar("/#cartela")}>Ir para a minha cartela</PressButton>
         {!par && !situacao.convidou && <PressButton size="lg" fullWidth variant="secondary" onClick={() => encerrar("/nos-dois#convite")}>Chamar o meu par</PressButton>}
       </Cena>
@@ -246,7 +312,7 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
       {erro && <p className="cf-erro" role="alert">{erro}</p>}
       <div className="cf-balao-pe">
         {volta && <button type="button" className="cf-link" onClick={() => ir(volta)}>Voltar</button>}
-        {passo.botao !== null && <PressButton size="md" className="cf-balao-seguir" disabled={travado} onClick={avancar}>{passo.botao ?? "Continuar"}</PressButton>}
+        {passo.botao !== null && <PressButton size="md" className="cf-balao-seguir" disabled={travado} onMouseDown={(e) => e.preventDefault() /* o campo não perde o teclado */} onClick={avancar}>{passo.botao ?? "Continuar"}</PressButton>}
       </div>
       <div className="cf-balao-fim">
         <span className="cf-barra" role="progressbar" aria-label="Quanto do passeio você já viu" aria-valuemin={0} aria-valuemax={passos.length} aria-valuenow={i + 1}><i style={{ width: `${((i + 1) / passos.length) * 100}%` }} /></span>

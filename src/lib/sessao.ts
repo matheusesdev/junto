@@ -22,7 +22,7 @@ export async function exigirUsuario(): Promise<Usuario> {
 export const casal = cache(async () => {
   const eu = await exigirUsuario();
   const par = await parceiroDe(eu.id);
-  const pessoas: [Usuario, Usuario | null] = eu.lado === 1 ? [eu, par] : [par ?? { id: 0, nome: "Seu par", casal: eu.casal, lado: 1 }, eu];
+  const pessoas: [Usuario, Usuario | null] = eu.lado === 1 ? [eu, par] : [par ?? { id: 0, nome: "Seu par", casal: eu.casal, lado: 1, cor: null }, eu];
   return { eu, par, pessoas };
 });
 

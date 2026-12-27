@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { avisarChegada, avisarPar, avisarSaida, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
-import { aceitar, apagarConta, mudarNome } from "@/lib/conta";
+import { aceitar, apagarConta, mudarCor, mudarNome } from "@/lib/conta";
+import type { Cor } from "@/lib/cores";
 import { aceitarPeloEmail, avisarContaApagada, avisarEmailAntigo, avisarSenhaTrocada, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { autenticar, criarRecuperacao, mudarSenha, trocarSenha, type Resultado } from "@/lib/contas";
 import { cancelarConvite, convidarPorEmail, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
@@ -156,6 +157,12 @@ export async function trocarNome(_: EstadoFormulario, dados: FormData): Promise<
   if (problema) return { ...problema, campos: campos(dados, "nome", "sobrenome") };
   revalidatePath("/", "layout");
   return null;
+}
+
+export async function escolherCor(cor: Cor | null): Promise<string | null> {
+  const erro = await mudarCor((await exigirUsuario()).id, cor);
+  revalidatePath("/", "layout");
+  return erro;
 }
 
 export async function apagarMinhaConta(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {

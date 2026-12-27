@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Aceite } from "@/componentes/Aceite";
@@ -26,8 +27,15 @@ import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual, trofeusE
 import { andamentoDoPrazo, fraseDoPrazo } from "@/lib/prazo";
 import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { campeoes, hojeAqui, mesAnterior, nomeDoMes, reais } from "@/lib/regras";
-import { casal } from "@/lib/sessao";
+import { corDe, estiloDasCores, FUNDO, tons } from "@/lib/cores";
+import { casal, usuarioAtual } from "@/lib/sessao";
 import { trofeusDe } from "@/lib/trofeus";
+
+/** A barra do celular acompanha o fundo. */
+export async function generateViewport(): Promise<Viewport> {
+  const cor = corDe((await usuarioAtual())?.cor);
+  return { themeColor: cor ? tons(cor, "claro").fundo : FUNDO };
+}
 
 export default async function Dentro({ children }: { children: ReactNode }) {
   const { eu, par, pessoas } = await casal();
@@ -87,15 +95,17 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const fraseDaData = objetivo?.prazo && fraseDoPrazo(andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle!, hoje), objetivo.prazo.ate);
   // Um bilhete só aparece depois que chegaram ao ponto dele.
   if (par) for (const c of cartas) if (c.de !== eu.lado && c.chegou && !c.lido) surpresas.push({ tipo: "bilhete", qual: c.id, texto: c.texto!, parte: c.parte, quando: c.dia.split("-").reverse().join("/") });
+  const cores = estiloDasCores([corDe(pessoas[0]?.cor), corDe(pessoas[1]?.cor)], corDe(eu.cor));
   return (
     <div className="ct-app cf-app">
+      {cores && <style dangerouslySetInnerHTML={{ __html: cores }} />}
       <Navegacao versao={agora} sozinho={!par} />
       <RenovarAvisos />
       <div className="ct-meio">
         <Topo />
         <Chave temPar={par !== null} />
         <SoDoCasal>
-        <Juntos eu={eu.lado} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} saldo={noPote} retirado={retirado} rendeu={rendido} emDupla={emDupla.has(mesAtual)} {...pote}>
+        <Juntos cores={cores} eu={eu.lado} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} saldo={noPote} retirado={retirado} rendeu={rendido} emDupla={emDupla.has(mesAtual)} {...pote}>
           {juntos === 0 ? (
             <p className="ct-sub">Marque a primeira bolinha: ela cai no pote.</p>
           ) : (

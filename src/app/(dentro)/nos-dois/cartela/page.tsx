@@ -12,7 +12,7 @@ export default async function Pagina() {
     <>
       <Link className="cf-link" href="/nos-dois">Voltar para Nós dois</Link>
       <h2 className="ct-h2">Cartela de {par.nome}</h2>
-      <Cartela key={cartela.id} dados={cartela} minha={false} />
+      <div className={`cf-do-lado p${par.lado}`}><Cartela key={cartela.id} dados={cartela} minha={false} /></div>
     </>
   );
 }

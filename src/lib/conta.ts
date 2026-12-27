@@ -6,6 +6,7 @@ import { VERSAO } from "./termos";
 import { PARA_OBJETIVO } from "./dinheiro";
 import { acertarRegua } from "./divisao";
 import { ordemDo } from "./marcos";
+import { ehCor, type Cor } from "./cores";
 import { limparNome, problemaNoNome, type Problema } from "./validar";
 
 /** O que a própria pessoa manda na conta dela: termos, nome, os dados e o fim. */
@@ -23,11 +24,23 @@ export async function mudarNome(usuarioId: number, d: { nome: string; sobrenome:
   return null;
 }
 
+/** A cor da pessoa; nula, a de sempre. O banco não deixa os dois do casal ficarem com a mesma. */
+export async function mudarCor(usuarioId: number, cor: Cor | null): Promise<string | null> {
+  if (cor !== null && !ehCor(cor)) return "Escolha uma das cores da lista.";
+  try {
+    await banco().query("update usuarios set cor = $2 where id = $1", [usuarioId, cor]);
+    return null;
+  } catch (e) {
+    if ((e as { code?: string }).code === "23505") return "O seu par acabou de escolher essa cor. Escolha outra.";
+    throw e;
+  }
+}
+
 /** Tudo o que o Juntô tem de uma pessoa, e só dela. O que o par escreveu para ela não entra: é do par. */
 export async function dadosDaPessoa(usuarioId: number): Promise<Record<string, unknown>> {
   const um = async (sql: string) => (await banco().query(sql, [usuarioId])).rows;
   const [conta, sessoes, aparelhos, cartelas, bolinhas, retiradas, rendimentos, conferencias, apostas, provocacoes, bilhetes, fotos, meses, trofeus, lembrete, objetivo, pessoais, convite] = await Promise.all([
-    um("select nome, sobrenome, email, login as usuario, criado_em, termos_versao, termos_em from usuarios where id = $1"),
+    um("select nome, sobrenome, email, login as usuario, cor, criado_em, termos_versao, termos_em from usuarios where id = $1"),
     um("select expira_em from sessoes where usuario_id = $1 and expira_em > now() order by 1"),
     um("select a.endpoint as endereco from aparelhos a join sessoes s on s.token_hash = a.sessao_hash where s.usuario_id = $1"),
     um("select numero, meta, criada_em from cartelas where usuario_id = $1 order by numero"),

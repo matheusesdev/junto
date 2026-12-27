@@ -10,10 +10,10 @@ const FALHAS_ATE_BLOQUEAR = 8;
 
 /** `lado` é 1 ou 2: a cor e a ordem da pessoa nas telas do casal. `id` é da pessoa no sistema inteiro. */
 export type Lado = 1 | 2;
-export type Usuario = { id: number; nome: string; casal: number; lado: Lado };
+export type Usuario = { id: number; nome: string; casal: number; lado: Lado; cor: string | null };
 /** O bastante para saber quem age e em qual casal. */
 export type Eu = Pick<Usuario, "id" | "casal">;
-const PESSOA = 'u.id, u.nome, u.casal_id as casal, u.lado';
+const PESSOA = 'u.id, u.nome, u.casal_id as casal, u.lado, u.cor';
 export type Resultado<T> = { ok: true; valor: T } | { ok: false; erro: string };
 
 const sha = (texto: string) => createHash("sha256").update(texto).digest();
@@ -81,7 +81,7 @@ export async function autenticar(digitado: string, senha: string): Promise<Resul
     return errado;
   }
   await banco().query("update usuarios set falhas = 0, bloqueado_ate = null where id = $1", [u.id]);
-  return { ok: true, valor: { id: u.id, nome: u.nome, casal: u.casal, lado: u.lado } };
+  return { ok: true, valor: { id: u.id, nome: u.nome, casal: u.casal, lado: u.lado, cor: u.cor } };
 }
 
 export async function abrirSessao(usuarioId: number): Promise<{ token: string; expiraEm: Date }> {

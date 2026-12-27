@@ -11,10 +11,12 @@ import type { Cena, NoPote } from "./pote/cena";
 const PREFIXO = "R$\u00a0";
 const SEGURA = 8000; // tempo para o servidor confirmar uma bolinha recém-marcada
 
-type Props = { eu: number; nomes: [string, string]; partes: [number, number]; saldo: number; retirado: number; rendeu: number; emDupla: boolean; bolinhas: NoPote[]; quantas: number; children: ReactNode };
+type Props = {
+  /** O estilo das cores do casal: quando muda, o pote pinta as bolinhas de novo. */
+  cores: string; eu: number; nomes: [string, string]; partes: [number, number]; saldo: number; retirado: number; rendeu: number; emDupla: boolean; bolinhas: NoPote[]; quantas: number; children: ReactNode };
 
 /** Cartão do total: o pote com as bolinhas dos dois, o valor somado e as novidades do par. */
-export function Juntos({ eu, nomes, partes, saldo: total, retirado, rendeu, emDupla, bolinhas, quantas, children }: Props) {
+export function Juntos({ cores, eu, nomes, partes, saldo: total, retirado, rendeu, emDupla, bolinhas, quantas, children }: Props) {
   const par = eu === 1 ? 2 : 1;
   const calmo = useReducedMotion() ?? false;
 
@@ -48,6 +50,8 @@ export function Juntos({ eu, nomes, partes, saldo: total, retirado, rendeu, emDu
     servidor.current = { bolinhas, quantas };
     alinhar();
   }, [bolinhas, quantas, alinhar]);
+
+  useEffect(() => { cena.current?.colorir(); }, [cores]);
 
   // A cena 3D carrega depois da página, para a cartela abrir rápido.
   useEffect(() => {
