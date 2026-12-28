@@ -82,7 +82,7 @@ function Formulario({ atual, novo, dupla, pronto, naTela }: { atual: Dados | nul
         <div className="cf-entrada">
           <input id="obj-prazo" type="date" value={prazo} onChange={(e) => { setErro(null); setPrazo(e.target.value); }} />
         </div>
-        {prazo ? <button type="button" className="cf-link" onClick={() => setPrazo("")}>Tirar a data</button> : <p className="cf-dica">Com uma data, a conta de quanto guardar por semana aparece sozinha.</p>}
+        {prazo ? <button type="button" className="cf-link" onClick={() => setPrazo("")}>Tirar a data</button> : <p className="cf-dica">Com uma data, a conta de quanto cada um guarda por semana aparece sozinha.</p>}
       </div>
       <div className="cf-foto">
         {/* eslint-disable-next-line @next/next/no-img-element */}

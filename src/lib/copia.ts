@@ -5,6 +5,8 @@ import { conferencias, rendimentos, retiradas } from "./dinheiro";
 import { duplas } from "./dupla";
 import { apostas, objetivoAtual } from "./jogo";
 import { hojeAqui } from "./regras";
+import { juntosNaSemana, planosDe } from "./plano";
+import { movimentos } from "./pote";
 import { montarRelatorio } from "./relatorio";
 
 /** Os dados dos dois, prontos para a planilha e para o PDF. Quem chama confere antes se a pessoa pode ver. */
@@ -14,7 +16,7 @@ export async function relatorioDe(casal: number, agora: Date) {
     historico(casal), objetivoAtual(casal), apostas(casal), retiradas(casal), conferencias(casal), rendimentos(casal), duplas(casal),
   ]);
   const nome = (lado: number) => pessoas.rows.find((p) => p.lado === lado)?.nome ?? "Seu par";
-  return montarRelatorio({ ...h, nomes: [nome(1), nome(2)], objetivo, apostas: premios, retiradas: saidas, conferencias: contadas, rendimentos: rendeu, emDupla }, agora);
+  return montarRelatorio({ ...h, porSemana: juntosNaSemana(planosDe(objetivo, h.registros, movimentos(saidas, rendeu), hojeAqui(agora))), nomes: [nome(1), nome(2)], objetivo, apostas: premios, retiradas: saidas, conferencias: contadas, rendimentos: rendeu, emDupla }, agora);
 }
 
 export const baixar = (bytes: Uint8Array, tipo: string, extensao: string, agora: Date) =>

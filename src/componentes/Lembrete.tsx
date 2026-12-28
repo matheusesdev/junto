@@ -11,7 +11,7 @@ const emPalavras = ({ tipo, dia, hora }: Dados) =>
 
 /** O dia e a hora em que a pessoa quer ser lembrada de guardar. */
 export function Lembrete({ atual }: { atual: Dados | null }) {
-  const [tipo, setTipo] = useState(atual?.tipo ?? "mes");
+  const [tipo, setTipo] = useState(atual?.tipo ?? "semana");
   const [dia, setDia] = useState(atual?.dia ?? 5);
   const [hora, setHora] = useState(atual?.hora ?? 19);
   const { fase, enviando, erro, enviar } = useEnvio();

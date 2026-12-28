@@ -81,6 +81,7 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 - **Meta do casal:** nome, valor, foto e data. O site calcula quanto guardar por semana e diz se os dois estão adiantados ou atrasados.
 - **Divisão:** de 10/90 a 90/10, com os reais de cada um na tela. Um propõe, o outro aceita ou mantém como está.
 - **Minha meta:** uma meta só da pessoa, com cartela própria e outra cor. O par não vê, e ela não entra no pote, no ranking nem nos troféus.
+- **Quanto guardar:** com uma data na meta, o Juntô diz quanto cabe a cada um por semana, conforme a divisão, e um botão marca tudo de uma vez. Guardar menos ou mais ajusta as semanas seguintes.
 - **Caminho até lá:** em 25, 50, 75 e 100% o casal registra uma foto e uma frase. No fim, vira um álbum.
 - **Bilhetes lacrados:** uma pessoa escreve para a outra uma mensagem que só abre quando os dois chegam àquele ponto.
 
@@ -231,7 +232,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 196 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
+São 204 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, parte da semana, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

@@ -17,7 +17,8 @@ import { dadosDaConta } from "@/lib/contas";
 import { desafios } from "@/lib/desafios";
 import { retrospectivas } from "@/lib/anos";
 import { assuntosDeHoje, primeirosPassos, type Assunto } from "@/lib/hoje";
-import { apostas, dadosProvocar, objetivoAtual } from "@/lib/jogo";
+import { apostas, dadosProvocar, lembreteDe, objetivoAtual } from "@/lib/jogo";
+import { planoDe } from "@/lib/plano";
 import { faltaPasseio } from "@/lib/passeio";
 import { sobrePassos } from "@/lib/passos";
 import { PlacarDaDupla } from "@/componentes/PlacarDaDupla";
@@ -32,7 +33,7 @@ import { casal } from "@/lib/sessao";
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite, noPasseio, premios, provocar] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal), faltaPasseio(eu.id), apostas(eu.casal), dadosProvocar(eu, par)]);
+  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite, noPasseio, premios, provocar, lembrete] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal), faltaPasseio(eu.id), apostas(eu.casal), dadosProvocar(eu, par), lembreteDe(eu.id)]);
 
   const mexeu = movimentos(saidas, rendeu);
   const divisao = objetivo && dadosDaDivisao(objetivo, marcas, mexeu, paraObjetivo(marcas.reduce((a, m) => a + m.valor, 0), objetivo.base, mexeu), eu.lado, par?.nome ?? null);
@@ -135,7 +136,7 @@ export default async function Pagina() {
           <Meta key={`acertar-${sugerida}`} parte={sugerida} botao="Refazer a cartela" />
         </section>
       )}
-      <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} parte={objetivo && (
+      <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} plano={objetivo && planoDe(objetivo, marcas, mexeu, eu.lado, hoje)} lembrar={!lembrete} parte={objetivo && (
         <Link href="/nos-dois#divisao" className="cf-minha-parte">
           <span>Sua parte de <b>{objetivo.nome}</b>, {minhaParte(objetivo.parte1, eu.lado)}%</span>
           {/* Com a cartela do tamanho da parte, os dois números seriam os mesmos. */}

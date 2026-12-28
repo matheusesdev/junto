@@ -36,6 +36,7 @@ import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { campeoes, fraseDaPrevisao, hojeAqui, mesAnterior, nomeDoMes, prever, reais } from "@/lib/regras";
 import { corDe, estiloDasCores, FUNDO, tons } from "@/lib/cores";
 import { casal, usuarioAtual } from "@/lib/sessao";
+import { juntosNaSemana, planosDe, recadoDoPlano } from "@/lib/plano";
 import { trofeusDe } from "@/lib/trofeus";
 
 /** A barra do celular acompanha o fundo. */
@@ -100,7 +101,8 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const parte = objetivo && chegaramA(guardadoParaEle!, objetivo.valor);
   if (objetivo && parte && ordemDo(objetivo.base, parte) > marcoJaVisto)
     surpresas.push({ tipo: "marco", qual: String(ordemDo(objetivo.base, parte)), texto: objetivo.nome, parte, temFoto: fotos.some((f) => f.base === objetivo.base && f.parte === parte) });
-  const fraseDaData = objetivo?.prazo && fraseDoPrazo(andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle!, hoje), objetivo.prazo.ate);
+  const planos = planosDe(objetivo, marcas, mexeu, hoje);
+  const fraseDaData = objetivo?.prazo && fraseDoPrazo(andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle!, hoje), objetivo.prazo.ate, juntosNaSemana(planos));
   // Um bilhete só aparece depois que chegaram ao ponto dele.
   if (par) for (const c of cartas) if (c.de !== eu.lado && c.chegou && !c.lido) surpresas.push({ tipo: "bilhete", qual: c.id, texto: c.texto!, parte: c.parte, quando: c.dia.split("-").reverse().join("/") });
   const cores = estiloDasCores([corDe(pessoas[0]?.cor), corDe(pessoas[1]?.cor)], corDe(eu.cor));
@@ -154,7 +156,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
         <Palco>{children}</Palco>
       </div>
       <Rodape />
-      {situacao.temCartela && <SoDoCasal><Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} /></SoDoCasal>}
+      {situacao.temCartela && <SoDoCasal><Mascote separar={recadoDoPlano(planos[eu.lado - 1])} guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} /></SoDoCasal>}
       <Cerimonia novos={ganhos.filter((t) => !erguidos.has(t.chave))} eu={eu.nome} tem={ganhos.length} ao={trofeus.length} provocar={provocar} />
       {noPasseio && <Passeio situacao={{
         eu: eu.nome, par: par?.nome ?? null, convidou: convite !== null, objetivo: objetivo && { nome: objetivo.nome, valor: objetivo.valor, minha: emReais(objetivo.valor, objetivo.parte1)[eu.lado - 1] },

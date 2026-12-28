@@ -27,12 +27,12 @@ export function andamentoDoPrazo({ ate, desde, de }: Prazo, valor: number, guard
 }
 export type Andamento = ReturnType<typeof andamentoDoPrazo>;
 
-/** "Guardem R$ 200 por semana até 15/07/2027." */
-export function fraseDoPrazo(a: Andamento, ate: string): string | null {
+/** "Para chegar em 15/07/2027, guardem R$ 200 por semana." `porSemana` é a soma do que cabe a cada um (plano.ts), quando há essa conta. */
+export function fraseDoPrazo(a: Andamento, ate: string, porSemana?: number): string | null {
   const data = ate.split("-").reverse().join("/");
   if (a.tipo === "chegou") return null;
   if (a.tipo === "passou") return `A data era ${data} e faltaram ${reais(a.falta)}. Escolham outra para refazer a conta.`;
-  return a.acaba ? `Faltam ${reais(a.falta)} até ${data}.` : `Para chegar em ${data}, guardem ${reais(a.porSemana)} por semana.`;
+  return a.acaba ? `Faltam ${reais(a.falta)} até ${data}.` : `Para chegar em ${data}, guardem ${reais(porSemana ?? a.porSemana)} por semana.`;
 }
 export function fraseDoRitmo(a: Andamento): string | null {
   if (a.tipo === "ritmo") return "Vocês estão no ritmo.";

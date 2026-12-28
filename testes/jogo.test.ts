@@ -115,6 +115,18 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     await d.desfazerRendimento(CASAL, (await d.rendimentos(CASAL))[0].id);
     expect(await d.rendimentos(CASAL)).toEqual([]);
   });
+  it("a parte da semana: conta só o casal da pessoa, desconta o que ela guardou e não existe sem data", async () => {
+    await j.definirObjetivo(CASAL, { nome: "Praia", valor: 5000, prazo: null, novo: false });
+    expect(await j.planoDaPessoa(ANA.id)).toBeNull();
+    await j.definirObjetivo(CASAL, { nome: "Praia", valor: 5000, prazo: `${Number(hojeAqui().slice(0, 4)) + 1}-12-31`, novo: false });
+    const antes = await j.planoDaPessoa(ANA.id);
+    await encher(BETO.id, 100);
+    const [ana, beto] = [await j.planoDaPessoa(ANA.id), await j.planoDaPessoa(BETO.id)];
+    expect(ana).toEqual(antes);
+    expect(beto!.guardou).toBeGreaterThan(0);
+    expect(beto!.resta).toBe(Math.max(0, beto!.alvo - beto!.guardou));
+    expect(await j.planoDaPessoa(999999)).toBeNull();
+  });
   it("objetivo com data: guarda de onde partiu, recomeça ao mudar a data e some no próximo", async () => {
     await encher(ANA.id, 200);
     const por = (prazo: string | null, hoje: string, valor = 500, novo = false) => j.definirObjetivo(CASAL, { nome: "Praia", valor, prazo, novo }, hoje);

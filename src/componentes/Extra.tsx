@@ -10,8 +10,9 @@ import { useReais } from "./useReais";
 
 const somar = (l: Bolinha[]) => l.reduce((a, b) => a + b.valor, 0);
 
-function Formulario({ bolinhas, marcar }: { bolinhas: Bolinha[]; marcar: (escolhidas: Bolinha[]) => void }) {
-  const { valor, texto, campo, digitar } = useReais(null);
+/** Do valor às bolinhas que somam ele. `inicial` já vem no campo. */
+export function EscolherBolinhas({ bolinhas, marcar, inicial = null }: { bolinhas: Bolinha[]; inicial?: number | null; marcar: (escolhidas: Bolinha[]) => void }) {
+  const { valor, texto, campo, digitar } = useReais(inicial);
   const [erro, setErro] = useState<string | null>(null);
   const escolhidas = escolherBolinhas(bolinhas, valor ?? 0);
   const soma = somar(escolhidas);
@@ -63,7 +64,7 @@ export function Extra({ bolinhas, marcar }: { bolinhas: Bolinha[]; marcar: (esco
     <>
       <button type="button" className="cf-link" data-passo="extra" onClick={() => setAberta(true)}>Entrou um dinheiro extra?</button>
       <SettleModal open={aberta} onClose={() => setAberta(false)} title="Dinheiro extra" description="13º, presente, uma venda: digite o valor e as bolinhas são marcadas de uma vez.">
-        <Formulario bolinhas={bolinhas} marcar={(e) => { setAberta(false); marcar(e); }} />
+        <EscolherBolinhas bolinhas={bolinhas} marcar={(e) => { setAberta(false); marcar(e); }} />
       </SettleModal>
     </>
   );
