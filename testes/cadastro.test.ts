@@ -6,7 +6,8 @@ import { aceitarPeloEmail, confirmar, pedidoDe, pedirConta, pedirSenha, pedirTro
 import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas, versao } from "@/lib/cartelas";
 import { abrirSessao, autenticar, criarRecuperacao, dadosDaConta, mudarSenha, parceiroDe, trocarSenha, usuarioDaSessao, type Usuario } from "@/lib/contas";
 import { cancelarConvite, convidarPorEmail, conviteDe, criarConvite, entrarNoCasal, lerConvite, lerConviteDoEmail } from "@/lib/convites";
-import { aceitar, aceitou, apagarConta, mudarCor, mudarNome } from "@/lib/conta";
+import { aceitar, aceitou, apagarConta, mudarCor, mudarNome, versaoAceita } from "@/lib/conta";
+import { MUDANCAS, mudancasDesde, VERSAO } from "@/lib/termos";
 import { cabeMais, redeDe } from "@/lib/limites";
 import type { Carta } from "@/lib/email";
 import { relatar, type Relato } from "@/lib/relato";
@@ -63,7 +64,15 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     await aceitar(velha.id);
     expect(await aceitou(velha.id)).toBe(true);
     await banco().query("update usuarios set termos_versao = '2020-01-01' where id = $1", [eva.id]);
-    expect(await aceitou(eva.id)).toBe(false);
+    expect([await aceitou(eva.id), await versaoAceita(eva.id)]).toEqual([false, "2020-01-01"]);
+    // O aceite fica guardado: não pede de novo a cada entrada.
+    await aceitar(eva.id);
+    expect(await aceitou(eva.id)).toBe(true);
+  });
+  it("termos: toda versão nova conta o que mudou, e cada um lê só o que ainda não aceitou", () => {
+    expect(MUDANCAS.at(-1)!.versao).toBe(VERSAO);
+    expect(MUDANCAS.map((m) => m.versao)).toEqual(MUDANCAS.map((m) => m.versao).sort());
+    expect([mudancasDesde(VERSAO).length, mudancasDesde(MUDANCAS.at(-2)!.versao).length, mudancasDesde("2026-12-27").length]).toEqual([0, 1, MUDANCAS.length]);
   });
   it("passeio: abre para conta nova, some ao terminar e pode ser refeito, só para a própria pessoa", async () => {
     const eva = await criar("eva@exemplo.com"), bia = await criar("bia@exemplo.com");

@@ -27,9 +27,11 @@ export async function entrarComOutra(): Promise<void> {
   await encerrarSessao();
   redirect("/entrar?ir=painel");
 }
-export async function trancarPainel(): Promise<void> {
-  await fecharPainel(await exigirPainel());
-  redirect("/nos-dois");
+/** Para abrir de novo, só com a senha. Se o painel já tinha fechado sozinho, sair também funciona. */
+export async function sairDoPainel(): Promise<void> {
+  const token = await tokenAtual();
+  if (token) await fecharPainel(token);
+  redirect("/");
 }
 export async function responderMensagem(id: string, texto: string): Promise<string | null> {
   await exigirPainel();

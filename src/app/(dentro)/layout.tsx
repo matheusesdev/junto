@@ -21,7 +21,8 @@ import { bilhetes } from "@/lib/bilhetes";
 import { desafioVisto, rendimentos, retiradas } from "@/lib/dinheiro";
 import { horaDeAvaliar } from "@/lib/avaliacao";
 import { dadosDaConta } from "@/lib/contas";
-import { aceitou } from "@/lib/conta";
+import { versaoAceita } from "@/lib/conta";
+import { VERSAO } from "@/lib/termos";
 import { duplas } from "@/lib/dupla";
 import { andamentoDaDupla } from "@/lib/duplas";
 import { conviteDe } from "@/lib/convites";
@@ -43,7 +44,8 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function Dentro({ children }: { children: ReactNode }) {
   const { eu, par, pessoas } = await casal();
-  if (!(await aceitou(eu.id))) return <Aceite />;
+  const aceita = await versaoAceita(eu.id);
+  if (aceita !== VERSAO) return <Aceite antes={aceita} />;
   // Antes dos dados: se algo mudar no meio, a próxima checagem percebe.
   const agora = await versao(eu.casal);
   const hoje = hojeAqui();
