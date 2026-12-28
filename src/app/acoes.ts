@@ -23,7 +23,8 @@ import { avisarDupla, combinar, descombinar } from "@/lib/dupla";
 import { cabeMais, DEMAIS } from "@/lib/limites";
 import { problemaNoAceite, VIDEO_MAXIMO, VIDEOS } from "@/lib/validar";
 import { cofre, guardarVideo, lugarParaVideo, pegarVideo, temCofre } from "@/lib/cofre";
-import { NAO_FOI, relatar } from "@/lib/relato";
+import { deOnde, NAO_FOI, relatar } from "@/lib/relato";
+import { adiarAvaliacao, avaliar } from "@/lib/avaliacao";
 import { minhaParte } from "@/lib/partes";
 import { lerLembrete } from "@/lib/regras";
 import { usuarioAtual, encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, redeAtual, redeDentroDoLimite, tokenAtual } from "@/lib/sessao";
@@ -43,7 +44,7 @@ export async function entrar(_: EstadoFormulario, dados: FormData): Promise<Esta
   if (!r.ok) return { erro: r.erro, campos: { login } };
   await iniciarSessao(r.valor.id);
   const convite = texto(dados, "convite");
-  redirect(pareceConvite(convite) ? `/convite/${convite}` : "/");
+  redirect(pareceConvite(convite) ? `/convite/${convite}` : texto(dados, "ir") === "painel" ? "/painel" : "/");
 }
 
 /** Os campos que voltam preenchidos se der erro. As senhas nunca voltam. */
@@ -512,6 +513,19 @@ export async function prepararVideo(tipo: string, bytes: number): Promise<{ erro
   if (!temCofre() || !Object.hasOwn(VIDEOS, tipo) || !(bytes > 0 && bytes <= VIDEO_MAXIMO)) return { erro: "Não consegui usar esse vídeo. Tente outro." };
   if (!(await cabeMais("video", `conta ${eu.id}`))) return { erro: "Você já mandou vários vídeos agora há pouco. Espere uma hora ou envie sem ele." };
   return lugarParaVideo(eu.id, tipo);
+}
+
+export async function avaliarJunto(a: { nota: number; escolhas: string[]; texto: string; medida: string }): Promise<string | null> {
+  const eu = await exigirUsuario();
+  if (typeof a?.texto !== "string" || !Array.isArray(a.escolhas)) return "Não conseguimos enviar. Tente de novo.";
+  if (!(await cabeMais("avaliacao", `conta ${eu.id}`))) return "Você já avaliou agora há pouco. Obrigado!";
+  const erro = await avaliar(eu.id, { nota: a.nota, escolhas: a.escolhas, texto: a.texto, ...deOnde(String(a.medida), (await headers()).get("user-agent") ?? "") });
+  if (!erro) revalidatePath("/", "layout");
+  return erro;
+}
+export async function deixarParaDepois(): Promise<void> {
+  await adiarAvaliacao((await exigirUsuario()).id);
+  revalidatePath("/", "layout");
 }
 
 /** Vale para quem está dentro e para quem não conseguiu entrar. */

@@ -2,6 +2,7 @@ import type { Viewport } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Aceite } from "@/componentes/Aceite";
+import { Avaliar } from "@/componentes/Avaliar";
 import { RenovarAvisos } from "@/componentes/Avisos";
 import { Confirmacao } from "@/componentes/Confirmacao";
 import { Chave, SoDoCasal } from "@/componentes/DasDuas";
@@ -18,6 +19,8 @@ import { marcos, marcoVisto } from "@/lib/caminho";
 import { chegaramA, ordemDo } from "@/lib/marcos";
 import { bilhetes } from "@/lib/bilhetes";
 import { desafioVisto, rendimentos, retiradas } from "@/lib/dinheiro";
+import { horaDeAvaliar } from "@/lib/avaliacao";
+import { dadosDaConta } from "@/lib/contas";
 import { aceitou } from "@/lib/conta";
 import { duplas } from "@/lib/dupla";
 import { andamentoDaDupla } from "@/lib/duplas";
@@ -46,9 +49,9 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const hoje = hojeAqui();
   const mesAtual = hoje.slice(0, 7);
   const mesPassado = mesAnterior(mesAtual);
-  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto, rendeu, emDupla, cartas, noPasseio, convite] = await Promise.all([
+  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto, rendeu, emDupla, cartas, noPasseio, convite, avaliar, conta] = await Promise.all([
     retiradas(eu.casal), desafioVisto(eu.id), bolinhasNoPote(eu.casal, MAXIMO), situacaoDe(eu.id), todasAsMarcas(eu.casal), objetivoAtual(eu.casal),
-    dadosProvocar(eu, par), naoVistas(eu), faltaVerMes(eu.id, mesPassado), apostas(eu.casal), trofeusErguidos(eu.id), marcos(eu.casal), marcoVisto(eu.id), rendimentos(eu.casal), duplas(eu.casal), bilhetes(eu), faltaPasseio(eu.id), par ? null : conviteDe(eu.casal),
+    dadosProvocar(eu, par), naoVistas(eu), faltaVerMes(eu.id, mesPassado), apostas(eu.casal), trofeusErguidos(eu.id), marcos(eu.casal), marcoVisto(eu.id), rendimentos(eu.casal), duplas(eu.casal), bilhetes(eu), faltaPasseio(eu.id), par ? null : conviteDe(eu.casal), horaDeAvaliar(eu.id), dadosDaConta(eu.id),
   ]);
   const partes: [number, number] = [0, 0];
   for (const m of marcas) partes[m.lado - 1] += m.valor;
@@ -147,6 +150,8 @@ export default async function Dentro({ children }: { children: ReactNode }) {
         eu: eu.nome, par: par?.nome ?? null, convidou: convite !== null, objetivo: objetivo && { nome: objetivo.nome, valor: objetivo.valor },
         proposta: Boolean(par && objetivo?.proposta && objetivo.propostaDe !== eu.lado), temCartela: situacao.temCartela, temMarcas: marcas.length > 0,
       }} />}
+      {/* Uma coisa de cada vez: a avaliação espera as surpresas, os troféus e o passeio. */}
+      <Avaliar pedir={avaliar && !noPasseio && surpresas.length === 0 && ganhos.every((t) => erguidos.has(t.chave))} temEmail={conta.email !== null} />
       <Confirmacao />
       <Surpresas lista={surpresas} provocar={provocar} />
     </div>

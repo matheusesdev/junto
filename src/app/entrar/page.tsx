@@ -12,10 +12,10 @@ import { usuarioAtual } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default async function Pagina({ searchParams }: { searchParams: Promise<{ convite?: string }> }) {
-  const { convite } = await searchParams;
+export default async function Pagina({ searchParams }: { searchParams: Promise<{ convite?: string; ir?: string }> }) {
+  const { convite, ir } = await searchParams;
   const chamado = pareceConvite(convite) ? convite : null;
-  if (await usuarioAtual()) redirect(chamado ? `/convite/${chamado}` : "/");
+  if (await usuarioAtual()) redirect(chamado ? `/convite/${chamado}` : ir === "painel" ? "/painel" : "/");
   return (
     <Porta titulo={NOME_MARCA} texto="Guardou, marcou. Vejam o total crescer e quem está na frente.">
       <Formulario
@@ -28,6 +28,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         ]}
       >
         {chamado && <input type="hidden" name="convite" value={chamado} />}
+        {ir === "painel" && <input type="hidden" name="ir" value="painel" />}
         {(chamado || cadastroAberto()) && <Link className="cf-baixar justify-center w-full" href={chamado ? `/convite/${chamado}` : "/criar-conta"}>Criar conta</Link>}
         <Link className="cf-link justify-self-center" href="/recuperar">Esqueci a senha</Link>
       </Formulario>

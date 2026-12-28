@@ -1,9 +1,10 @@
 "use client";
 
-import { ChevronRight, Download, Gauge, KeyRound, LogOut, Mail, MessageCircleWarning, Trash2, UserRound } from "lucide-react";
+import { ChevronRight, Download, Gauge, KeyRound, LogOut, Mail, MessageCircleWarning, Star, Trash2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { sair, trocarEmail, trocarMinhaSenha, trocarNome } from "@/app/acoes";
+import { abrirAvaliacao } from "./Avaliar";
 import { SettleModal } from "./easyui/SettleModal";
 import { Formulario } from "./Formulario";
 
@@ -26,6 +27,7 @@ export function Conta({ nome, sobrenome, email, dono }: { nome: string; sobrenom
         <li><button type="button" onClick={() => { setTrocou(false); setAberta("senha"); }}><Linha icone={<KeyRound aria-hidden />} nome="Trocar a senha" /></button></li>
         <li><a href="/meus-dados" download><Linha icone={<Download aria-hidden />} nome="Baixar meus dados" /></a></li>
         <li><Link href="/problema"><Linha icone={<MessageCircleWarning aria-hidden />} nome="Contar um problema" valor="Algo quebrado, estranho ou uma ideia" /></Link></li>
+        <li><button type="button" onClick={abrirAvaliacao}><Linha icone={<Star aria-hidden />} nome="Avaliar o Juntô" valor="O que está bom e o que podia melhorar" /></button></li>
         <li><form action={sair}><button type="submit"><Linha icone={<LogOut aria-hidden />} nome="Sair da conta" /></button></form></li>
         <li><Link href="/apagar-conta"><Linha icone={<Trash2 aria-hidden />} nome="Apagar minha conta" /></Link></li>
       </ul>

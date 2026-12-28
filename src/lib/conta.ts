@@ -59,7 +59,7 @@ export async function dadosDaPessoa(usuarioId: number): Promise<Record<string, u
     um(`select m.nome, m.valor, m.criada_em, m.terminada_em, coalesce((select json_agg(json_build_object('valor', b.valor, 'marcada_em', b.marcada_em) order by b.marcada_em) from bolinhas_pessoais b where b.meta_id = m.id and b.marcada_em is not null), '[]') as bolinhas_marcadas
           from metas_pessoais m where m.usuario_id = $1 order by m.id`),
     um("select email, expira_em from convites where de = $1 and email is not null and expira_em > now()"),
-    um("select m.tipo, m.texto, m.tela, m.aparelho, m.navegador, m.criada_em, coalesce((select json_agg(json_build_object('texto', r.texto, 'em', r.criada_em) order by r.id) from respostas r where r.mensagem_id = m.id), '[]') as respostas from mensagens m where m.usuario_id = $1 order by m.id"),
+    um("select m.tipo, m.nota, m.escolhas, m.texto, m.tela, m.aparelho, m.navegador, m.criada_em, coalesce((select json_agg(json_build_object('texto', r.texto, 'em', r.criada_em) order by r.id) from respostas r where r.mensagem_id = m.id), '[]') as respostas from mensagens m where m.usuario_id = $1 order by m.id"),
     um("select dia::text from presencas where usuario_id = $1 order by dia"),
   ]);
   const soltar = (linhas: { l: unknown }[]) => linhas.map((x) => x.l);

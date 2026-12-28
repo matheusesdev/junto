@@ -12,7 +12,7 @@ import { contar } from "@/lib/mensagens";
 import { resumo, saude, tudoBem } from "@/lib/numeros";
 import { donoAtual } from "@/lib/painel";
 import { haQuanto, iniciais } from "@/lib/quando";
-import { TIPOS_DE_RELATO, type TipoDeRelato } from "@/lib/validar";
+import { TIPOS_DE_MENSAGEM, type TipoDeMensagem } from "@/lib/validar";
 import { trancarPainel } from "./acoes";
 
 export const metadata: Metadata = { title: "Painel do dono" };
@@ -40,8 +40,8 @@ export default async function Moldura({ children }: { children: ReactNode }) {
           <section>
             <h2>Esperando resposta</h2>
             <ul className="pn-mini">
-              {(Object.keys(TIPOS_DE_RELATO) as TipoDeRelato[]).map((t) => (
-                <li key={t}><Link href={`/painel?tipo=${t}`}><i className={`pn-quadro is-${t}`} />{TIPOS_DE_RELATO[t]}<span>{c.tipos[t]}</span></Link></li>
+              {(Object.keys(TIPOS_DE_MENSAGEM) as TipoDeMensagem[]).map((t) => (
+                <li key={t}><Link href={`/painel?tipo=${t}`}><i className={`pn-quadro is-${t}`} />{TIPOS_DE_MENSAGEM[t]}<span>{c.tipos[t]}</span></Link></li>
               ))}
             </ul>
           </section>
