@@ -2,6 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import { banco } from "@/lib/banco";
+import { adiarAvaliacao, avaliacoes, avaliar, horaDeAvaliar, notas } from "@/lib/avaliacao";
 import { apagarConta, meusDados } from "@/lib/conta";
 import { abrirSessao } from "@/lib/contas";
 import { montarCopia } from "@/lib/copias";
@@ -124,6 +125,49 @@ describe.skipIf(!/_teste$/.test(url))("painel do dono", () => {
     for (const t of ["segredo da Ana", "visto_em", "dono"]) expect(doCasal).not.toContain(t);
     expect((await apagarConta(ana, SENHA)).ok).toBe(true);
     expect((await banco().query("select (select count(*)::int from presencas) + (select count(*)::int from mensagens) + (select count(*)::int from mensagens_prints) + (select count(*)::int from respostas) as n")).rows[0].n).toBe(0);
+  });
+
+  it("avaliação: pergunta depois de uma semana de uso, e no máximo duas vezes", async () => {
+    const ana = await pessoa("Ana", null);
+    const envelhecer = (dias: number) => banco().query("update usuarios set criado_em = criado_em - make_interval(days => $2), avaliar_apos = avaliar_apos - make_interval(days => $2) where id = $1", [ana.id, dias]);
+    await envelhecer(8);
+    expect(await horaDeAvaliar(ana.id)).toBe(false); // nunca marcou uma bolinha
+    const { rows: [c] } = await banco().query("insert into cartelas (usuario_id, numero, meta) values ($1, 1, 1000) returning id", [ana.id]);
+    await banco().query("insert into bolinhas (cartela_id, posicao, valor, marcada_em) values ($1, 0, 5, now())", [c.id]);
+    expect(await horaDeAvaliar(ana.id)).toBe(true);
+    await banco().query("update usuarios set criado_em = now() - interval '6 days' where id = $1", [ana.id]);
+    expect(await horaDeAvaliar(ana.id)).toBe(false);
+    await envelhecer(2);
+    await adiarAvaliacao(ana.id);
+    await adiarAvaliacao(ana.id); // dois toques valem um
+    expect(await horaDeAvaliar(ana.id)).toBe(false);
+    await envelhecer(31);
+    expect(await horaDeAvaliar(ana.id)).toBe(true);
+    await adiarAvaliacao(ana.id);
+    await envelhecer(4000);
+    expect(await horaDeAvaliar(ana.id)).toBe(false);
+  });
+
+  it("avaliação: vai para o painel, pode ser respondida e só a última nota conta", async () => {
+    const ana = await pessoa("Ana", null, { email: "ana@exemplo.com" }), beto = await pessoa("Beto", ana.casal);
+    const a = { nota: 5, escolhas: ["disputa", "outra"], texto: "", aparelho: "iPhone", navegador: "x" };
+    for (const nota of [0, 6, 2.5, NaN, "5" as never]) expect(await avaliar(ana.id, { ...a, nota })).toBeTruthy();
+    expect((await notas()).media).toBeNull();
+    expect(await avaliar(ana.id, a)).toBeNull();
+    expect(await horaDeAvaliar(ana.id)).toBe(false);
+    expect([(await contar()).nova, (await contar()).mes]).toEqual([0, 0]); // boa e sem comentário não pede resposta
+    expect(await avaliar(ana.id, { ...a, nota: 3, texto: "Falta um lembrete por semana" })).toBeNull();
+    expect(await avaliar(beto.id, { ...a, nota: 4 })).toBeNull();
+    expect(await notas()).toMatchObject({ media: 3.5, total: 2, por: [0, 1, 1, 0, 0], gostam: [{ assunto: "disputa", n: 1 }], melhorar: [{ assunto: "disputa", n: 1 }] });
+    expect((await avaliacoes(null)).map((x) => [x.nome, x.nota])).toEqual([["Beto", 4], ["Ana", 3], ["Ana", 5]]);
+    const [m] = await listar({ situacao: "nova", tipo: "avaliacao" });
+    expect(await responder(m.id, "Boa ideia!", mandar)).toBeNull();
+    expect(caixa[0].linhas).toContain("Sua avaliação: 3 de 5 estrelas.");
+    expect((await avaliacoes(3))[0].respondida).toBe(true);
+    expect((await contar()).telas).toEqual([]);
+    expect(strFromU8(unzipSync(await meusDados(ana.id))["meus-dados.json"])).toContain("lembrete por semana");
+    const doCasal = strFromU8(unzipSync((await montarCopia({ casal: ana.casal, planilha: new Uint8Array() })).zip)["dados.json"]);
+    for (const t of ["lembrete por semana", "avaliar_apos"]) expect(doCasal).not.toContain(t);
   });
 
   it("saúde: conta erros iguais juntos e avisa quando algo para", async () => {

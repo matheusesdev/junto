@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, ChevronDown, HeartPulse, House, Inbox, Search, Users } from "lucide-react";
+import { ChartColumn, ChevronDown, HeartPulse, House, Inbox, Search, Star, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -9,6 +9,7 @@ const ABAS = [
   { para: "/painel", nome: "Caixa de entrada", curto: "Entrada", Icone: Inbox, cor: "azul" },
   { para: "/painel/pessoas", nome: "Pessoas", curto: "Pessoas", Icone: Users, cor: "verde" },
   { para: "/painel/uso", nome: "Uso", curto: "Uso", Icone: ChartColumn, cor: "roxo" },
+  { para: "/painel/avaliacoes", nome: "Avaliações", curto: "Notas", Icone: Star, cor: "laranja" },
   { para: "/painel/saude", nome: "Saúde", curto: "Saúde", Icone: HeartPulse, cor: "rosa" },
 ] as const;
 
@@ -23,7 +24,7 @@ export function Abas({ novas, agora, alerta }: { novas: number; agora: number; a
           {ao[para] && <em aria-label={para === "/painel" ? `${novas} novas` : para === "/painel/pessoas" ? `${agora} usando agora` : "Precisa de atenção"}>{ao[para]}</em>}
         </Link>
       ))}
-      <Link href="/" className="pn-sair"><House aria-hidden className="is-laranja" /><span className="pn-largo">Abrir o Juntô</span><span className="pn-curto">Juntô</span></Link>
+      <Link href="/" className="pn-sair"><House aria-hidden className="is-marrom" /><span className="pn-largo">Abrir o Juntô</span><span className="pn-curto">Juntô</span></Link>
     </nav>
   );
 }

@@ -1,13 +1,13 @@
 import { ArrowLeft, Clock, Info, MessageSquareReply, MessageSquareText, Radio } from "lucide-react";
 import Link from "next/link";
 import { Filtro } from "@/componentes/painel/Moldura";
-import { Numero, Tipo, Topo, Tracos } from "@/componentes/painel/Pecas";
+import { Estrelas, Numero, Tipo, Topo, Tracos } from "@/componentes/painel/Pecas";
 import { Responder } from "@/componentes/painel/Responder";
 import { abrir, contar, listar, type Aberta, type Contagem, type Situacao } from "@/lib/mensagens";
 import { pessoas, resumo } from "@/lib/numeros";
 import { painelAberto } from "@/lib/painel";
 import { diaEHora, diaMes, duracao, haQuanto, iniciais } from "@/lib/quando";
-import { TIPOS_DE_RELATO, type TipoDeRelato } from "@/lib/validar";
+import { ASSUNTOS, TIPOS_DE_MENSAGEM, type TipoDeMensagem } from "@/lib/validar";
 
 const ABAS: { chave: Situacao; nome: string }[] = [{ chave: "nova", nome: "Novas" }, { chave: "respondida", nome: "Respondidas" }, { chave: "resolvida", nome: "Resolvidas" }];
 const NOME_DA_TELA: Record<string, string> = { "/": "Início", "/nos-dois": "Nós dois", "/minha-meta": "Minha meta", "/ranking": "Ranking", "/trofeus": "Troféus", "/entrar": "Entrar", "/criar-conta": "Criar conta", "/convite": "Convite", "/confirmar": "Código", "/recuperar": "Senha nova" };
@@ -19,7 +19,7 @@ export default async function Entrada({ searchParams }: { searchParams: Promise<
   const p = await searchParams;
   const um = (c: string) => (typeof p[c] === "string" ? (p[c] as string) : "");
   const situacao = ABAS.find((a) => a.chave === um("aba"))?.chave ?? "nova";
-  const tipo = Object.hasOwn(TIPOS_DE_RELATO, um("tipo")) ? (um("tipo") as TipoDeRelato) : null;
+  const tipo = Object.hasOwn(TIPOS_DE_MENSAGEM, um("tipo")) ? (um("tipo") as TipoDeMensagem) : null;
   const q = um("q").slice(0, 100);
   const [lista, c, r, agora] = await Promise.all([listar({ situacao, tipo, busca: q }), contar(), resumo(), pessoas({ filtro: "agora", limite: 4 })]);
   const escolhida = um("m");
@@ -34,7 +34,7 @@ export default async function Entrada({ searchParams }: { searchParams: Promise<
     <div className={`pn-entrada${escolhida ? " is-lendo" : ""}`}>
       <Topo titulo="Caixa de entrada" sub={`${c.semana} ${c.semana === 1 ? "mensagem" : "mensagens"} nesta semana`}>
         {q && <Link className="pn-claro" href={link({ q: null })}>Limpar “{q}”</Link>}
-        <Filtro atual={link({})} opcoes={[{ nome: "Todos os tipos", para: link({ tipo: null }) }, ...Object.entries(TIPOS_DE_RELATO).map(([t, nome]) => ({ nome, para: link({ tipo: t }) }))]} />
+        <Filtro atual={link({})} opcoes={[{ nome: "Todos os tipos", para: link({ tipo: null }) }, ...Object.entries(TIPOS_DE_MENSAGEM).map(([t, nome]) => ({ nome, para: link({ tipo: t }) }))]} />
       </Topo>
       <section className="pn-coluna" aria-label="Mensagens">
         <nav className="pn-fatias" aria-label="Situação">
@@ -47,9 +47,9 @@ export default async function Entrada({ searchParams }: { searchParams: Promise<
                 <span className="pn-rosto">{iniciais(x.nome)}</span>
                 <b>{x.nome ?? "Sem conta"}</b>
                 <time dateTime={x.em.toISOString()}>{haQuanto(x.em)}</time>
-                <p>{x.texto}</p>
+                <p>{x.texto || "Sem comentário"}</p>
                 {x.dias ? <span className="pn-dias" title="Dias de uso nas últimas duas semanas">{x.dias.map((d, i) => <i key={i} className={d ? "is-cheio" : ""} />)}</span> : <span className="pn-dias" />}
-                <Tipo de={x.tipo} />
+                {x.nota ? <Estrelas nota={x.nota} /> : <Tipo de={x.tipo} />}
               </Link>
             </li>
           ))}
@@ -91,7 +91,9 @@ function Mensagem({ m, c }: { m: Aberta; c: Contagem }) {
       <h2><MessageSquareText aria-hidden className="is-azul" />{m.nome ?? "Sem conta"} <Tipo de={m.tipo} /><span>{diaEHora(m.em)}</span></h2>
       <div className="pn-mesa">
         <article className="pn-folha">
-          <p>{m.texto}</p>
+          {m.nota && <p><Estrelas nota={m.nota} /></p>}
+          <p>{m.texto || "Sem comentário."}</p>
+          {m.escolhas.length > 0 && <ul className="pn-marcou" aria-label={m.nota! >= 4 ? "Do que mais gosta" : "O que precisa melhorar"}>{m.escolhas.map((e) => <li key={e} className="pn-selo">{ASSUNTOS[e]}</li>)}</ul>}
           {(m.prints > 0 || m.video) && (
             <ul className="pn-anexos">
               {Array.from({ length: m.prints }, (_, i) => (
@@ -110,8 +112,8 @@ function Mensagem({ m, c }: { m: Aberta; c: Contagem }) {
         {c.telas.map((t) => <p key={t.tela} className={t.tela === (m.tela ?? "Não informada") ? "is-esta" : ""}><span>{tela(t.tela)}</span><i><i style={{ width: `${(t.n / maior) * 100}%` }} /></i><b>{t.n}</b></p>)}
       </div>
       <div className="pn-detalhe">
-        <span className="pn-selo is-ideia-azul"><Info aria-hidden />Onde aconteceu</span>
-        <h3>{m.tela ? tela(m.tela) : "Tela não informada"}</h3>
+        <span className="pn-selo is-ideia-azul"><Info aria-hidden />{m.nota ? "Aparelho" : "Onde aconteceu"}</span>
+        {!m.nota && <h3>{m.tela ? tela(m.tela) : "Tela não informada"}</h3>}
         <p>{m.aparelho}</p>
         {m.codigo && <p>Código do erro: <code>{m.codigo}</code></p>}
         {m.navegador && <details><summary>Navegador</summary><p>{m.navegador}</p></details>}

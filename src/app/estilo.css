@@ -829,3 +829,15 @@ html[data-passeio=preso] { touch-action: pinch-zoom; }
 .cf-anexos button span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ct-tinta); color: var(--ct-papel-2); }
 .cf-anexos button svg { width: 15px; height: 15px; }
 .cf-relato-junto a { color: var(--ct-acento); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Avaliar o Juntô */
+.cf-estrelas { display: flex; flex-wrap: wrap; justify-content: center; margin: 0; padding: 0; border: 0; min-width: 0; }
+.cf-estrelas label { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; color: var(--ct-apagado); cursor: pointer; transition: transform .16s cubic-bezier(.23, 1, .32, 1); }
+.cf-estrelas svg { width: 36px; height: 36px; stroke-width: 1.5; }
+.cf-estrelas .is-cheia { color: var(--ct-acento); } .cf-estrelas .is-cheia svg { fill: currentColor; }
+.cf-estrelas label:active { transform: scale(.88); }
+.cf-estrelas label:has(:focus-visible) { outline: 3px solid var(--ct-acento); outline-offset: -3px; }
+.cf-estrelas p { flex-basis: 100%; text-align: center; font: 600 15px/1.4 var(--ct-texto); }
+.cf-assuntos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cf-assuntos button { font: 500 14px/1.25 var(--ct-texto); letter-spacing: 0; text-transform: none; color: var(--ct-tinta); }
+@media (prefers-reduced-motion: reduce) { .cf-estrelas label { transition: none; } }

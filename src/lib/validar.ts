@@ -90,6 +90,12 @@ export function problemaNoCadastro(d: DadosDoCadastro): Problema | null {
 /** O que a pessoa pode contar em /problema. */
 export const TIPOS_DE_RELATO = { defeito: "Não funciona", estranho: "Está estranho", ideia: "Tive uma ideia" };
 export type TipoDeRelato = keyof typeof TIPOS_DE_RELATO;
+/** Tudo o que chega ao painel do dono. */
+export const TIPOS_DE_MENSAGEM = { ...TIPOS_DE_RELATO, avaliacao: "Avaliação" };
+export type TipoDeMensagem = keyof typeof TIPOS_DE_MENSAGEM;
+/** O que dá para marcar ao avaliar o Juntô. */
+export const ASSUNTOS = { disputa: "A disputa com o par", cartela: "As bolinhas e a cartela", meta: "A meta do casal", recados: "Provocações e bilhetes", trofeus: "Troféus e desafios", avisos: "Avisos e lembretes", visual: "O visual", facilidade: "A facilidade de usar" };
+export type Assunto = keyof typeof ASSUNTOS;
 export const RELATO_MAXIMO = 2000;
 /** O Gmail para em 25 MB por mensagem, e um anexo cresce um terço no caminho: 15 de vídeo mais os prints cabem. */
 export const PRINTS_MAXIMO = 4, VIDEO_MAXIMO = 15 * 1024 * 1024;

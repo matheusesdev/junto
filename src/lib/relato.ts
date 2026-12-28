@@ -14,6 +14,11 @@ export type QuemRelata = { id: number; nome: string; email: string | null } | nu
 const APARELHOS: [RegExp, string][] = [[/iPhone/, "iPhone"], [/iPad/, "iPad"], [/Android/, "Android"], [/Windows/, "Windows"], [/Mac OS/, "Mac"], [/Linux/, "Linux"]];
 const umaLinha = (t: string, ate: number) => t.replace(/\s+/g, " ").trim().slice(0, ate);
 
+export const deOnde = (medida: string, navegador: string) => ({
+  aparelho: `${APARELHOS.find(([e]) => e.test(navegador))?.[1] ?? "não identificado"}${/^\d{2,5}x\d{2,5}( app)?$/.test(medida) ? `, tela de ${medida.replace(" app", ", aberto pelo ícone")}` : ""}`,
+  navegador: umaLinha(navegador, 300) || "não informado",
+});
+
 /** Olha o começo do arquivo, e não só o nome: MP4 e MOV trazem "ftyp", WebM começa sempre igual. */
 const videoValido = ({ tipo, dados }: { tipo: string; dados: Buffer }) =>
   Object.hasOwn(VIDEOS, tipo) && dados.length <= VIDEO_MAXIMO && (tipo === "video/webm" ? dados.subarray(0, 4).toString("hex") === "1a45dfa3" : dados.subarray(4, 8).toString() === "ftyp");
@@ -36,8 +41,7 @@ export async function relatar(quem: QuemRelata, r: Relato, enviar: (c: Carta) =>
   // Conta como qualquer outro envio do dia. Quem está de fora já passou pelo limite da rede.
   if (await podeEnviar(`relato:${quem?.id ?? randomUUID()}`, true)) return `Já recebemos várias mensagens agora há pouco. Tente daqui a uma hora ou escreva para ${contato()}.`;
   const tela = /^\/[a-z-]+$|^\/$/.test(r.tela) ? r.tela : null, codigo = /^[\w@-]{1,60}$/.test(r.codigo) ? r.codigo : null;
-  const aparelho = `${APARELHOS.find(([e]) => e.test(r.navegador))?.[1] ?? "não identificado"}${/^\d{2,5}x\d{2,5}( app)?$/.test(r.medida) ? `, tela de ${r.medida.replace(" app", ", aberto pelo ícone")}` : ""}`;
-  const navegador = umaLinha(r.navegador, 300) || "não informado";
+  const { aparelho, navegador } = deOnde(r.medida, r.navegador);
   const guardada = await guardarMensagem({ usuarioId: quem?.id ?? null, email: quem?.email ? null : (responder ?? null), tipo: r.tipo as TipoDeRelato, texto, tela, codigo, aparelho, navegador, fotos: r.fotos, video: r.video }, guardarVideo)
     .catch((e) => { console.error("Mensagem fora do painel", e); return null; });
   const foi = await enviar({
