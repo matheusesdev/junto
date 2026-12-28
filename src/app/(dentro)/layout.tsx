@@ -29,6 +29,7 @@ import { andamentoDaDupla } from "@/lib/duplas";
 import { conviteDe } from "@/lib/convites";
 import { faltaPasseio } from "@/lib/passeio";
 import { MAXIMO } from "@/lib/fisica";
+import { emReais } from "@/lib/partes";
 import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual, trofeusErguidos } from "@/lib/jogo";
 import { andamentoDoPrazo, fraseDoPrazo } from "@/lib/prazo";
 import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
@@ -156,7 +157,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
       {situacao.temCartela && <SoDoCasal><Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} /></SoDoCasal>}
       <Cerimonia novos={ganhos.filter((t) => !erguidos.has(t.chave))} eu={eu.nome} tem={ganhos.length} ao={trofeus.length} provocar={provocar} />
       {noPasseio && <Passeio situacao={{
-        eu: eu.nome, par: par?.nome ?? null, convidou: convite !== null, objetivo: objetivo && { nome: objetivo.nome, valor: objetivo.valor },
+        eu: eu.nome, par: par?.nome ?? null, convidou: convite !== null, objetivo: objetivo && { nome: objetivo.nome, valor: objetivo.valor, minha: emReais(objetivo.valor, objetivo.parte1)[eu.lado - 1] },
         proposta: Boolean(par && objetivo?.proposta && objetivo.propostaDe !== eu.lado), temCartela: situacao.temCartela, temMarcas: marcas.length > 0,
       }} />}
       {/* Uma coisa de cada vez: a avaliação espera as surpresas, os troféus e o passeio. */}

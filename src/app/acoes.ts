@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { avisarChegada, avisarPar, avisarSaida, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
-import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
+import { criarCartela, definirMarca, definirMarcas, todasAsMarcas } from "@/lib/cartelas";
 import { aceitar, apagarConta, mudarCor, mudarNome, versaoAceita } from "@/lib/conta";
 import type { Cor } from "@/lib/cores";
 import { aceitarPeloEmail, avisarContaApagada, avisarEmailAntigo, avisarSenhaTrocada, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
@@ -13,10 +13,11 @@ import { autenticar, criarRecuperacao, mudarSenha, dadosDaConta, trocarSenha, ty
 import { cancelarConvite, convidarPorEmail, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
 import { marcarPasseio } from "@/lib/passeio";
 import { esconderPassos } from "@/lib/passos";
-import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, provocar, verMes, verProvocacao } from "@/lib/jogo";
+import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, objetivoAtual, provocar, verMes, verProvocacao } from "@/lib/jogo";
 import { avisarMarco, guardarMarco, tirarMarco, verMarco } from "@/lib/caminho";
 import { abrirBilhete, avisarBilhete, escreverBilhete, rasgarBilhete } from "@/lib/bilhetes";
-import { avisarRendimento, avisarRetirada, conferir, desfazerRendimento, desfazerRetirada, render, retirar, verDesafio } from "@/lib/dinheiro";
+import { avisarRendimento, avisarRetirada, conferir, desfazerRendimento, desfazerRetirada, render, rendimentos, retiradas, retirar, verDesafio } from "@/lib/dinheiro";
+import { movimentos } from "@/lib/pote";
 import { avisarDivisao, proporDivisao, responderDivisao } from "@/lib/divisao";
 import { apagarMetaPessoal, criarMetaPessoal, marcarPessoal, mudarMetaPessoal, proximaEtapa, terminarMetaPessoal } from "@/lib/pessoal";
 import { avisarDupla, combinar, descombinar } from "@/lib/dupla";
@@ -25,7 +26,7 @@ import { problemaNoAceite, VIDEO_MAXIMO, VIDEOS } from "@/lib/validar";
 import { cofre, guardarVideo, lugarParaVideo, pegarVideo, temCofre } from "@/lib/cofre";
 import { deOnde, NAO_FOI, relatar } from "@/lib/relato";
 import { adiarAvaliacao, avaliar } from "@/lib/avaliacao";
-import { minhaParte } from "@/lib/partes";
+import { cartelaSugerida, faltaNaParte, minhaParte } from "@/lib/partes";
 import { lerLembrete } from "@/lib/regras";
 import { usuarioAtual, encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, redeAtual, redeDentroDoLimite, tokenAtual } from "@/lib/sessao";
 
@@ -231,7 +232,14 @@ export async function novaCartela(_: EstadoFormulario, dados: FormData): Promise
   const meta = texto(dados, "meta");
   // Aceita "3000" e "3.000"; qualquer outra coisa vira NaN e cai na validação.
   const limpa = meta.trim().replace(/\.(?=\d{3}(\D|$))/g, "");
-  const r = await criarCartela(eu.id, /^\d+$/.test(limpa) ? Number(limpa) : NaN);
+  let valor = /^\d+$/.test(limpa) ? Number(limpa) : NaN;
+  // Com a meta do casal, a cartela é a parte da pessoa. O valor enviado só conta sem meta, ou com a parte já completa.
+  const objetivo = await objetivoAtual(eu.casal);
+  if (objetivo) {
+    const [marcas, saidas, rendeu] = await Promise.all([todasAsMarcas(eu.casal), retiradas(eu.casal), rendimentos(eu.casal)]);
+    valor = cartelaSugerida(faltaNaParte(objetivo, marcas, movimentos(saidas, rendeu), eu.lado)) ?? valor;
+  }
+  const r = await criarCartela(eu.id, valor);
   if (!r.ok) return { erro: r.erro, campos: { meta } };
   revalidatePath("/", "layout");
   return null;

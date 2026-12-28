@@ -1,5 +1,5 @@
 import type { Objetivo } from "./jogo";
-import type { Movimento } from "./pote";
+import { paraObjetivo, type Movimento } from "./pote";
 import { META_MAXIMA, META_MINIMA } from "./regras";
 
 /** Contas da divisão da meta do casal, sem banco: servem ao servidor e à tela. */
@@ -34,7 +34,13 @@ export function deQuemE(marcas: { lado: number; valor: number; dia: string; hora
   return { partes: [soma[0], soma[1]], rendeu: soma[2] };
 }
 
-/** Quanto sugerir na próxima cartela para cobrir o que falta. Null se a parte já está completa. */
+/** Quanto falta para a pessoa completar a parte dela, em reais. */
+export function faltaNaParte(o: Pick<Objetivo, "valor" | "base" | "parte1">, marcas: Parameters<typeof deQuemE>[0], movimentos: Movimento[], lado: number): number {
+  const guardado = paraObjetivo(marcas.reduce((a, m) => a + m.valor, 0), o.base, movimentos);
+  return Math.max(0, emReais(o.valor, o.parte1)[lado - 1] - deQuemE(marcas, movimentos, guardado).partes[lado - 1]);
+}
+
+/** O valor da próxima cartela, para cobrir o que falta. Null se a parte já está completa: daí em diante, a pessoa escolhe. */
 export function cartelaSugerida(falta: number): number | null {
   return falta <= 0 ? null : Math.min(META_MAXIMA, Math.max(META_MINIMA, Math.ceil(falta / 5) * 5));
 }

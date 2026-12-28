@@ -5,8 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { sair, terminarPasseio } from "@/app/acoes";
-import { falaDoTreino, jaFeito, podePular, retomar, roteiro, type Passo, type Situacao } from "@/lib/roteiro";
-import { milhar, validarMeta } from "@/lib/regras";
+import { falaDaCartela, falaDoTreino, jaFeito, podePular, retomar, roteiro, type Passo, type Situacao } from "@/lib/roteiro";
 import { Carinha } from "./Carinha";
 import { abrirParte } from "./partes";
 import { naTela, useLugar } from "./useLugar";
@@ -24,14 +23,13 @@ const lembrar = (chave: string | null) => {
 const lembrado = () => { try { return sessionStorage.getItem(ONDE); } catch { return null; } };
 
 /** O campo da página que cada passo preenche. */
-const CAMPOS = { nome: "#obj-nome", valor: "#obj-valor", cartela: "#meta" };
+const CAMPOS = { nome: "#obj-nome", valor: "#obj-valor" };
 const daPagina = (campo: NonNullable<Passo["campo"]>) => document.querySelector<HTMLInputElement>(CAMPOS[campo]);
 const numero = (campo: NonNullable<Passo["campo"]>) => Number(daPagina(campo)?.value.replace(/\D/g, "") ?? 0);
 /** Confere o campo do passo antes de seguir. */
 function problema(campo: Passo["campo"]): string | null {
   if (campo === "nome" && !daPagina("nome")?.value.trim()) return "Dê um nome à meta para continuar.";
   if (campo === "valor" && numero("valor") < 100) return "Coloque um valor de pelo menos R$ 100.";
-  if (campo === "cartela") return numero("cartela") ? validarMeta(numero("cartela")) : "Escolha um valor para a sua cartela.";
   return null;
 }
 
@@ -74,7 +72,7 @@ function Campo({ qual, erro, mexeu }: { qual: NonNullable<Passo["campo"]>; erro:
     <div className="cf-entrada">
       {qual !== "nome" && <span aria-hidden>R$</span>}
       <input ref={campo} id="passeio-campo" aria-labelledby="passeio-titulo" aria-describedby="passeio-texto" aria-invalid={erro || undefined} autoComplete="off" autoCapitalize="sentences" enterKeyHint="next"
-        inputMode={qual === "nome" ? "text" : "numeric"} maxLength={qual === "nome" ? 40 : undefined} placeholder={qual === "nome" ? "Viagem para a praia" : milhar(qual === "valor" ? 8000 : 1000)}
+        inputMode={qual === "nome" ? "text" : "numeric"} maxLength={qual === "nome" ? 40 : undefined} placeholder={qual === "nome" ? "Viagem para a praia" : "8.000"}
         value={escrito} onChange={(e) => { mexeu(); if (qual === "nome") setNome(e.target.value); else digitar(e); }} />
     </div>
   );
@@ -269,7 +267,8 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
       <span className="cf-balao-cara" aria-hidden><Carinha humor={passo.treino && treinou ? "feliz" : passo.humor ?? "pedindo"} /></span>
       <h2 ref={titulo} id="passeio-titulo" tabIndex={-1}>{passo.titulo}</h2>
       {passo.campo && <Campo qual={passo.campo} erro={erro !== null} mexeu={() => setErro(null)} />}
-      <p id="passeio-texto">{passo.texto}</p>
+      {/* O roteiro é montado antes de a meta existir: a parte de cada um só se sabe agora. */}
+      <p id="passeio-texto">{passo.chave === "montar" ? falaDaCartela(situacao) : passo.texto}</p>
       {passo.treino && <Treino resolvido={treinou} acertou={() => setTreinou(true)} />}
       {erro && <p className="cf-erro" role="alert">{erro}</p>}
       <div className="cf-balao-pe">

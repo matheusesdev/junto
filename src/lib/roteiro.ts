@@ -1,9 +1,10 @@
-import { reais } from "./regras";
+import { META_MAXIMA, reais } from "./regras";
 
 /** O que o passeio precisa saber do casal. Muda enquanto a pessoa anda por ele. */
 export type Situacao = {
   eu: string; par: string | null; convidou: boolean;
-  objetivo: { nome: string; valor: number } | null;
+  /** `minha`: a parte da pessoa, em reais. */
+  objetivo: { nome: string; valor: number; minha: number } | null;
   /** O par propôs outra divisão e espera resposta. */
   proposta: boolean;
   temCartela: boolean; temMarcas: boolean;
@@ -17,7 +18,7 @@ export type Passo = {
   /** Texto do botão de seguir. Nulo: só segue quando a pessoa fizer o que o passo pede. */
   botao?: string | null;
   /** A pessoa digita algo: o campo vem no próprio cartão, no alto da tela, longe do teclado. O valor vai para o formulário da página. */
-  campo?: "nome" | "valor" | "cartela";
+  campo?: "nome" | "valor";
   /** A pessoa pode mexer no que está destacado. */
   mexe?: boolean;
   /** O vizinho encosta no alvo: o destaque fica do tamanho exato dele, ou só na altura quando o vizinho está em cima ou embaixo. */
@@ -26,12 +27,16 @@ export type Passo = {
   humor?: "pedindo" | "feliz" | "piscando";
 };
 
+/** Liga a cartela à meta do casal. Ninguém digita outro valor: a cartela já é a parte da pessoa. */
+export const falaDaCartela = ({ objetivo: o }: Situacao): string =>
+  !o ? "Ela é a sua parte da meta. Toque no botão e veja o valor virar bolinhas."
+    : `Sua parte de ${o.nome} é ${reais(o.minha)}. ${o.minha > META_MAXIMA ? `Cada cartela vai até ${reais(META_MAXIMA)}: ao completar uma, você monta a próxima.` : "Toque no botão e veja esse valor virar bolinhas."}`;
+
 const META = ["nome", "valor", "divisao", "salvar"];
-const CARTELA = ["cartela", "montar"];
 
 /** Passos que deixam de fazer sentido no meio do caminho: a meta foi criada (até pelo par), a cartela foi montada, a proposta foi respondida. */
 export const jaFeito = (chave: string, s: Situacao): boolean =>
-  META.includes(chave) ? s.objetivo !== null : CARTELA.includes(chave) ? s.temCartela : chave === "proposta" ? !s.proposta : false;
+  META.includes(chave) ? s.objetivo !== null : chave === "montar" ? s.temCartela : chave === "proposta" ? !s.proposta : false;
 
 /** Onde retomar depois de recarregar. O que estava escrito na meta se perdeu com a página: volta ao primeiro campo, em vez de chegar ao Salvar sem nome. */
 export const retomar = (antes: string | null, passos: Passo[]): string =>
@@ -54,8 +59,7 @@ export function roteiro(s: Situacao): Passo[] {
       { chave: "salvar", tela: "/", alvo: "[data-passo=salvar]", titulo: "Tudo certo? Salve a meta", texto: `Ela aparece para você e para ${paraPar}. A data e a foto podem ficar para depois.`, botao: null, mexe: true, humor: "feliz" as const },
     ]),
     ...(s.temCartela ? [] : [
-      { chave: "cartela", tela: "/", titulo: "Agora, a sua cartela", texto: "Ela é a sua parte da meta, dividida em bolinhas. O valor já vem sugerido.", campo: "cartela" as const },
-      { chave: "montar", tela: "/", alvo: "[data-passo=montar]", titulo: "Monte a cartela", texto: "Toque no botão e veja a sua parte virar bolinhas.", botao: null, mexe: true },
+      { chave: "montar", tela: "/", alvo: "[data-passo=montar]", titulo: "Agora, a sua cartela", texto: falaDaCartela(s), botao: null, mexe: true },
     ]),
     { chave: "bolinha", tela: "/", alvo: ".cf-grade .cf-bola:not(.cheia)", titulo: "Cada bolinha é um valor", texto: "Guardou R$ 5? Marque uma de 5. Guardou R$ 100? Marque uma de 100. O dinheiro fica na conta de vocês: o Juntô só anota." },
     { chave: "treino", tela: "/", titulo: "Sua vez de tentar", texto: "Você guardou R$ 35 hoje. Que bolinhas você marca?", treino: true },
