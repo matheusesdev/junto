@@ -25,7 +25,7 @@ export default async function Pagina() {
 
   return (
     <>
-      <section className="ct-cartao is-claro" data-passo="trofeus">
+      <section className="ct-cartao is-claro">
         <h2 className="ct-h2">Quem tem mais</h2>
         <div className="cf-disputas">
           <div>
@@ -58,8 +58,8 @@ export default async function Pagina() {
         </section>
       )}
 
-      {GRUPOS.map((g) => (
-        <section key={g} className="ct-cartao is-claro">
+      {GRUPOS.map((g, i) => (
+        <section key={g} className="ct-cartao is-claro" data-passo={i === 0 ? "trofeus" : undefined}>
           <h2 className="ct-h2">{g}</h2>
           <Prateleira trofeus={meus.filter((t) => t.grupo === g)} eu={eu.nome} par={par?.nome ?? null} cores={cores} />
         </section>

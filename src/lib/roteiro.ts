@@ -69,7 +69,7 @@ export function roteiro(s: Situacao): Passo[] {
     { chave: "avisos", tela: "/nos-dois", alvo: "#avisos", titulo: "Um lembrete no celular", texto: `Ligue os avisos para saber quando ${par} guardar e para não esquecer do seu dia.`, },
     { chave: "cor", tela: "/nos-dois", alvo: "#cor .cf-cores", titulo: "Deixe com a sua cara", texto: "Escolha a cor das suas bolinhas. O Juntô inteiro muda junto, e dá para voltar ao padrão quando quiser.", mexe: true, humor: "feliz", botao: "Ver o ranking" },
     { chave: "ranking", tela: "/ranking", alvo: "[data-passo=ranking]", titulo: "Quem está na frente?", texto: "Todo mês começa uma disputa nova. Vale quanto cada um andou na própria parte, então quem ganha menos também pode vencer.", humor: "piscando", botao: "Ver os troféus" },
-    { chave: "trofeus", tela: "/trofeus", alvo: "[data-passo=trofeus]", titulo: "Troféus para erguer", texto: "Eles vêm com o hábito: a primeira bolinha, semanas seguidas, metade da meta. Alguns são secretos.", humor: "feliz", botao: "Terminar" },
+    { chave: "trofeus", tela: "/trofeus", alvo: "[data-passo=trofeus]", titulo: "Troféus para erguer", texto: "Estes são os primeiros da estante, e a primeira bolinha já vale um. No alto da tela, o placar mostra quem tem mais.", humor: "feliz", botao: "Terminar" },
   ];
   return passos.filter((p): p is Passo => p !== false);
 }
