@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cartelaSugerida, deQuemE, emReais, minhaParte, parteValida } from "@/lib/partes";
+import { cartelaSugerida, deQuemE, emReais, faltaNaParte, minhaParte, parteValida } from "@/lib/partes";
 
 describe("divisão da meta do casal", () => {
   it("as duas partes somam sempre o valor inteiro", () => {
@@ -18,6 +18,13 @@ describe("divisão da meta do casal", () => {
     expect(deQuemE(marcas, rendeu, 180)).toEqual({ partes: [120, 50], rendeu: 10 });
     expect(deQuemE(marcas, rendeu, 60)).toEqual({ partes: [20, 30], rendeu: 10 }); // o resto era da meta anterior
     expect(deQuemE(marcas, rendeu, 0)).toEqual({ partes: [0, 0], rendeu: 0 });
+  });
+  it("meta de 2.000 meio a meio: a parte é 1.000 e diminui com o que a pessoa guarda", () => {
+    const praia = { valor: 2000, base: 0, parte1: 50 }, guardou = (lado: number, valor: number) => ({ lado, valor, dia: "2026-12-28", hora: "10:00" });
+    expect(faltaNaParte(praia, [], [], 1)).toBe(1000);
+    expect(faltaNaParte(praia, [guardou(1, 300), guardou(2, 50)], [], 1)).toBe(700);
+    expect(faltaNaParte(praia, [guardou(1, 1200)], [], 1)).toBe(0);
+    expect(faltaNaParte({ ...praia, base: 300 }, [guardou(1, 300)], [], 1)).toBe(1000); // o dos objetivos anteriores não conta
   });
   it("sugere a cartela que cobre o que falta, em até R$ 20.000", () => {
     expect([12000, 28000, 1, 351, 0, -5].map(cartelaSugerida)).toEqual([12000, 20000, 100, 355, null, null]);

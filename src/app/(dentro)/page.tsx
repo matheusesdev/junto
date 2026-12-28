@@ -12,7 +12,7 @@ import { Objetivo } from "@/componentes/Objetivo";
 import { Proposta } from "@/componentes/Divisao";
 import { cartelaAtual, todasAsMarcas } from "@/lib/cartelas";
 import { conviteDe } from "@/lib/convites";
-import { cartelaSugerida, dadosDaDivisao, emReais, minhaParte } from "@/lib/partes";
+import { cartelaSugerida, dadosDaDivisao, emReais, faltaNaParte as quantoFalta, minhaParte } from "@/lib/partes";
 import { dadosDaConta } from "@/lib/contas";
 import { desafios } from "@/lib/desafios";
 import { retrospectivas } from "@/lib/anos";
@@ -38,7 +38,7 @@ export default async function Pagina() {
   const divisao = objetivo && dadosDaDivisao(objetivo, marcas, mexeu, paraObjetivo(marcas.reduce((a, m) => a + m.valor, 0), objetivo.base, mexeu), eu.lado, par?.nome ?? null);
   const minhaFatia = objetivo && emReais(objetivo.valor, objetivo.parte1)[eu.lado - 1];
   const jaFiz = divisao?.guardou[eu.lado - 1] ?? 0;
-  const faltaNaParte = minhaFatia === null ? 0 : Math.max(0, minhaFatia - jaFiz);
+  const faltaNaParte = objetivo ? quantoFalta(objetivo, marcas, mexeu, eu.lado) : 0;
   const sugerida = cartelaSugerida(faltaNaParte);
   // Uma parte grande não cabe numa cartela só: explica antes, para o valor preenchido não parecer engano.
   const emEtapas = sugerida !== null && faltaNaParte > META_MAXIMA && ` Cada cartela vai até ${reais(META_MAXIMA)}: ao completar uma, você monta a próxima.`;
@@ -52,8 +52,8 @@ export default async function Pagina() {
         {pedido}
         <section className="ct-cartao is-claro cf-pilha">
           <h2 className="ct-h2">Sua parte é {reais(minhaFatia!)}</h2>
-          <p>São {minhaParte(objetivo.parte1, eu.lado)}% de <b>{objetivo.nome}</b>, que custa {reais(objetivo.valor)}. Monte a cartela com as bolinhas que você vai marcar.{emEtapas}</p>
-          <Meta key={`parte-${sugerida}`} inicial={sugerida} botao="Montar minha cartela" />
+          <p>São {minhaParte(objetivo.parte1, eu.lado)}% de <b>{objetivo.nome}</b>, que custa {reais(objetivo.valor)}. Sua cartela divide esse valor em bolinhas para você marcar.{emEtapas}</p>
+          <Meta key={`parte-${sugerida}`} parte={sugerida} botao="Montar minha cartela" />
         </section>
       </>
     ) : criarMeta || (
@@ -111,7 +111,7 @@ export default async function Pagina() {
           <RocketPartyPopper />
           <h2 className="ct-h2">Cartela completa, {eu.nome}!</h2>
           <p>{objetivo && faltaNaParte === 0 ? `E a sua parte de ${objetivo.nome} está completa. Se quiser, siga guardando.` : objetivo ? `Faltam ${reais(faltaNaParte)} para a sua parte de ${objetivo.nome}.` : "O valor continua no total de vocês. Escolha o valor da próxima."}{emEtapas}</p>
-          <Meta key={`proxima-${sugerida}`} inicial={sugerida} botao="Começar nova cartela" />
+          <Meta key={`proxima-${sugerida}`} parte={sugerida} botao="Começar nova cartela" />
         </section>
       )}
       {!conta.email && <p className="ct-aviso"><span>Agora o Juntô entra com e-mail. <Link href="/nos-dois#conta">Cadastre o seu</Link>, leva um minuto.</span></p>}
@@ -127,6 +127,14 @@ export default async function Pagina() {
         <UltimosRegistros linhas={linhaDoTempo(marcas, saidas, rendeu).slice(0, 6)} nomes={nomes} />
       </aside>
       <div className="cf-corpo">
+      {/* Com a meta do casal, a cartela em branco só muda para acompanhar a parte: a meta veio depois, mudou de valor ou de divisão. */}
+      {marcadas === 0 && sugerida !== null && cartela.meta !== sugerida && (
+        <section className="ct-cartao is-claro cf-pilha" key={`acertar-${cartela.id}`}>
+          <h2 className="ct-h2">Sua parte é {reais(minhaFatia!)}</h2>
+          <p>Esta cartela é de {reais(cartela.meta)}. Refaça para ela ficar do tamanho da sua parte de <b>{objetivo!.nome}</b>.{emEtapas}</p>
+          <Meta key={`acertar-${sugerida}`} parte={sugerida} botao="Refazer a cartela" />
+        </section>
+      )}
       <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} parte={objetivo && (
         <Link href="/nos-dois#divisao" className="cf-minha-parte">
           <span>Sua parte de <b>{objetivo.nome}</b>, {minhaParte(objetivo.parte1, eu.lado)}%</span>
@@ -134,7 +142,7 @@ export default async function Pagina() {
           {cartela.meta !== minhaFatia && <span className="ct-num"><b>{reais(jaFiz)}</b> de {reais(minhaFatia!)}</span>}
         </Link>
       )} />
-      {marcadas === 0 && (
+      {marcadas === 0 && sugerida === null && (
         <details className="ct-cartao is-claro cf-trocar" key={`trocar-${cartela.id}`}>
           <summary><span className="ct-h2">Mudar o valor da cartela</span><ChevronDown aria-hidden /></summary>
           <p>Hoje ele é de {reais(cartela.meta)}. Dá para trocar enquanto nenhuma bolinha estiver marcada.</p>

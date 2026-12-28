@@ -10,15 +10,16 @@ import { useReais } from "./useReais";
 
 const SUGESTOES = [500, 1000, 2000, 5000, 10000];
 
-/** Escolha do valor da cartela: ele ganha os pontos de milhar enquanto a pessoa digita. */
-export function Meta({ inicial, botao }: { inicial?: number | null; botao: string }) {
+/** Escolha do valor da cartela: ele ganha os pontos de milhar enquanto a pessoa digita.
+ * `parte`: o que falta para a pessoa na meta do casal. Com ela não há o que escolher: a cartela já nasce desse tamanho. */
+export function Meta({ inicial, parte = null, botao }: { inicial?: number | null; parte?: number | null; botao: string }) {
   const [estado, enviar, pendente] = useActionState(async (antes: EstadoFormulario, dados: FormData) => {
     const r = await novaCartela(antes, dados).catch((e) => ({ erro: semInternet(e), campos: {} }));
     // O formulário dá lugar à cartela nova: a confirmação vem num aviso.
     if (!r) confirmar("Cartela montada");
     return r;
   }, null);
-  const { valor, setValor, texto, campo, digitar } = useReais(inicial ?? null);
+  const { valor, setValor, texto, campo, digitar } = useReais(parte ?? inicial ?? null);
   // Enquanto digita "2" a caminho de "2.000", ainda não é erro.
   const [conferir, setConferir] = useState(false);
 
@@ -42,7 +43,7 @@ export function Meta({ inicial, botao }: { inicial?: number | null; botao: strin
         campo.current?.focus();
       }}
     >
-      <div className="ct-campo">
+      {parte === null && <><div className="ct-campo">
         <label htmlFor="meta">Valor desta cartela</label>
         <div className={`cf-entrada${erro ? " is-erro" : ""}`} onClick={() => campo.current?.focus()}>
           <span aria-hidden>R$</span>
@@ -67,8 +68,7 @@ export function Meta({ inicial, botao }: { inicial?: number | null; botao: strin
         {SUGESTOES.map((v) => (
           <button key={v} type="button" aria-pressed={valor === v} aria-label={reais(v)} onClick={() => escolher(v)}>{milhar(v)}</button>
         ))}
-      </div>
-      {/* A dica fica junto do botão no passeio: se o valor não servir, a pessoa vê o motivo. */}
+      </div></>}
       <div className="cf-meta-montar" data-passo="montar">
       <div className="cf-meta-dica" id="meta-dica" aria-live="polite">
         {erro ? (

@@ -67,7 +67,7 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 
 ![A tela inicial, a cartela de bolinhas e a janela de dinheiro extra](docs/imagens/guardar.jpg)
 
-- **Cartela de bolinhas:** a pessoa escolhe o valor, ou usa o da parte dela na meta do casal, e o site monta a cartela com valores de R$ 5, 10, 20, 50 e 100. Um toque marca, outro desfaz.
+- **Cartela de bolinhas:** ela já nasce do tamanho da parte da pessoa na meta do casal, sem perguntar outro valor (só quem ainda não tem meta, ou já completou a parte, escolhe). O site monta a cartela com valores de R$ 5, 10, 20, 50 e 100. Um toque marca, outro desfaz.
 - **A cor de cada um:** sete cores, mais a padrão, pintam as bolinhas da pessoa e o sistema inteiro para ela, com uma versão para o tema claro e outra para o escuro.
 - **Pote em 3D:** cada marcação vira uma bolinha com peso e colisão. Dá para ampliar o pote e inclinar arrastando o dedo.
 - **Dinheiro extra:** entrou o 13º ou uma venda? A pessoa digita o valor e o site escolhe as bolinhas que somam exatamente aquilo.
@@ -230,7 +230,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 190 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
+São 194 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
