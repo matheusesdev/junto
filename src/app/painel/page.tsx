@@ -61,7 +61,7 @@ export default async function Entrada({ searchParams }: { searchParams: Promise<
       </section>
       <div className="pn-leitura">
         <Link className="pn-voltar" href={link({ m: null })}><ArrowLeft aria-hidden /> Mensagens</Link>
-        {m ? <Mensagem key={m.id} m={m} c={c} /> : <section className="pn-cartao pn-vazio is-alto"><MessageSquareText aria-hidden />Escolha uma mensagem para ler.</section>}
+        {m ? <Mensagem key={`lendo-${m.id}`} m={m} c={c} /> : <section className="pn-cartao pn-vazio is-alto"><MessageSquareText aria-hidden />Escolha uma mensagem para ler.</section>}
         <section className="pn-numeros" aria-label="Últimos 30 dias">
           <Numero icone={<MessageSquareText aria-hidden className="is-azul" />} nome="Mensagens" valor={c.mes}>em 30 dias</Numero>
           <Numero icone={<MessageSquareReply aria-hidden className="is-verde" />} nome="Atendidas" valor={c.mesRespondidas} un={`/ ${c.mes}`}><Tracos de={Math.min(8, Math.max(1, c.mes))} cheios={c.mes ? Math.round((c.mesRespondidas / c.mes) * Math.min(8, c.mes)) : 0} /></Numero>
