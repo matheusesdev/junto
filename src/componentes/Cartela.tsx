@@ -8,6 +8,7 @@ import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
 import { UndoToast } from "./easyui/UndoToast";
 import { Extra } from "./Extra";
+import { usePiscadas } from "./piscadas";
 import { avisarPote as avisarOPote, type Recado } from "./pote/avisos";
 
 const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -26,6 +27,12 @@ function ondular(grade: HTMLElement, origem: HTMLElement) {
     const forca = 7 * (1 - d / alcance);
     el.animate([{ transform: "none" }, { transform: `translate(${(dx / d) * forca}px, ${(dy / d) * forca}px)`, offset: 0.35 }, { transform: "none" }], { duration: 380, delay: d * 0.5, easing: "cubic-bezier(.23,1,.32,1)" });
   }
+}
+
+/** O ovo balança enquanto o filhote nasce. */
+function chocar(el: HTMLElement) {
+  if (calmo()) return;
+  el.animate([{ transform: "none" }, { transform: "rotate(-13deg) scale(1.08)" }, { transform: "rotate(11deg) scale(1.14)" }, { transform: "rotate(-5deg) scale(1.05)" }, { transform: "none" }], { duration: 460, easing: "ease-out" });
 }
 
 /** As escolhidas dão um pulinho, uma atrás da outra. */
@@ -58,6 +65,7 @@ export function Cartela({ dados, minha, previsao, parte, pessoal }: { dados: Dad
   const [filtro, setFiltro] = useState<number | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const grade = useRef<HTMLDivElement>(null);
+  usePiscadas(grade);
   const [paraDesmarcar, setParaDesmarcar] = useState<Bolinha | null>(null);
 
   const guardado = bolinhas.reduce((a, b) => a + (b.marcada ? b.valor : 0), 0);
@@ -100,6 +108,7 @@ export function Cartela({ dados, minha, previsao, parte, pessoal }: { dados: Dad
     avisar({ texto: `${reais(b.valor)} guardados`, detalhe: marco(guardado, guardado + b.valor, dados.meta), desfazer: [b] });
     avisarPote({ tipo: "guardou", id: b.id, valor: b.valor, de: el.getBoundingClientRect() });
     navigator.vibrate?.(12);
+    chocar(el);
     ondular(grade.current!, el);
     ensaiar(null);
   }
@@ -170,13 +179,10 @@ export function Cartela({ dados, minha, previsao, parte, pessoal }: { dados: Dad
 
       <div className="cf-grade" ref={grade} onPointerOver={(e) => { if (e.pointerType === "mouse") ensaiar(e.target); }} onPointerLeave={() => ensaiar(null)} onFocus={(e) => ensaiar(e.target)} onBlur={() => ensaiar(null)}>
         {bolinhas.map((b) => {
-          const classe = `cf-bola${b.marcada ? " cheia" : ""}${filtro && filtro !== b.valor ? " apagada" : ""}`;
+          const classe = `cf-bola cf-ovo${b.marcada ? " cheia" : ""}${filtro && filtro !== b.valor ? " apagada" : ""}`;
           const nome = `${b.valor} reais`;
           return minha ? (
             <button key={b.id} data-id={b.id} data-v={b.valor} className={classe} aria-pressed={b.marcada} aria-label={nome} onClick={(e) => {
-              // A tinta se espalha a partir do ponto tocado.
-              const r = e.currentTarget.getBoundingClientRect();
-              if (e.detail) { e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`); }
               tocar(b, e.currentTarget);
             }}>{b.valor}</button>
           ) : (
