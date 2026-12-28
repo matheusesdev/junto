@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { mandar, type Carta } from "./email";
 import { podeEnviar } from "./envios";
 import { fotoValida } from "./jogo";
+import { guardarMensagem, type GuardarVideo } from "./mensagens";
+import { SITE } from "./marca";
 import { contato } from "./termos";
 import { emailValido, limparEmail, PRINTS_MAXIMO, RELATO_MAXIMO, TIPOS_DE_RELATO, VIDEO_MAXIMO, VIDEOS, type TipoDeRelato } from "./validar";
 
@@ -18,8 +20,8 @@ const videoValido = ({ tipo, dados }: { tipo: string; dados: Buffer }) =>
 
 export const NAO_FOI = () => `Não conseguimos enviar agora. Tente de novo ou escreva para ${contato()}.`;
 
-/** Manda o relato para o e-mail do Juntô. Não fica nada no banco. Devolve o que deu errado, ou null. */
-export async function relatar(quem: QuemRelata, r: Relato, enviar: (c: Carta) => Promise<boolean> = mandar): Promise<string | null> {
+/** Põe o relato no painel do dono e manda uma cópia para o e-mail do Juntô. Basta um dos dois dar certo. Devolve o que deu errado, ou null. */
+export async function relatar(quem: QuemRelata, r: Relato, enviar: (c: Carta) => Promise<boolean> = mandar, guardarVideo?: GuardarVideo): Promise<string | null> {
   const tipo = Object.hasOwn(TIPOS_DE_RELATO, r.tipo) ? TIPOS_DE_RELATO[r.tipo as TipoDeRelato] : null;
   const texto = r.texto.trim();
   if (!tipo) return "Escolha uma das três opções.";
@@ -33,6 +35,11 @@ export async function relatar(quem: QuemRelata, r: Relato, enviar: (c: Carta) =>
   const responder = quem?.email ?? (digitado || undefined);
   // Conta como qualquer outro envio do dia. Quem está de fora já passou pelo limite da rede.
   if (await podeEnviar(`relato:${quem?.id ?? randomUUID()}`, true)) return `Já recebemos várias mensagens agora há pouco. Tente daqui a uma hora ou escreva para ${contato()}.`;
+  const tela = /^\/[a-z-]+$|^\/$/.test(r.tela) ? r.tela : null, codigo = /^[\w@-]{1,60}$/.test(r.codigo) ? r.codigo : null;
+  const aparelho = `${APARELHOS.find(([e]) => e.test(r.navegador))?.[1] ?? "não identificado"}${/^\d{2,5}x\d{2,5}( app)?$/.test(r.medida) ? `, tela de ${r.medida.replace(" app", ", aberto pelo ícone")}` : ""}`;
+  const navegador = umaLinha(r.navegador, 300) || "não informado";
+  const guardada = await guardarMensagem({ usuarioId: quem?.id ?? null, email: quem?.email ? null : (responder ?? null), tipo: r.tipo as TipoDeRelato, texto, tela, codigo, aparelho, navegador, fotos: r.fotos, video: r.video }, guardarVideo)
+    .catch((e) => { console.error("Mensagem fora do painel", e); return null; });
   const foi = await enviar({
     para: contato(),
     assunto: `[${tipo}] ${umaLinha(texto, 60)}`,
@@ -45,12 +52,12 @@ export async function relatar(quem: QuemRelata, r: Relato, enviar: (c: Carta) =>
       ...texto.split(/\n+/),
       "—",
       quem ? `De ${quem.nome}, conta ${quem.id}.` : "De alguém que não estava na conta.",
-      responder ? `Para responder, é só responder este e-mail${quem?.email ? "" : ". O endereço foi digitado e não foi conferido"}.` : "A pessoa não deixou um e-mail para resposta.",
-      ...(/^\/[a-z-]+$|^\/$/.test(r.tela) ? [`Tela: ${r.tela}`] : []),
-      ...(/^[\w@-]{1,60}$/.test(r.codigo) ? [`Código do erro: ${r.codigo}`] : []),
-      `Aparelho: ${APARELHOS.find(([e]) => e.test(r.navegador))?.[1] ?? "não identificado"}${/^\d{2,5}x\d{2,5}( app)?$/.test(r.medida) ? `, tela de ${r.medida.replace(" app", ", aberto pelo ícone")}` : ""}`,
-      `Navegador: ${umaLinha(r.navegador, 300) || "não informado"}`,
+      responder ? `Para responder, abra ${SITE}/painel ou responda este e-mail${quem?.email ? "" : ". O endereço foi digitado e não foi conferido"}.` : "A pessoa não deixou um e-mail para resposta.",
+      ...(tela ? [`Tela: ${tela}`] : []),
+      ...(codigo ? [`Código do erro: ${codigo}`] : []),
+      `Aparelho: ${aparelho}`,
+      `Navegador: ${navegador}`,
     ],
   });
-  return foi ? null : NAO_FOI();
+  return foi || guardada ? null : NAO_FOI();
 }

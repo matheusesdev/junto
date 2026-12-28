@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { del, get, put } from "@vercel/blob";
 import { generateClientTokenFromReadWriteToken } from "@vercel/blob/client";
 import type { Cofre } from "./copias";
+import { DIAS_DO_VIDEO } from "./mensagens";
 import { VIDEO_MAXIMO, VIDEOS } from "./validar";
 
 /** Armazenamento privado da Vercel: só abre com a chave do projeto, nunca por um endereço público. */
@@ -20,10 +21,23 @@ export async function lugarParaVideo(usuarioId: number, tipo: string): Promise<{
   const chave = await generateClientTokenFromReadWriteToken({ pathname: caminho, allowedContentTypes: [tipo], maximumSizeInBytes: VIDEO_MAXIMO, validUntil: Date.now() + 10 * 60_000, ttlDays: 1 });
   return { caminho, chave };
 }
+/** Para o painel do dono. Some sozinho no prazo da Política de privacidade. */
+export async function guardarVideo({ tipo, dados }: { tipo: string; dados: Buffer }): Promise<string> {
+  const caminho = `mensagens/${randomUUID()}.${VIDEOS[tipo]}`;
+  await put(caminho, dados, { access: "private", contentType: tipo, ttlDays: DIAS_DO_VIDEO });
+  return caminho;
+}
+export async function abrirVideo(caminho: string): Promise<{ tipo: string; dados: Buffer } | null> {
+  const [, fim] = /^mensagens\/[0-9a-f-]{36}\.(mp4|mov|webm)$/.exec(caminho) ?? [];
+  return fim ? ler(caminho, fim) : null;
+}
+
 /** Só abre o que a própria pessoa subiu. */
 export async function pegarVideo(usuarioId: number, caminho: string): Promise<{ tipo: string; dados: Buffer } | null> {
   const [, dono, fim] = /^relatos\/(\d+)\/[0-9a-f-]{36}\.(mp4|mov|webm)$/.exec(caminho) ?? [];
-  if (dono !== String(usuarioId)) return null;
+  return dono === String(usuarioId) ? ler(caminho, fim) : null;
+}
+async function ler(caminho: string, fim: string): Promise<{ tipo: string; dados: Buffer } | null> {
   const r = await get(caminho, { access: "private", useCache: false });
   if (r?.statusCode !== 200 || r.blob.size > VIDEO_MAXIMO) return null;
   return { tipo: Object.keys(VIDEOS).find((t) => VIDEOS[t] === fim)!, dados: Buffer.from(await new Response(r.stream).arrayBuffer()) };

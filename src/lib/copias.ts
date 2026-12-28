@@ -6,7 +6,7 @@ import { hojeAqui } from "./regras";
 export type Cofre = { guardar(nome: string, bytes: Uint8Array): Promise<void>; apagar(nomes: string[]): Promise<void> };
 export type Copia = { arquivo: string; dia: string; bytes: number };
 
-/** Na ordem em que voltam: primeiro quem é apontado pelos outros. Sessões e aparelhos ficam de fora: basta entrar de novo. */
+/** Na ordem em que voltam: primeiro quem é apontado pelos outros. Sessões e aparelhos ficam de fora: basta entrar de novo. As mensagens do painel também: o Gmail do Juntô já tem todas. */
 export const TABELAS = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla", "metas_pessoais", "bolinhas_pessoais"] as const;
 /** Nenhuma cópia passa disto: é o prazo que a Política de privacidade promete a quem apaga a conta. */
 const DIAS = 30;
@@ -57,7 +57,7 @@ export async function montarCopia(so?: { casal: number; planilha: Uint8Array }):
     provocacoes: dados.provocacoes.filter((p) => !p.vista_em),
   };
   dados.usuarios = dados.usuarios.map(({ senha_hash: _s, recuperacao_hash: _r, ...u }) => u);
-  if (so) dados.usuarios = dados.usuarios.map(({ email: _e, login: _l, falhas: _f, bloqueado_ate: _b, termos_versao: _v, termos_em: _t, passeio_em: _p, ...u }) => u); // o par também baixa esta cópia
+  if (so) dados.usuarios = dados.usuarios.map(({ email: _e, login: _l, falhas: _f, bloqueado_ate: _b, termos_versao: _v, termos_em: _t, passeio_em: _p, dono: _d, visto_em: _o, ...u }) => u); // o par também baixa esta cópia
   dados.bilhetes = dados.bilhetes.filter((b) => b.aberto_em);
   dados.provocacoes = dados.provocacoes.filter((p) => p.vista_em);
   zip["dados.json"] = strToU8(JSON.stringify(dados));

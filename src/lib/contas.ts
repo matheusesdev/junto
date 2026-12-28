@@ -142,8 +142,8 @@ export async function criarRecuperacao(usuarioId: number, senha: string): Promis
   return { ok: true, valor: codigo.match(/.{4}/g)!.join("-") };
 }
 
-export async function dadosDaConta(usuarioId: number): Promise<{ nome: string; sobrenome: string | null; email: string | null; temCodigo: boolean }> {
-  const { rows } = await banco().query(`select nome, sobrenome, email, recuperacao_hash is not null as "temCodigo" from usuarios where id = $1`, [usuarioId]);
+export async function dadosDaConta(usuarioId: number): Promise<{ nome: string; sobrenome: string | null; email: string | null; temCodigo: boolean; dono: boolean }> {
+  const { rows } = await banco().query(`select nome, sobrenome, email, recuperacao_hash is not null as "temCodigo", dono from usuarios where id = $1`, [usuarioId]);
   return rows[0];
 }
 
