@@ -4,7 +4,7 @@ import { banco } from "@/lib/banco";
 import { faltaPasseio, marcarPasseio } from "../src/lib/passeio";
 import { aceitarPeloEmail, confirmar, pedidoDe, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { cartelaAtual, criarCartela, definirMarca, todasAsMarcas, versao } from "@/lib/cartelas";
-import { abrirSessao, autenticar, dadosDaConta, mudarSenha, parceiroDe, usuarioDaSessao, type Usuario } from "@/lib/contas";
+import { abrirSessao, autenticar, criarRecuperacao, dadosDaConta, mudarSenha, parceiroDe, trocarSenha, usuarioDaSessao, type Usuario } from "@/lib/contas";
 import { cancelarConvite, convidarPorEmail, conviteDe, criarConvite, entrarNoCasal, lerConvite, lerConviteDoEmail } from "@/lib/convites";
 import { aceitar, aceitou, apagarConta, mudarCor, mudarNome } from "@/lib/conta";
 import { cabeMais, redeDe } from "@/lib/limites";
@@ -36,7 +36,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "016_painel", "017_avaliacoes", "018_versao"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "016_painel", "017_avaliacoes", "018_versao", "019_copia_das_fotos"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     caixa = [];
@@ -98,6 +98,13 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect(await relatar(null, r, async () => false)).toBeNull(); // o e-mail caiu, mas a mensagem ficou no painel
     expect((await banco().query("select count(*)::int as n from envios where para like '%relato%'")).rows[0].n).toBe(0);
   });
+  it("contar um problema: acabaram os e-mails do dia, e a mensagem fica no painel", async () => {
+    const eva = await criar("eva@exemplo.com"), quem = { id: eva.id, nome: "Eva", email: "eva@exemplo.com" }, antes = caixa.length;
+    const r: Relato = { tipo: "ideia", fotos: [], texto: "Num dia cheio", email: "", tela: "/", codigo: "", medida: "", navegador: "" };
+    await banco().query("insert into envios (para, de_verdade) select 'x' || i, true from generate_series(1, 350) i");
+    expect(await relatar(quem, r, mandar)).toBeNull();
+    expect([caixa.length, (await banco().query("select texto from mensagens where usuario_id = $1", [eva.id])).rows]).toEqual([antes, [{ texto: "Num dia cheio" }]]);
+  });
   it("cor: cada um escolhe a sua, os dois nunca têm a mesma, e dá para voltar ao padrão", async () => {
     const eva = await criar("eva@exemplo.com"), solta = await criar("bia@exemplo.com");
     await banco().query("update usuarios set casal_id = $1, lado = 2 where id = $2", [eva.casal, solta.id]);
@@ -148,6 +155,15 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
     expect(await mudar(FORTE)).toEqual({ ok: true, valor: { email: "eva@exemplo.com" } });
     expect([(await usuarioDaSessao(aqui.token))?.id, await usuarioDaSessao(outro.token), (await banco().query("select 1 from confirmacoes")).rowCount]).toEqual([eva.id, null, 0]);
     expect([(await autenticar("eva@exemplo.com", FORTE, REDE)).ok, (await autenticar("eva@exemplo.com", nova, REDE)).ok]).toEqual([false, true]);
+  });
+  it("recuperar a conta com o código: a troca de e-mail que outra pessoa pediu deixa de valer", async () => {
+    const eva = await criar("eva@exemplo.com"), nova = "abacaxi com hortela";
+    const r = await criarRecuperacao(eva.id, FORTE);
+    // Quem descobriu a senha pede para levar a conta para o e-mail dele, e a dona recupera antes de ele confirmar.
+    const invasor = await token(pedirTrocaDeEmail(eva, { email: "outro@exemplo.com", confirmaEmail: "outro@exemplo.com", senha: FORTE }, mandar)), dele = codigo();
+    expect((await trocarSenha({ login: "eva@exemplo.com", codigo: r.ok ? r.valor : "", senha: nova, confirmaSenha: nova })).ok).toBe(true);
+    expect((await confirmar(invasor, dele)).ok).toBe(false);
+    expect((await dadosDaConta(eva.id)).email).toBe("eva@exemplo.com");
   });
   it("errar a senha de alguém trava quem errou, e não o dono da conta", async () => {
     const eva = await criar("eva@exemplo.com"), entra = async (rede: string, senha = FORTE) => (await autenticar("eva@exemplo.com", senha, rede)).ok;

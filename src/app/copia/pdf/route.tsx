@@ -10,5 +10,5 @@ export async function GET() {
   if (!eu) return new Response(null, { status: 401 });
   const agora = new Date();
   const [dados, foto] = await Promise.all([relatorioDe(eu.casal, agora), fotoDoObjetivo(eu.casal)]);
-  return baixar(await renderToBuffer(<Relatorio dados={dados} foto={foto} />), "application/pdf", "pdf", agora);
+  return baixar(await renderToBuffer(<Relatorio dados={dados} foto={foto?.foto ?? null} />), "application/pdf", "pdf", agora);
 }

@@ -1,3 +1,4 @@
+import { fotoComMarca, type Foto } from "./foto";
 import { banco, transacao } from "./banco";
 import { mandar, type Carta } from "./email";
 import { podeEnviar } from "./envios";
@@ -76,9 +77,9 @@ export async function abrir(id: string): Promise<Aberta | null> {
   return m ? { ...m, respostas: m.respostas.map((r) => ({ ...r, em: new Date(r.em) })) } : null;
 }
 
-export async function printDe(id: string, ordem: string): Promise<Buffer | null> {
+export async function printDe(id: string, ordem: string, tem: string[] = []): Promise<Foto | null> {
   if (!/^\d{1,15}$/.test(id) || !/^\d$/.test(ordem)) return null;
-  return (await banco().query<{ foto: Buffer }>("select foto from mensagens_prints where mensagem_id = $1 and ordem = $2", [id, ordem])).rows[0]?.foto ?? null;
+  return (await banco().query<Foto>(`select ${fotoComMarca(3)} from mensagens_prints where mensagem_id = $1 and ordem = $2`, [id, ordem, tem])).rows[0] ?? null;
 }
 export async function videoDe(id: string): Promise<string | null> {
   if (!/^\d{1,15}$/.test(id)) return null;

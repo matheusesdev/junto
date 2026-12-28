@@ -166,6 +166,7 @@ export async function trocarSenha(d: { login: string; codigo: string; senha: str
     );
     if (!rows[0]) return errado;
     await c.query("delete from sessoes where usuario_id = $1", [rows[0].id]);
+    await c.query("delete from confirmacoes where usuario_id = $1", [rows[0].id]); // quem tinha a senha antiga pode ter pedido a troca do e-mail
     return { ok: true, valor: rows[0] };
   });
 }
