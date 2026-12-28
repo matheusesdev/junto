@@ -1,5 +1,6 @@
+import { cache } from "react";
 import { banco, DO_CASAL, transacao } from "./banco";
-import type { Resultado } from "./contas";
+import { hashDoToken, type Resultado } from "./contas";
 import { REGUA } from "./divisao";
 import { gerarBolinhas, validarMeta } from "./regras";
 import type { MarcaCompleta } from "./trofeus";
@@ -93,7 +94,7 @@ export async function definirMarcas(usuarioId: number, ids: string[], marcada: b
 class Mudou extends Error {}
 
 /** Tudo o que o casal marcou, do mais antigo ao mais novo. */
-export async function todasAsMarcas(casal: number): Promise<MarcaCompleta[]> {
+export const todasAsMarcas = cache(async (casal: number): Promise<MarcaCompleta[]> => {
   const { rows } = await banco().query<MarcaCompleta>(
     `select u.lado, b.valor, c.numero, coalesce(b.regua, c.meta) as meta,
             to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia,
@@ -104,7 +105,7 @@ export async function todasAsMarcas(casal: number): Promise<MarcaCompleta[]> {
     [casal],
   );
   return rows;
-}
+});
 
 export async function ultimosRegistros(casal: number, limite = 15): Promise<Registro[]> {
   const { rows } = await banco().query<Registro>(
@@ -133,24 +134,18 @@ export async function bolinhasNoPote(casal: number, limite: number): Promise<{ b
   return { bolinhas: rows.map(({ id, valor, dono }) => ({ id, valor, dono })).reverse(), quantas: rows[0]?.quantas ?? 0 };
 }
 
-/** Só do casal: o que os outros fazem não muda nada aqui. Muda sempre que algo na tela dos dois pode ter mudado. O dia entra porque o ranking vira com ele. */
+/** Só do casal: o que os outros fazem não muda nada aqui. Muda sempre que algo na tela dos dois pode ter mudado. O dia entra porque o ranking vira com ele.
+ * A conta fica em `versao_do_casal`, no banco (sql/018_versao.sql): dado novo que apareça na tela dos dois entra lá. */
 export async function versao(casal: number): Promise<string> {
-  const { rows } = await banco().query<{ v: string }>(
-    `select concat_ws('-',
-              (select concat(count(*), string_agg(cor, '.' order by lado)) from usuarios where casal_id = $1), (select coalesce(max(id), 0) from cartelas where usuario_id in ${DO_CASAL}),
-              (select concat(coalesce(max(id), 0), '-', count(vista_em)) from provocacoes where de in ${DO_CASAL}),
-              (select extract(epoch from mudado_em) from objetivo where casal_id = $1), (select extract(epoch from max(mudada_em)) from apostas where casal_id = $1),
-              (select concat(count(*), '.', max(id)) from retiradas where usuario_id in ${DO_CASAL}), (select coalesce(max(id), 0) from conferencias where usuario_id in ${DO_CASAL}),
-              (select concat(count(*), '.', extract(epoch from max(mudado_em))) from marcos where casal_id = $1),
-              (select concat(count(*), '.', max(id)) from rendimentos where usuario_id in ${DO_CASAL}),
-              (select concat(count(*), '.', count(aberto_em), '.', extract(epoch from max(mudado_em))) from bilhetes where de in ${DO_CASAL}),
-              (select concat(count(*), '.', extract(epoch from max(mudado_em))) from meses_em_dupla where casal_id = $1),
-              count(*), sum(valor), extract(epoch from max(marcada_em)),
-              to_char(now() at time zone 'America/Sao_Paulo', 'YYYYMMDD')) as v
-       from bolinhas where marcada_em is not null and cartela_id in (select id from cartelas where usuario_id in ${DO_CASAL})`,
-    [casal],
-  );
-  return rows[0].v;
+  return (await banco().query<{ v: string }>("select versao_do_casal($1) as v", [casal])).rows[0].v;
+}
+
+/** A pergunta de quem está com a tela aberta, numa ida só ao banco. `presenca`: já faz um minuto que não é anotada. Null: a sessão acabou. */
+export async function novidades(token: string): Promise<{ id: number; versao: string; presenca: boolean } | null> {
+  const { rows } = await banco().query<{ id: number; versao: string; presenca: boolean }>(
+    `select u.id, versao_do_casal(u.casal_id) as versao, u.visto_em is null or u.visto_em < now() - interval '1 minute' as presenca
+       from sessoes s join usuarios u on u.id = s.usuario_id where s.token_hash = $1 and s.expira_em > now()`, [hashDoToken(token)]);
+  return rows[0] ?? null;
 }
 
 /** Se a pessoa já montou cartela e se já guardou hoje, para o mascote saber quando e o que pedir. */

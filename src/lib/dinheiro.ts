@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { aparelhosDe, enviar } from "./avisos";
 import { banco, DO_CASAL, transacao } from "./banco";
 import { parceiroDe, travarCasal, type Eu, type Resultado } from "./contas";
@@ -14,7 +15,7 @@ export const PARA_OBJETIVO = `(${GUARDADO} + ${RENDEU} - (select coalesce(sum(va
 const valido = (v: number, minimo: number) => Number.isInteger(v) && v >= minimo && v <= 999_999;
 
 /** Da mais antiga à mais nova. */
-export async function retiradas(casal: number): Promise<Retirada[]> {
+export const retiradas = cache(async (casal: number): Promise<Retirada[]> => {
   const { rows } = await banco().query<Retirada>(
     `select r.id::text, u.lado, valor, motivo, do_objetivo as "doObjetivo",
             to_char(criada_em ${AQUI}, 'YYYY-MM-DD') as dia, to_char(criada_em ${AQUI}, 'HH24:MI') as hora
@@ -22,7 +23,7 @@ export async function retiradas(casal: number): Promise<Retirada[]> {
     [casal],
   );
   return rows;
-}
+});
 
 export async function retirar(eu: Eu, d: { valor: number; motivo: string; doObjetivo: boolean }): Promise<Resultado<{ motivo: string }>> {
   const motivo = linhaUnica(d.motivo);
@@ -54,7 +55,7 @@ export async function avisarRetirada(eu: { id: number; nome: string }, valor: nu
 
 /* ---------- Rendimento ---------- */
 /** Do mais antigo ao mais novo. */
-export async function rendimentos(casal: number): Promise<Rendimento[]> {
+export const rendimentos = cache(async (casal: number): Promise<Rendimento[]> => {
   const { rows } = await banco().query<Rendimento>(
     `select r.id::text, u.lado, valor,
             to_char(r.criado_em ${AQUI}, 'YYYY-MM-DD') as dia, to_char(r.criado_em ${AQUI}, 'HH24:MI') as hora
@@ -62,7 +63,7 @@ export async function rendimentos(casal: number): Promise<Rendimento[]> {
     [casal],
   );
   return rows;
-}
+});
 
 /** Só a sobra da última conferência pode virar rendimento: assim ele nunca inventa dinheiro, e um toque duplo não conta duas vezes. */
 export async function render(eu: Eu, valor: number): Promise<Resultado<null>> {

@@ -34,7 +34,8 @@ O porquê e o onde de cada parte. Para rodar o projeto, veja o [README](../READM
 
 ## Tempo real e avisos
 
-- Com o site aberto, `/novidades` é consultado a cada 2,5 s (10 s para quem está sem par ou há mais de 1 minuto sem tocar) e a tela só é refeita se algo mudou. Para com a tela escondida ou após 10 minutos sem toque.
+- Com o site aberto, `/novidades` é consultado a cada 4 s (15 s para quem está sem par ou há mais de 30 segundos sem tocar) e a tela só é refeita se algo mudou. Para com a tela escondida ou após 5 minutos sem toque. A conta fica em `versao_do_casal` (`sql/018_versao.sql`), em plpgsql para o banco planejar uma vez só por conexão: dado novo que apareça na tela dos dois entra lá.
+- As leituras que a moldura e a página pedem na mesma tela usam `cache` do React: cada uma vai ao banco uma vez só. O resultado é compartilhado, então quem recebe não pode mudar a lista.
 - Avisos no celular usam Web Push (`src/lib/avisos.ts`, `public/sw.js`). Saem 8 s depois da última marcação, juntando toques seguidos. No iPhone, só com o site na tela de início.
 - Lembretes: a Vercel chama `/lembretes` de hora em hora, das 8h às 22h de São Paulo (`vercel.json`), com o `CRON_SECRET`. Repetir a chamada não repete o aviso.
 - A notificação de uma provocação nunca traz a frase; ela só aparece dentro do Juntô.
@@ -103,3 +104,13 @@ Os testes de banco **apagam tudo** no banco indicado e só rodam se o nome dele 
 - Devolver uma cópia a um banco vazio: `npm run migrar` e depois `DATABASE_URL=... node scripts/restaurar.mjs copia.zip copia-lacrado.json`. Cópias de antes de existirem vários casais também voltam.
 - Tela inicial: pote, um cartão "Para hoje" e a cartela. `assuntosDeHoje` (`src/lib/hoje.ts`) decide a ordem dos assuntos; o primeiro aparece com o cartão fechado. Os primeiros passos saem dos dados e somem quando terminam ou em "Não mostrar mais" (`usuarios.passos_fechados`).
 - Data do objetivo: colunas `prazo*` em `objetivo`, contas em `src/lib/prazo.ts`. Mudar a data recomeça a conta do ritmo; mudar só o valor, não.
+
+## Teste de carga (28/12/2026)
+
+Numa cópia local, com 1.000 casais inventados, 60 bolinhas marcadas por pessoa, PgBouncer em modo transação com os limites do plano grátis do Supabase (15 conexões, 200 clientes) e o site preso a um núcleo por servidor. Cada pessoa abre, espera novidades e faz algo a cada 10 a 30 segundos (marcar, provocar, trocar a foto, mudar de tela).
+
+- Um servidor: 600 pessoas ao mesmo tempo com o toque em cerca de 23 ms no meio e 144 ms em 95% dos casos. Com 1.000, passa de 2 segundos.
+- Três servidores: 1.000 pessoas em 31 ms (119 ms em 95%), 1.500 em 128 ms (1,3 s em 95%). Com 2.000, passa de 5 segundos. Nenhum pedido falhou.
+- O primeiro a apertar é o processador do banco, e a maior parte vai em planejar consultas. O do Supabase grátis é compartilhado e mais fraco do que o do teste: conte com menos do que isso.
+- Antes da velocidade, acaba a cota da Vercel grátis: 1 milhão de pedidos por mês. Uma visita de 2 minutos faz 32 (eram 52), o que dá cerca de 1.000 visitas por dia.
+- A Vercel não aceita teste de carga sem autorização. Não rode contra o endereço de verdade.

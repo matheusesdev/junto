@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createHash, randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { banco, transacao } from "./banco";
@@ -18,10 +19,10 @@ const SOZINHO = "(select count(*) from usuarios where casal_id = $1) = 1";
 
 /** `email` é para quem o convite foi enviado, se foi por e-mail. Só quem convidou vê. */
 export type ConviteAberto = { token: string; email: string | null };
-export async function conviteDe(casal: number): Promise<ConviteAberto | null> {
+export const conviteDe = cache(async (casal: number): Promise<ConviteAberto | null> => {
   const { rows } = await banco().query<ConviteAberto>("select token, email from convites where casal_id = $1 and expira_em > now()", [casal]);
   return rows[0] ?? null;
-}
+});
 
 /** Um link novo, que vale 7 dias. O anterior para de funcionar. */
 export async function criarConvite(eu: Eu): Promise<Resultado<string>> {

@@ -5,6 +5,7 @@ import { banco } from "@/lib/banco";
 import { adiarAvaliacao, avaliacoes, avaliar, horaDeAvaliar, notas } from "@/lib/avaliacao";
 import { apagarConta, meusDados } from "@/lib/conta";
 import { abrirSessao } from "@/lib/contas";
+import { novidades, versao } from "@/lib/cartelas";
 import { montarCopia } from "@/lib/copias";
 import { abrirPainel, donoDaSessao, fecharPainel } from "@/lib/dono";
 import type { Carta } from "@/lib/email";
@@ -168,6 +169,18 @@ describe.skipIf(!/_teste$/.test(url))("painel do dono", () => {
     expect(strFromU8(unzipSync(await meusDados(ana.id))["meus-dados.json"])).toContain("lembrete por semana");
     const doCasal = strFromU8(unzipSync((await montarCopia({ casal: ana.casal, planilha: new Uint8Array() })).zip)["dados.json"]);
     for (const t of ["lembrete por semana", "avaliar_apos"]) expect(doCasal).not.toContain(t);
+  });
+
+  it("novidades: numa ida só ao banco, diz a versão, se falta anotar a presença e se a sessão acabou", async () => {
+    const ana = await pessoa("Ana", null), { token } = await abrirSessao(ana.id);
+    const antes = await novidades(token);
+    expect(antes).toEqual({ id: ana.id, versao: await versao(ana.casal), presenca: true });
+    await marcarPresenca(ana.id);
+    expect((await novidades(token))!.presenca).toBe(false);
+    await pessoa("Beto", ana.casal);
+    expect((await novidades(token))!.versao).not.toBe(antes!.versao);
+    await banco().query("update sessoes set expira_em = now()");
+    expect([await novidades(token), await novidades("outro")]).toEqual([null, null]);
   });
 
   it("saúde: conta erros iguais juntos e avisa quando algo para", async () => {

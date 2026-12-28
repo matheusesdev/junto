@@ -1,13 +1,14 @@
+import { cache } from "react";
 import { aparelhosDe, enviar } from "./avisos";
 import { banco } from "./banco";
 import { parceiroDe, type Eu, type Resultado } from "./contas";
 import { mesesAbertos, META_DUPLA, type MesEmDupla } from "./duplas";
 import { hojeAqui, nomeDoMes, reais } from "./regras";
 
-export async function duplas(casal: number): Promise<Map<string, MesEmDupla>> {
+export const duplas = cache(async (casal: number): Promise<Map<string, MesEmDupla>> => {
   const { rows } = await banco().query<MesEmDupla>(`select d.mes, d.meta, u.lado from meses_em_dupla d join usuarios u on u.id = d.usuario_id where d.casal_id = $1 order by d.mes`, [casal]);
   return new Map(rows.map((d) => [d.mes, d]));
-}
+});
 
 export async function combinar(eu: Eu, d: { mes: string; meta: number }, hoje = hojeAqui()): Promise<Resultado<{ mudou: boolean }>> {
   if (!mesesAbertos(hoje).includes(d.mes)) return { ok: false, erro: "Esse mês já não pode mudar. Escolha o próximo." };

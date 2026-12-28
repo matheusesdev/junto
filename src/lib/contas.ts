@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import type { PoolClient } from "pg";
@@ -142,10 +143,10 @@ export async function criarRecuperacao(usuarioId: number, senha: string): Promis
   return { ok: true, valor: codigo.match(/.{4}/g)!.join("-") };
 }
 
-export async function dadosDaConta(usuarioId: number): Promise<{ nome: string; sobrenome: string | null; email: string | null; temCodigo: boolean; dono: boolean }> {
+export const dadosDaConta = cache(async (usuarioId: number): Promise<{ nome: string; sobrenome: string | null; email: string | null; temCodigo: boolean; dono: boolean }> => {
   const { rows } = await banco().query(`select nome, sobrenome, email, recuperacao_hash is not null as "temCodigo", dono from usuarios where id = $1`, [usuarioId]);
   return rows[0];
-}
+});
 
 /** Troca a senha com o código, gasta o código e sai de todos os aparelhos. */
 export async function trocarSenha(d: { login: string; codigo: string; senha: string; confirmaSenha: string }): Promise<Resultado<Usuario> | { ok: false; erro: string; campo?: string }> {

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { aparelhosDe, enviar } from "./avisos";
 import { banco, DO_CASAL, transacao } from "./banco";
 import { todasAsMarcas } from "./cartelas";
@@ -17,14 +18,14 @@ const AQUI = "at time zone 'America/Sao_Paulo'";
 /** `foto` é a versão da imagem, ou null se não há. */
 export type Objetivo = { nome: string; valor: number; base: number; foto: string | null; prazo: Prazo | null; parte1: number; proposta: number | null; propostaDe: Lado | null };
 
-export async function objetivoAtual(casal: number): Promise<Objetivo | null> {
+export const objetivoAtual = cache(async (casal: number): Promise<Objetivo | null> => {
   const { rows } = await banco().query<Objetivo>(
     `select nome, valor, base, parte1, proposta, proposta_de as "propostaDe", case when foto is not null then md5(foto) end as foto,
             case when prazo is not null then json_build_object('ate', prazo, 'desde', prazo_desde, 'de', prazo_de) end as prazo from objetivo where casal_id = $1`,
     [casal],
   );
   return rows[0] ?? null;
-}
+});
 
 export async function fotoDoObjetivo(casal: number): Promise<Buffer | null> {
   const { rows } = await banco().query<{ foto: Buffer | null }>("select foto from objetivo where casal_id = $1", [casal]);
@@ -78,10 +79,10 @@ export async function definirObjetivo(casal: number, d: { nome: string; valor: n
 /* ---------- Aposta do mês ---------- */
 export type Aposta = { mes: string; premio: string; lado: Lado };
 
-export async function apostas(casal: number): Promise<Map<string, Aposta>> {
+export const apostas = cache(async (casal: number): Promise<Map<string, Aposta>> => {
   const { rows } = await banco().query<Aposta>(`select a.mes, a.premio, u.lado from apostas a join usuarios u on u.id = a.usuario_id where a.casal_id = $1`, [casal]);
   return new Map(rows.map((a) => [a.mes, a]));
-}
+});
 
 /** Só a do mês que está correndo: a de um mês encerrado não muda mais. */
 export async function apostar(eu: Eu, texto: string): Promise<Resultado<{ mudou: boolean; premio: string }>> {
@@ -146,14 +147,14 @@ export async function verProvocacao(eu: Eu, id: string): Promise<void> {
 }
 
 /** A última que a pessoa mandou e quantas ainda pode mandar hoje. */
-export async function minhasProvocacoes(usuarioId: number): Promise<{ ultima: { texto: string; vista: boolean } | null; restam: number }> {
+export const minhasProvocacoes = cache(async (usuarioId: number): Promise<{ ultima: { texto: string; vista: boolean } | null; restam: number }> => {
   const { rows } = await banco().query<{ texto: string; vista: boolean; hoje: boolean }>(
     `select texto, vista_em is not null as vista, (criada_em ${AQUI})::date = (now() ${AQUI})::date as hoje
        from provocacoes where de = $1 order by id desc limit $2`,
     [usuarioId, PROVOCACOES_POR_DIA],
   );
   return { ultima: rows[0] ?? null, restam: PROVOCACOES_POR_DIA - rows.filter((r) => r.hoje).length };
-}
+});
 
 /** Quantas cada um mandou em cada ano. */
 export async function provocacoesPorAno(casal: number): Promise<{ ano: string; de: number; quantas: number }[]> {
