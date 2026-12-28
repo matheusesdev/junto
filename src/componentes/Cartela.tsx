@@ -1,6 +1,6 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from "react";
 import { marcar, marcarMinhas, marcarVarias } from "@/app/acoes";
 import type { Bolinha, Cartela as Dados } from "@/lib/cartelas";
 import { reais, VALORES } from "@/lib/regras";
@@ -28,10 +28,10 @@ function ondular(grade: HTMLElement, origem: HTMLElement) {
   }
 }
 
-/** As do valor escolhido dão um pulinho, uma atrás da outra. */
-function saltar(grade: HTMLElement, valor: number) {
+/** As escolhidas dão um pulinho, uma atrás da outra. */
+function saltar(grade: HTMLElement, quais: string) {
   if (calmo()) return;
-  const alvos = [...grade.children].filter((e) => e.textContent === String(valor));
+  const alvos = [...grade.children].filter((e) => e.matches(quais));
   alvos.forEach((el, i) =>
     el.animate([{ transform: "none" }, { transform: "translateY(-9px)", offset: 0.4 }, { transform: "none" }], { duration: 340, delay: (i / alvos.length) * 260, easing: "cubic-bezier(.23,1,.32,1)" }),
   );
@@ -63,6 +63,23 @@ export function Cartela({ dados, minha, previsao, parte, pessoal }: { dados: Dad
   const guardado = bolinhas.reduce((a, b) => a + (b.marcada ? b.valor : 0), 0);
   const avisar = (a: Omit<Aviso, "chave">) => setAviso((antes) => ({ ...a, chave: (antes?.chave ?? 0) + 1 }));
 
+  // No computador, "Guardar dinheiro" no menu chama as bolinhas que faltam.
+  useEffect(() => {
+    if (!minha || pessoal || !matchMedia("(min-width: 1080px)").matches) return;
+    let relogio: ReturnType<typeof setTimeout> | undefined;
+    const chamar = () => { clearTimeout(relogio); relogio = setTimeout(() => { if (grade.current) saltar(grade.current, ".cf-bola:not(.cheia)"); }, 260); };
+    const clicou = (e: Event) => { if (e.target instanceof Element && e.target.closest(".cf-guardar")) chamar(); };
+    if (location.hash === "#cartela") chamar();
+    document.addEventListener("click", clicou);
+    return () => { clearTimeout(relogio); document.removeEventListener("click", clicou); };
+  }, [minha, pessoal]);
+
+  /** Antes do clique, a barra já mostra até onde esta bolinha leva. Só o computador desenha isto (site.css). */
+  function ensaiar(alvo: EventTarget | null) {
+    const b = minha && alvo instanceof HTMLElement ? bolinhas.find((x) => x.id === alvo.dataset.id && !x.marcada) : undefined;
+    grade.current?.closest<HTMLElement>("#cartela")?.style.setProperty("--ensaio", String(b ? Math.min(1, (guardado + b.valor) / dados.meta) : 0));
+  }
+
   function definir(b: Bolinha, marcada: boolean) {
     if (!marcada) avisarPote({ tipo: "tirou", id: b.id });
     iniciar(async () => {
@@ -84,6 +101,7 @@ export function Cartela({ dados, minha, previsao, parte, pessoal }: { dados: Dad
     avisarPote({ tipo: "guardou", id: b.id, valor: b.valor, de: el.getBoundingClientRect() });
     navigator.vibrate?.(12);
     ondular(grade.current!, el);
+    ensaiar(null);
   }
 
   function definirVarias(lista: Bolinha[], marcada: boolean) {
@@ -141,7 +159,7 @@ export function Cartela({ dados, minha, previsao, parte, pessoal }: { dados: Dad
           return (
             <button key={v} aria-pressed={filtro === v} aria-label={`Destacar as de ${v} reais: faltam ${faltam}`} onClick={() => {
               setFiltro(filtro === v ? null : v);
-              if (filtro !== v) saltar(grade.current!, v);
+              if (filtro !== v) saltar(grade.current!, `[data-v="${v}"]`);
             }}>
               <b>{v}</b>
               <span>{faltam === 0 ? "completas" : `${faltam === 1 ? "falta" : "faltam"} ${faltam}`}</span>
@@ -150,19 +168,19 @@ export function Cartela({ dados, minha, previsao, parte, pessoal }: { dados: Dad
         })}
       </div>
 
-      <div className="cf-grade" ref={grade}>
+      <div className="cf-grade" ref={grade} onPointerOver={(e) => { if (e.pointerType === "mouse") ensaiar(e.target); }} onPointerLeave={() => ensaiar(null)} onFocus={(e) => ensaiar(e.target)} onBlur={() => ensaiar(null)}>
         {bolinhas.map((b) => {
           const classe = `cf-bola${b.marcada ? " cheia" : ""}${filtro && filtro !== b.valor ? " apagada" : ""}`;
           const nome = `${b.valor} reais`;
           return minha ? (
-            <button key={b.id} data-id={b.id} className={classe} aria-pressed={b.marcada} aria-label={nome} onClick={(e) => {
+            <button key={b.id} data-id={b.id} data-v={b.valor} className={classe} aria-pressed={b.marcada} aria-label={nome} onClick={(e) => {
               // A tinta se espalha a partir do ponto tocado.
               const r = e.currentTarget.getBoundingClientRect();
               if (e.detail) { e.currentTarget.style.setProperty("--x", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--y", `${e.clientY - r.top}px`); }
               tocar(b, e.currentTarget);
             }}>{b.valor}</button>
           ) : (
-            <span key={b.id} className={classe} role="img" aria-label={`${nome}, ${b.marcada ? "guardados" : "em aberto"}`}>{b.valor}</span>
+            <span key={b.id} data-v={b.valor} className={classe} role="img" aria-label={`${nome}, ${b.marcada ? "guardados" : "em aberto"}`}>{b.valor}</span>
           );
         })}
       </div>
