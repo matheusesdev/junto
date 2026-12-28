@@ -83,6 +83,11 @@ html[data-tema="escuro"] { color-scheme: dark; }
 .cf-mascote svg { display: block; width: 112px; height: 112px; }
 .cf-olhos { animation: cf-pisca 4.2s 1.2s infinite; }
 .cf-olhos-fechados { animation: cf-pisca 4.2s 1.2s infinite; animation-name: cf-fecha; }
+/* As asas abertas batem três vezes quando ele chega ou comemora */
+.cf-asa { animation: cf-bate .26s ease-in-out .15s 6 alternate; }
+.cf-asa-0 { transform-origin: 104px 222px; --bate: 34deg; }
+.cf-asa-1 { transform-origin: 296px 222px; --bate: -34deg; }
+@keyframes cf-bate { to { transform: rotate(var(--bate)); } }
 @keyframes cf-pisca { 0%, 95.9%, 100% { opacity: 1; } 96%, 99.4% { opacity: 0; } }
 @keyframes cf-fecha { 0%, 95.9%, 100% { opacity: 0; } 96%, 99.4% { opacity: 1; } }
 
@@ -542,7 +547,7 @@ button.cf-polaroide:active { transform: scale(.95) !important; }
   .cf-bola::before { transition: none; }
   .cf-registros li { transform: none; }
   .cf-casas .is-cheia, .cf-historias-barras .is-agora { animation: none; }
-  .cf-olhos, .cf-olhos-fechados { animation: none; }
+  .cf-olhos, .cf-olhos-fechados, .cf-asa { animation: none; }
   .cf-historias-barras .is-agora { transform: none; }
   button.cf-polaroide, .cf-trilha li:nth-child(even) button.cf-polaroide { transform: none; }
 }

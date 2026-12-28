@@ -12,10 +12,10 @@ const FALAS = {
     "Tem lugar pra mais uma aqui!", "Só cincão, vai…", "Ô, lembra de mim?", "Um dezinho hoje, que tal?",
     "Eu vi você olhando o delivery…", "Pix pro pote, confia!", "O pote tá fazendo eco.",
     "Uma bolinha por dia já faz festa.", "Seu dinheiro quer morar aqui.", "Cinquentinha? Sonhei alto?",
-    "Rolei até aqui só pra te lembrar.", "Esse cafezinho cabia no pote…", "Era promoção ou era cilada?",
+    "Voei até aqui só pra te lembrar.", "Esse cafezinho cabia no pote…", "Era promoção ou era cilada?",
     "Carrinho cheio, pote vazio…", "Eu não julgo. Mentira, julgo.", "Guarda hoje, se gaba amanhã.",
     "Vou contar pro seu par, hein?", "O sonho de vocês mandou um oi.", "Tô guardando seu lugar no ranking.",
-    "Me apresenta uma bolinha nova?", "O você do futuro agradece.", "Trouxe até chapéu pra ocasião.",
+    "Me apresenta uma bolinha nova?", "O você do futuro agradece.", "De grão em grão, o pote enche o papo.",
   ],
   mais: [
     "Já guardou hoje! Que orgulho.", "Cabe mais uma, viu?", "Hoje tem bis?", "Dia bom pra fazer gracinha no ranking.",
@@ -25,7 +25,7 @@ const FALAS = {
   ],
   feliz: [
     "Guardou! O sonho ficou mais perto.", "É isso aí!", "Que barulhinho bom!", "Entrou bonito no pote!",
-    "Tá rendendo, hein?", "Orgulho desse casal!", "Mais uma pra família!", "Tirei até o chapéu!", "Assim o ranking treme!",
+    "Tá rendendo, hein?", "Orgulho desse casal!", "Mais uma pra família!", "Bati até as asas!", "Assim o ranking treme!",
   ],
   tirou: ["Ué… cadê a bolinha que tava aqui?", "Poxa, essa era minha amiga…", "Eu já tinha me apegado…", "Volta logo, tá?", "Foi engano, né? Diz que foi.", "O pote sentiu essa."],
 };
@@ -96,7 +96,7 @@ export function Mascote({ guardouHoje, parGuardou }: { guardouHoje: boolean; /**
   const falas = cena === "fora" ? [] : falasMisturadas[cena === "pedindo" && guardouHoje ? "mais" : cena];
   // A cada quatro frases, uma lembra que o par já guardou.
   const lembra = provoca && fala % 4 === 1;
-  const longe = calmo ? { opacity: 0 } : { x: 190, rotate: 200 };
+  const longe = calmo ? { opacity: 0 } : { x: 190, y: -120, rotate: 16 };
   return (
     <AnimatePresence>
       {cena !== "fora" && (
@@ -124,7 +124,7 @@ export function Mascote({ guardouHoje, parGuardou }: { guardouHoje: boolean; /**
             aria-label="Mascote lembrando você de guardar. Toque para ouvir outra frase."
             onClick={() => { if (cena === "pedindo") { setFala((n) => n + 1); setVez((n) => n + 1); } }}
             initial={longe}
-            animate={calmo ? { opacity: 1 } : { x: 0, rotate: 0 }}
+            animate={calmo ? { opacity: 1 } : { x: 0, y: 0, rotate: 0 }}
             exit={longe}
             transition={{ type: "spring", duration: 0.9, bounce: 0.25 }}
             whileTap={calmo ? undefined : { scaleY: 0.82, scaleX: 1.1 }}

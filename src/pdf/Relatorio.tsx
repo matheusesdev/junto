@@ -1,6 +1,7 @@
 import path from "node:path";
-import { Circle, Defs, Document, Font, G, Image, Line, Page, Path, RadialGradient, Rect, Stop, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import { Circle, Defs, Document, Font, Image, Line, Page, Path, LinearGradient, Rect, Stop, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import type { ReactNode } from "react";
+import { PASSARO as P } from "@/componentes/Carinha";
 import { PALAVRA } from "@/lib/marca";
 import { milhar, mostrarPorcento, nomeDoMes } from "@/lib/regras";
 import { diaCurto, mesCurto, type Relatorio as Dados } from "@/lib/relatorio";
@@ -36,16 +37,21 @@ const Rodape = () => (
   </View>
 );
 
-/** O mascote feliz, sem os borrões que o PDF não desenha. O traço é o mesmo de `componentes/Carinha`. */
+/** O mascote feliz, com as mesmas formas de `componentes/Carinha`. */
 function Carinha() {
   return (
-    <Svg viewBox="-24 0 660 660" style={{ width: 62, height: 62 }}>
-      <Defs><RadialGradient id="corpo" cx="0.35" cy="0.22" r="0.85"><Stop offset="0" stopColor="#eba154" /><Stop offset="0.5" stopColor="#c67a2f" /><Stop offset="1" stopColor="#8f5019" /></RadialGradient></Defs>
-      <Circle cx={306} cy={352} r={240} fill="url('#corpo')" />
-      <G stroke="#fff8ee" strokeWidth={22} strokeLinecap="round" fill="none"><Path d="M168 334q46-66 92 0" /><Path d="M352 334q46-66 92 0" /></G>
-      <Path d="M234 394h144c4 62-30 96-72 96s-76-34-72-96Z" fill="#1f1b16" />
-      <Path d="M262 462c12-22 76-22 88 0-10 18-26 26-44 26s-34-8-44-26Z" fill="#e8795a" />
-      <Path d="M206 148L306 74L406 148" transform="rotate(5 306 110)" fill="none" stroke="#1f1b16" strokeWidth={56} />
+    <Svg viewBox="8 12 384 384" style={{ width: 62, height: 62 }}>
+      <Defs><LinearGradient id="penas" x1="0" y1="0" x2="0" y2="1">{P.penas.map(([onde, cor]) => <Stop key={onde} offset={onde} stopColor={cor} />)}</LinearGradient></Defs>
+      <Path d={P.rabo} fill={P.cauda} />
+      <Path d={P.pes} stroke={P.pe} strokeWidth={11} strokeLinecap="round" fill="none" />
+      {P.asaAberta.map((d) => <Path key={d} d={d} fill={P.asa} />)}
+      <Path d={P.corpo} fill="url('#penas')" />
+      <Path d={P.tufo} fill={P.topete} />
+      <Path d={P.peito} fill={P.barriga} />
+      {P.olhos.map((x) => <Circle key={x} cx={x} cy={158} r={38} fill="#ffffff" />)}
+      {P.olhos.map((x) => <Path key={x} d={P.sorriso(x)} fill="none" stroke={P.tinta} strokeWidth={9} strokeLinecap="round" />)}
+      <Path d={P.bicoAberto[0]} fill={P.boca} />
+      <Path d={P.bicoAberto[1]} fill={P.bico} />
     </Svg>
   );
 }
