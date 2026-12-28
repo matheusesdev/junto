@@ -3,11 +3,11 @@ import { deQuemE, emReais } from "./partes";
 import { paraObjetivo, type Movimento } from "./pote";
 import { nomeDoMes, reais, semanaDe, type Marca } from "./regras";
 
-/** De quanto em quanto tempo a pessoa separa o dinheiro. Cada um escolhe o seu. */
+/** De quanto em quanto tempo o casal separa o dinheiro. É por semana, a não ser que escolham por mês, e vale para os dois. */
 export type Ritmo = "semana" | "mes";
 export const ritmoValido = (r: unknown): r is Ritmo => r === "semana" || r === "mes";
-/** Uma escolha: o lado de quem fez e o mês em que passa a valer no ranking. */
-export type Escolha = { lado: number; desde: string; ritmo: Ritmo };
+/** Uma escolha do casal e o mês em que passa a valer no ranking. */
+export type Escolha = { desde: string; ritmo: Ritmo };
 export const POR: Record<Ritmo, string> = { semana: "por semana", mes: "por mês" };
 
 const DIA = 86_400_000;
@@ -19,23 +19,20 @@ export const mesSeguinte = (mes: string) => new Date(Date.UTC(Number(mes.slice(0
 const segundaDe = (dia: string) => new Date((semanaDe(dia) * 7 + 4) * DIA).toISOString().slice(0, 10);
 const soONome = (mes: string) => nomeDoMes(mes).split(" ")[0];
 
-/** O que cada um usa agora. Quem ainda está só vê a conta do par no próprio ritmo. */
-export function ritmosDeAgora(escolhas: Escolha[], lados: number[] = [1, 2]): [Ritmo, Ritmo] {
-  const de = (lado: number) => escolhas.filter((e) => e.lado === lado).sort((a, b) => (a.desde < b.desde ? 1 : -1))[0]?.ritmo ?? "semana";
-  return [de(lados.includes(1) ? 1 : 2), de(lados.includes(2) ? 2 : 1)];
-}
+/** A última escolha até o mês `ate`. Sem ele, a de agora. */
+export const ritmoDe = (escolhas: Escolha[], ate = "9999-12"): Ritmo =>
+  escolhas.filter((e) => e.desde <= ate).sort((a, b) => (a.desde < b.desde ? 1 : -1))[0]?.ritmo ?? "semana";
 
 /**
- * Nos meses em que alguém guarda por mês, semanas seguidas não servem de disputa: cada marca leva quantos meses seguidos a pessoa já tinha guardado.
+ * Nos meses em que o casal guarda por mês, semanas seguidas não servem de disputa: cada marca leva quantos meses seguidos a pessoa já tinha guardado.
  * A contagem começa quando os dois já estavam guardando, para quem chegou depois não sair perdendo.
  */
 export function comRitmo<M extends Pick<Marca, "lado" | "dia">>(marcas: M[], escolhas: Escolha[]): (M & { meses?: number })[] {
   if (!escolhas.some((e) => e.ritmo === "mes")) return marcas;
   const guardou = [1, 2].map((lado) => new Set(marcas.filter((m) => m.lado === lado).map((m) => numeroDoMes(m.dia))));
   const comeco = Math.max(...guardou.filter((g) => g.size).map((g) => Math.min(...g)));
-  const porMes = (mes: string) => [1, 2].some((lado) => escolhas.filter((e) => e.lado === lado && e.desde <= mes).sort((a, b) => (a.desde < b.desde ? 1 : -1))[0]?.ritmo === "mes");
   return marcas.map((m) => {
-    if (!porMes(m.dia.slice(0, 7))) return m;
+    if (ritmoDe(escolhas, m.dia.slice(0, 7)) !== "mes") return m;
     const deste = numeroDoMes(m.dia);
     let meses = 1;
     while (deste - meses >= comeco && guardou[m.lado - 1].has(deste - meses)) meses++;
@@ -57,6 +54,8 @@ export type Plano = {
   depois: string | null;
 };
 
+/** O dos dois, na ordem dos lados. */
+export type Planos = [Plano | null, Plano | null];
 type Alvo = Pick<Objetivo, "valor" | "base" | "parte1" | "prazo">;
 type Marcas = Parameters<typeof deQuemE>[0];
 
@@ -97,17 +96,14 @@ export function planoDe(o: Alvo, marcas: Marcas, movimentos: Movimento[], lado: 
   };
 }
 
-/** "guardem R$ 1.670 por mês" ou, com ritmos diferentes, quanto guarda cada um. */
-export function quantoGuardar(planos: [Plano | null, Plano | null], nomes: [string, string]): string | undefined {
-  const [a, b] = planos;
-  if (!a || !b) return undefined;
-  if (a.ritmo === b.ritmo) return `guardem ${reais(a.alvo + b.alvo)} ${POR[a.ritmo]}`;
-  const partes = [a, b].flatMap((p, i) => (p.alvo ? [`${nomes[i]} guarda ${reais(p.alvo)} ${POR[p.ritmo]}`] : []));
-  return partes.join(" e ");
-}
+export const planosDe = (o: Alvo | null, marcas: Marcas, movimentos: Movimento[], ritmo: Ritmo, hoje: string): Planos =>
+  o ? [planoDe(o, marcas, movimentos, 1, ritmo, hoje), planoDe(o, marcas, movimentos, 2, ritmo, hoje)] : [null, null];
 
-/** Para andamentoDoPrazo: basta um dos dois guardar por mês. */
-export const folgaDe = (ritmos: Ritmo[]) => (ritmos.includes("mes") ? 31 : 7);
+/** "guardem R$ 1.670 por mês" */
+export const quantoGuardar = ([a, b]: Planos): string | undefined => (a && b ? `guardem ${reais(a.alvo + b.alvo)} ${POR[a.ritmo]}` : undefined);
+
+/** Para andamentoDoPrazo: quem guarda por mês não está atrasado no meio dele. */
+export const folgaDe = (ritmo: Ritmo) => (ritmo === "mes" ? 31 : 7);
 
 /** O recado do mascote e o do lembrete. Null quando não há o que separar agora. */
 export const recadoDoPlano = (p: Plano | null) =>

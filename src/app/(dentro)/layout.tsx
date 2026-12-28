@@ -36,7 +36,7 @@ import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { campeoes, fraseDaPrevisao, hojeAqui, mesAnterior, nomeDoMes, prever, reais } from "@/lib/regras";
 import { corDe, estiloDasCores, FUNDO, tons } from "@/lib/cores";
 import { casal, usuarioAtual } from "@/lib/sessao";
-import { folgaDe, planoDe, quantoGuardar, recadoDoPlano, ritmosDeAgora, type Plano } from "@/lib/ritmo";
+import { folgaDe, planosDe, quantoGuardar, recadoDoPlano, ritmoDe } from "@/lib/ritmo";
 import { escolhasDeRitmo } from "@/lib/ritmos";
 import { trofeusDe } from "@/lib/trofeus";
 
@@ -102,9 +102,9 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const parte = objetivo && chegaramA(guardadoParaEle!, objetivo.valor);
   if (objetivo && parte && ordemDo(objetivo.base, parte) > marcoJaVisto)
     surpresas.push({ tipo: "marco", qual: String(ordemDo(objetivo.base, parte)), texto: objetivo.nome, parte, temFoto: fotos.some((f) => f.base === objetivo.base && f.parte === parte) });
-  const ritmos = ritmosDeAgora(escolhas, par ? [1, 2] : [eu.lado]);
-  const planos = [1, 2].map((lado) => objetivo && planoDe(objetivo, marcas, mexeu, lado, ritmos[lado - 1], hoje)) as [Plano | null, Plano | null];
-  const fraseDaData = objetivo?.prazo && fraseDoPrazo(andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle!, hoje, folgaDe(ritmos)), objetivo.prazo.ate, quantoGuardar(planos, [pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]));
+  const ritmo = ritmoDe(escolhas);
+  const planos = planosDe(objetivo, marcas, mexeu, ritmo, hoje);
+  const fraseDaData = objetivo?.prazo && fraseDoPrazo(andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle!, hoje, folgaDe(ritmo)), objetivo.prazo.ate, quantoGuardar(planos));
   // Um bilhete só aparece depois que chegaram ao ponto dele.
   if (par) for (const c of cartas) if (c.de !== eu.lado && c.chegou && !c.lido) surpresas.push({ tipo: "bilhete", qual: c.id, texto: c.texto!, parte: c.parte, quando: c.dia.split("-").reverse().join("/") });
   const cores = estiloDasCores([corDe(pessoas[0]?.cor), corDe(pessoas[1]?.cor)], corDe(eu.cor));

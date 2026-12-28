@@ -16,8 +16,8 @@ type Linha = Record<string, unknown>;
 const PELA_PESSOA = `t.usuario_id in ${DO_CASAL}`, PELO_AUTOR = `t.de in ${DO_CASAL}`, PELO_CASAL = "t.casal_id = $1";
 /** SQL: o que cada tabela tem do casal em $1. Tabela nova sem linha aqui não compila. */
 const SO_DO_CASAL: Record<(typeof TABELAS)[number], string> = {
-  casais: "t.id = $1", usuarios: PELO_CASAL, objetivo: PELO_CASAL, apostas: PELO_CASAL, marcos: PELO_CASAL, meses_em_dupla: PELO_CASAL,
-  cartelas: PELA_PESSOA, lembretes: PELA_PESSOA, ritmos: PELA_PESSOA, trofeus: PELA_PESSOA, retiradas: PELA_PESSOA, rendimentos: PELA_PESSOA, conferencias: PELA_PESSOA,
+  casais: "t.id = $1", usuarios: PELO_CASAL, objetivo: PELO_CASAL, apostas: PELO_CASAL, marcos: PELO_CASAL, meses_em_dupla: PELO_CASAL, ritmos: PELO_CASAL,
+  cartelas: PELA_PESSOA, lembretes: PELA_PESSOA, trofeus: PELA_PESSOA, retiradas: PELA_PESSOA, rendimentos: PELA_PESSOA, conferencias: PELA_PESSOA,
   bolinhas: `t.cartela_id in (select id from cartelas where usuario_id in ${DO_CASAL})`, provocacoes: PELO_AUTOR, bilhetes: PELO_AUTOR,
   // O par também baixa a cópia do casal, e a meta pessoal é só de quem a criou: ela vai em "Baixar meus dados".
   metas_pessoais: "$1::int is null", bolinhas_pessoais: "$1::int is null",

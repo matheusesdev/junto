@@ -18,7 +18,7 @@ import { desafios } from "@/lib/desafios";
 import { retrospectivas } from "@/lib/anos";
 import { assuntosDeHoje, primeirosPassos, type Assunto } from "@/lib/hoje";
 import { apostas, dadosProvocar, lembreteDe, objetivoAtual } from "@/lib/jogo";
-import { planoDe, ritmosDeAgora } from "@/lib/ritmo";
+import { planoDe, ritmoDe } from "@/lib/ritmo";
 import { escolhasDeRitmo } from "@/lib/ritmos";
 import { faltaPasseio } from "@/lib/passeio";
 import { sobrePassos } from "@/lib/passos";
@@ -37,8 +37,8 @@ export default async function Pagina() {
   const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite, noPasseio, premios, provocar, escolhas, lembrete] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal), faltaPasseio(eu.id), apostas(eu.casal), dadosProvocar(eu, par), escolhasDeRitmo(eu.casal), lembreteDe(eu.id)]);
 
   const mexeu = movimentos(saidas, rendeu);
-  const ritmos = ritmosDeAgora(escolhas, par ? [1, 2] : [eu.lado]);
-  const dupla = { lado: eu.lado, par: par?.nome ?? null, ritmo: ritmos[eu.lado - 1] };
+  const ritmo = ritmoDe(escolhas);
+  const dupla = { lado: eu.lado, par: par?.nome ?? null, ritmo };
   const divisao = objetivo && dadosDaDivisao(objetivo, marcas, mexeu, paraObjetivo(marcas.reduce((a, m) => a + m.valor, 0), objetivo.base, mexeu), eu.lado, par?.nome ?? null);
   const minhaFatia = objetivo && emReais(objetivo.valor, objetivo.parte1)[eu.lado - 1];
   const jaFiz = divisao?.guardou[eu.lado - 1] ?? 0;
@@ -107,7 +107,7 @@ export default async function Pagina() {
   const lista = assuntosDeHoje({
     passos: !sobre.fechados && feitos < passos.length, dupla: Boolean(combinado), retrospectiva: anos.length > 0, conferir: faltaConferir,
     // O desafio pede dias e bolinhas espalhados pela semana: não é para um casal que guarda uma vez por mês.
-    desafio: par && (atual.cumprido || ritmos.includes("semana")) && { cumprido: atual.cumprido, faltamDias }, dia: Number(hoje.slice(8)),
+    desafio: par && (atual.cumprido || ritmo === "semana") && { cumprido: atual.cumprido, faltamDias }, dia: Number(hoje.slice(8)),
   }).map((assunto) => ({ assunto, ...itens[assunto]() }));
   return (
     <>
@@ -140,7 +140,7 @@ export default async function Pagina() {
           <Meta key={`acertar-${sugerida}`} parte={sugerida} botao="Refazer a cartela" />
         </section>
       )}
-      <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} plano={objetivo && planoDe(objetivo, marcas, mexeu, eu.lado, ritmos[eu.lado - 1], hoje)} lembrar={!lembrete} parte={objetivo && (
+      <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} plano={objetivo && planoDe(objetivo, marcas, mexeu, eu.lado, ritmo, hoje)} lembrar={!lembrete} par={par?.nome ?? null} parte={objetivo && (
         <Link href="/nos-dois#divisao" className="cf-minha-parte">
           <span>Sua parte de <b>{objetivo.nome}</b>, {minhaParte(objetivo.parte1, eu.lado)}%</span>
           {/* Com a cartela do tamanho da parte, os dois números seriam os mesmos. */}

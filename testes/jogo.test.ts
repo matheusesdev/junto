@@ -117,26 +117,27 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect(await d.rendimentos(CASAL)).toEqual([]);
   });
   it("ritmo: vale já para a conta, e no ranking só a partir de um mês que ninguém começou", async () => {
-    const ana = { ...ANA, lado: 1 }, mes = hojeAqui().slice(0, 7);
-    const desde = async () => (await escolhasDeRitmo(CASAL)).map((e) => [e.lado, e.desde, e.ritmo]);
-    await definirRitmo(ana, "semana");
-    expect(await desde()).toEqual([]); // já era por semana
-    await definirRitmo(ana, "mes");
-    expect(await desde()).toEqual([[1, mes, "mes"]]);
-    await banco().query("delete from ritmos where usuario_id = $1", [ANA.id]);
+    const mes = hojeAqui().slice(0, 7);
+    const desde = async () => (await escolhasDeRitmo(CASAL)).map((e) => [e.desde, e.ritmo]);
+    expect(await definirRitmo(CASAL, "semana")).toBe(false); // sem escolher, já é por semana
+    expect(await desde()).toEqual([]);
+    expect(await definirRitmo(CASAL, "mes")).toBe(true);
+    expect(await desde()).toEqual([[mes, "mes"]]);
+    await banco().query("delete from ritmos where casal_id = $1", [CASAL]);
 
     await j.definirObjetivo(CASAL, { nome: "Praia", valor: 5000, prazo: `${Number(mes.slice(0, 4)) + 1}-12-31`, novo: false });
+    expect(await j.planoDaPessoa(ANA.id)).toMatchObject({ ritmo: "semana" });
     await encher(BETO.id, 100);
     const antes = await versao(CASAL);
-    await definirRitmo(ana, "mes");
-    const [[, quando]] = await desde();
+    await definirRitmo(CASAL, "mes");
+    const [[quando]] = await desde();
     expect(quando > mes).toBe(true);
     expect(await versao(CASAL)).not.toBe(antes); // a tela do par se atualiza
     expect((await todasAsMarcas(CASAL)).every((m) => m.meses === undefined)).toBe(true);
-    expect(await j.planoDaPessoa(ANA.id)).toMatchObject({ ritmo: "mes" });
-    expect(await j.planoDaPessoa(BETO.id)).toMatchObject({ ritmo: "semana" });
-    await definirRitmo(ana, "semana");
-    expect(await desde()).toEqual([[1, quando, "semana"]]);
+    for (const p of [ANA, BETO]) expect(await j.planoDaPessoa(p.id)).toMatchObject({ ritmo: "mes" });
+    expect(await escolhasDeRitmo(VIZINHOS)).toEqual([]);
+    await definirRitmo(CASAL, "semana");
+    expect(await desde()).toEqual([[quando, "semana"]]);
   });
   it("objetivo com data: guarda de onde partiu, recomeça ao mudar a data e some no próximo", async () => {
     await encher(ANA.id, 200);

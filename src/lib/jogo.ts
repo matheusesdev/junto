@@ -11,7 +11,7 @@ import { parteValida } from "./partes";
 import { movimentos } from "./pote";
 import { prazoValido, type Prazo } from "./prazo";
 import { hojeAqui, linhaUnica, PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
-import { planoDe, recadoDoPlano, ritmosDeAgora, type Plano } from "./ritmo";
+import { planoDe, recadoDoPlano, ritmoDe, type Plano } from "./ritmo";
 import { escolhasDeRitmo } from "./ritmos";
 import { CHAVES, trofeusDe } from "./trofeus";
 
@@ -237,7 +237,7 @@ export async function planoDaPessoa(id: number, hoje = hojeAqui()): Promise<Plan
   const { rows: [u] } = await banco().query<{ casal: number; lado: Lado }>("select casal_id as casal, lado from usuarios where id = $1", [id]);
   if (!u) return null;
   const [objetivo, marcas, saidas, rendeu, escolhas] = await Promise.all([objetivoAtual(u.casal), todasAsMarcas(u.casal), retiradas(u.casal), rendimentos(u.casal), escolhasDeRitmo(u.casal)]);
-  return objetivo && planoDe(objetivo, marcas, movimentos(saidas, rendeu), u.lado, ritmosDeAgora(escolhas, [u.lado])[u.lado - 1], hoje);
+  return objetivo && planoDe(objetivo, marcas, movimentos(saidas, rendeu), u.lado, ritmoDe(escolhas), hoje);
 }
 
 export async function enviarLembretes(): Promise<number> {

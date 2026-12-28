@@ -15,7 +15,7 @@ import { useReais } from "./useReais";
 
 type Dados = { nome: string; valor: number; foto: string | null; guardado: number; prazo: string | null };
 
-/** Quem está criando, com quem divide e de quanto em quanto tempo guarda. */
+/** Quem está criando, com quem divide e de quanto em quanto tempo os dois guardam. */
 type Dupla = { lado: number; par: string | null; ritmo: Ritmo };
 
 function Formulario({ atual, novo, dupla, pronto, naTela }: { atual: Dados | null; novo: boolean; dupla: Dupla; pronto: () => void; naTela?: boolean }) {
@@ -86,13 +86,13 @@ function Formulario({ atual, novo, dupla, pronto, naTela }: { atual: Dados | nul
         <div className="cf-entrada">
           <input id="obj-prazo" type="date" value={prazo} onChange={(e) => { setErro(null); setPrazo(e.target.value); }} />
         </div>
-        {prazo ? <button type="button" className="cf-link" onClick={() => setPrazo("")}>Tirar a data</button> : <p className="cf-dica">Com uma data, a conta de quanto cada um guarda, por semana ou por mês, aparece sozinha.</p>}
+        {prazo ? <button type="button" className="cf-link" onClick={() => setPrazo("")}>Tirar a data</button> : <p className="cf-dica">Com uma data, a conta de quanto cada um guarda por semana aparece sozinha.</p>}
       </div>
       {prazo && (
         <fieldset className="cf-campo-divisao">
-          <legend>Você prefere guardar</legend>
+          <legend>Vocês guardam</legend>
           <EscolherRitmo atual={ritmo} mudar={setRitmo} />
-          <p className="cf-dica">Vale só para você. {dupla.par ?? "Seu par"} escolhe o próprio.</p>
+          <p className="cf-dica">{ritmo === "mes" ? "O Juntô diz quanto cada um separa no mês." : "É o jeito mais divertido: tem desafio toda semana."} Vale para os dois.</p>
         </fieldset>
       )}
       <div className="cf-foto">

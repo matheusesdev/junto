@@ -81,7 +81,7 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 - **Meta do casal:** nome, valor, foto e data. O site calcula quanto guardar por semana e diz se os dois estão adiantados ou atrasados.
 - **Divisão:** de 10/90 a 90/10, com os reais de cada um na tela. Um propõe, o outro aceita ou mantém como está.
 - **Minha meta:** uma meta só da pessoa, com cartela própria e outra cor. O par não vê, e ela não entra no pote, no ranking nem nos troféus.
-- **Por semana ou por mês:** com uma data na meta, o Juntô diz quanto cabe a cada um no período, conforme a divisão, e um botão marca tudo de uma vez. Cada pessoa escolhe o próprio ritmo, e guardar menos ou mais ajusta os períodos seguintes.
+- **Quanto guardar:** com uma data na meta, o Juntô diz quanto cabe a cada um por semana, conforme a divisão, e um botão marca tudo de uma vez. O casal que recebe uma vez por mês pode trocar para a conta mensal. Guardar menos ou mais ajusta os períodos seguintes.
 - **Caminho até lá:** em 25, 50, 75 e 100% o casal registra uma foto e uma frase. No fim, vira um álbum.
 - **Bilhetes lacrados:** uma pessoa escreve para a outra uma mensagem que só abre quando os dois chegam àquele ponto.
 
@@ -89,7 +89,7 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 
 ![O placar do mês, as quatro disputas e a janela de provocação](docs/imagens/disputa.jpg)
 
-- **Quatro disputas por mês,** uma por ponto: maior parte da meta, mais dias guardando, mais semanas seguidas e maior parte da meta num só dia. Se alguém guarda por mês, contam os meses seguidos.
+- **Quatro disputas por mês,** uma por ponto: maior parte da meta, mais dias guardando, mais semanas seguidas e maior parte da meta num só dia. Se o casal guarda por mês, contam os meses seguidos.
 - **Aposta do mês:** quem perder paga o combinado.
 - **Provocações:** frases prontas ou escritas na hora. A notificação avisa que chegou uma, mas nunca mostra o texto.
 

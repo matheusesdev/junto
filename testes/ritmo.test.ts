@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calcularPlacar, campeoes } from "@/lib/regras";
-import { comRitmo, planoDe, quantoGuardar, recadoDoPlano, ritmosDeAgora, type Escolha } from "@/lib/ritmo";
+import { comRitmo, planoDe, planosDe, quantoGuardar, recadoDoPlano, ritmoDe, type Escolha } from "@/lib/ritmo";
 
 const m = (lado: number, valor: number, dia: string, meta = 10000) => ({ lado, valor, dia, hora: "12:00", meta });
 const casa = (parte1 = 50, ate = "2027-12-31", desde = "2027-01-02") => ({ valor: 20000, base: 0, parte1, prazo: { ate, desde, de: 0 } });
@@ -53,16 +53,16 @@ describe("quanto separar por mês", () => {
     expect(depois).toMatchObject({ periodo: "Esta semana", alvo: 200, resta: 100 });
   });
 
-  it("as frases: mesmo ritmo soma os dois, ritmos diferentes dizem o de cada um", () => {
-    const [a, b, s] = [por(casa(), [], "2027-01-11"), por(casa(), [], "2027-01-11", 2), por(casa(), [], "2027-01-11", 2, "semana")];
-    expect(quantoGuardar([a, b], ["Ana", "Beto"])?.replace(/\u00a0/g, " ")).toBe("guardem R$ 1.670 por mês");
-    expect(quantoGuardar([a, s], ["Ana", "Beto"])?.replace(/\u00a0/g, " ")).toBe("Ana guarda R$ 835 por mês e Beto guarda R$ 200 por semana");
-    expect(recadoDoPlano(a)?.replace(/\u00a0/g, " ")).toBe("Janeiro: sua parte é R$ 835.");
+  it("as frases somam os dois", () => {
+    const frase = (r: "mes" | "semana") => quantoGuardar(planosDe(casa(), [], [], r, "2027-01-11"))?.replace(/\u00a0/g, " ");
+    expect([frase("mes"), frase("semana")]).toEqual(["guardem R$ 1.670 por mês", "guardem R$ 400 por semana"]);
+    expect(quantoGuardar(planosDe(null, [], [], "mes", "2027-01-11"))).toBeUndefined();
+    expect(recadoDoPlano(por(casa(), [], "2027-01-11"))?.replace(/\u00a0/g, " ")).toBe("Janeiro: sua parte é R$ 835.");
   });
 });
 
-describe("ranking de quem guarda por mês", () => {
-  const escolhas: Escolha[] = [{ lado: 1, desde: "2027-02", ritmo: "mes" }];
+describe("ranking do casal que guarda por mês", () => {
+  const escolhas: Escolha[] = [{ desde: "2027-02", ritmo: "mes" }];
   const jogo = [
     m(1, 500, "2026-12-05"), m(1, 500, "2027-01-05"), m(2, 100, "2027-01-04"), m(2, 100, "2027-01-11"),
     m(1, 500, "2027-02-05"), ...["02-01", "02-08", "02-15", "02-22"].map((d) => m(2, 100, `2027-${d}`)),
@@ -76,17 +76,18 @@ describe("ranking de quem guarda por mês", () => {
 
   it("não mexe nos meses que já tinham passado", () => {
     expect(campeoes(comRitmo(jogo, escolhas), [1, 2], "2027-02")).toEqual(campeoes(jogo, [1, 2], "2027-02"));
-    expect(comRitmo(jogo, [{ lado: 1, desde: "2027-02", ritmo: "semana" }])).toBe(jogo);
+    expect(comRitmo(jogo, [{ desde: "2027-02", ritmo: "semana" }])).toBe(jogo);
   });
 
   it("um mês sem guardar quebra a sequência", () => {
-    const com = comRitmo([m(1, 10, "2027-01-05"), m(2, 10, "2027-01-05"), m(2, 10, "2027-02-05"), m(1, 10, "2027-03-05"), m(2, 10, "2027-03-05")], [{ lado: 1, desde: "2027-01", ritmo: "mes" }]);
+    const com = comRitmo([m(1, 10, "2027-01-05"), m(2, 10, "2027-01-05"), m(2, 10, "2027-02-05"), m(1, 10, "2027-03-05"), m(2, 10, "2027-03-05")], [{ desde: "2027-01", ritmo: "mes" }]);
     expect(calcularPlacar(com.filter((x) => x.dia.startsWith("2027-03")), [1, 2]).disputas[2]).toMatchObject({ valores: [1, 3], vencedor: 2 });
   });
 
-  it("vale a última escolha, e quem está só vê o próprio ritmo dos dois lados", () => {
-    expect(ritmosDeAgora([...escolhas, { lado: 1, desde: "2027-03", ritmo: "semana" }])).toEqual(["semana", "semana"]);
-    expect(ritmosDeAgora(escolhas)).toEqual(["mes", "semana"]);
-    expect(ritmosDeAgora([{ lado: 2, desde: "2027-02", ritmo: "mes" }], [2])).toEqual(["mes", "mes"]);
+  it("sem escolha é por semana, e vale a última", () => {
+    expect(ritmoDe([])).toBe("semana");
+    expect(ritmoDe(escolhas)).toBe("mes");
+    expect(ritmoDe(escolhas, "2027-01")).toBe("semana");
+    expect(ritmoDe([...escolhas, { desde: "2027-03", ritmo: "semana" }])).toBe("semana");
   });
 });

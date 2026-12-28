@@ -115,7 +115,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
           ))}
         </ul>
         <p className="ct-nota">Cada disputa vale 1 ponto. Empate não pontua. Com pontos iguais, fica na frente quem foi mais longe na própria parte.</p>
-        {placar.porMes && <p className="ct-nota">Como alguém aqui guarda por mês, contam os meses seguidos em vez das semanas, desde que os dois começaram.</p>}
+        {placar.porMes && <p className="ct-nota">Como vocês guardam por mês, contam os meses seguidos em vez das semanas, desde que os dois começaram.</p>}
         <p className="ct-nota">Nas de dinheiro, vale quanto cada um andou na própria parte da meta do casal, e não os reais. Quem guarda R$ 100 de uma parte de R$ 1.000 empata com quem guarda R$ 500 de uma de R$ 5.000. Enquanto não há meta do casal, vale o tamanho da cartela.</p>
       </section>
       </>

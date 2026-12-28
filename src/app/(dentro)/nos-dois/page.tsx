@@ -32,7 +32,7 @@ import { dadosDaDivisao, emReais } from "@/lib/partes";
 import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { lerFiltro, linhaDoTempo } from "@/lib/registros";
 import { fraseDaPrevisao, hojeAqui, nomeDoMes, prever, reais } from "@/lib/regras";
-import { folgaDe, planoDe, quantoGuardar, ritmosDeAgora, type Plano } from "@/lib/ritmo";
+import { folgaDe, planosDe, quantoGuardar, ritmoDe, type Planos } from "@/lib/ritmo";
 import { escolhasDeRitmo } from "@/lib/ritmos";
 import { casal } from "@/lib/sessao";
 
@@ -47,9 +47,8 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 /** No computador aparece uma por vez, escolhida no menu ao lado. */
 const Parte = ({ nome, children }: { nome: Item["parte"]; children: ReactNode }) => <div className="cf-parte" data-parte={nome}>{children}</div>;
 
-function fraseDeCada([a, b]: [Plano | null, Plano | null], lado: number, par: string) {
-  // Com ritmos diferentes, a frase da data já diz quanto cabe a cada um.
-  if (!a || !b || a.ritmo !== b.ritmo) return null;
+function fraseDeCada([a, b]: Planos, lado: number, par: string) {
+  if (!a || !b) return null;
   const [minha, dele] = [[a, b][lado - 1], [a, b][2 - lado]].map((p) => reais(p.alvo));
   return minha === dele ? `São ${minha} para cada um.` : `São ${minha} para você e ${dele} para ${par}.`;
 }
@@ -67,10 +66,10 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   const mexeu = movimentos(saidas, rendeu);
   const guardadoParaEle = paraObjetivo(juntos, objetivo?.base ?? 0, mexeu);
   const noPote = saldo(juntos, mexeu);
-  const ritmos = ritmosDeAgora(escolhas, par ? [1, 2] : [eu.lado]);
-  const planos = [1, 2].map((lado) => objetivo && planoDe(objetivo, marcas, mexeu, lado, ritmos[lado - 1], hoje)) as [Plano | null, Plano | null];
-  const doPrazo = objetivo?.prazo && andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle, hoje, folgaDe(ritmos));
-  const fraseDaData = doPrazo && fraseDoPrazo(doPrazo, objetivo.prazo!.ate, quantoGuardar(planos, [pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]));
+  const ritmo = ritmoDe(escolhas);
+  const planos = planosDe(objetivo, marcas, mexeu, ritmo, hoje);
+  const doPrazo = objetivo?.prazo && andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle, hoje, folgaDe(ritmo));
+  const fraseDaData = doPrazo && fraseDoPrazo(doPrazo, objetivo.prazo!.ate, quantoGuardar(planos));
   const somar = (l: { valor: number }[]) => l.reduce((a, x) => a + x.valor, 0);
   const nomeDe = (lado: number) => pessoas[lado - 1]?.nome ?? "Seu par";
   const dia = (d: string) => `${Number(d.slice(8))} de ${MESES[Number(d.slice(5, 7)) - 1]}${d.startsWith(hoje.slice(0, 4)) ? "" : ` de ${d.slice(0, 4)}`}`;
@@ -114,7 +113,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
       {!par && <Parte nome="convite"><Convidar convite={convite} /></Parte>}
       <Parte nome="meta">
       <Objetivo
-        dupla={{ lado: eu.lado, par: par?.nome ?? null, ritmo: ritmos[eu.lado - 1] }}
+        dupla={{ lado: eu.lado, par: par?.nome ?? null, ritmo }}
         dados={objetivo && { nome: objetivo.nome, valor: objetivo.valor, foto: objetivo.foto, guardado: guardadoParaEle, prazo: objetivo.prazo?.ate ?? null }}
         plano={fraseDaData && doPrazo ? {
           tipo: doPrazo.tipo, frase: fraseDaData, ritmo: fraseDoRitmo(doPrazo),
