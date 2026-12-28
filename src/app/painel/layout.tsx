@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Palavra } from "@/componentes/Marca";
 import { Abrir } from "@/componentes/painel/Abrir";
+import { OutraConta } from "@/componentes/painel/OutraConta";
 import { Aviso } from "@/componentes/painel/Aviso";
 import { Abas, AoVivo, Buscar } from "@/componentes/painel/Moldura";
 import { Tracos } from "@/componentes/painel/Pecas";
@@ -12,6 +13,7 @@ import { contar } from "@/lib/mensagens";
 import { resumo, saude, tudoBem } from "@/lib/numeros";
 import { donoAtual } from "@/lib/painel";
 import { haQuanto, iniciais } from "@/lib/quando";
+import { usuarioAtual } from "@/lib/sessao";
 import { TIPOS_DE_MENSAGEM, type TipoDeMensagem } from "@/lib/validar";
 import { trancarPainel } from "./acoes";
 
@@ -20,6 +22,7 @@ export const viewport: Viewport = { themeColor: "#eceef0" };
 
 export default async function Moldura({ children }: { children: ReactNode }) {
   const dono = await donoAtual();
+  if (!dono) return <div className="pn pn-porta"><OutraConta nome={(await usuarioAtual())!.nome} /></div>;
   if (!dono.aberto) return <div className="pn pn-porta"><Abrir nome={dono.nome} /></div>;
   const [c, r, s] = await Promise.all([contar(), resumo(), saude()]);
   const bem = tudoBem(s);

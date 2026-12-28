@@ -4,7 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { abrirPainel, donoDaSessao, fecharPainel } from "@/lib/dono";
 import { mudarSituacao, responder, type Situacao } from "@/lib/mensagens";
-import { tokenAtual } from "@/lib/sessao";
+import { encerrarSessao, tokenAtual } from "@/lib/sessao";
 
 /** Toda ação do painel passa por aqui: qualquer um pode chamar uma ação, mesmo sem ver a tela. */
 async function exigirPainel(): Promise<string> {
@@ -21,6 +21,11 @@ export async function entrarNoPainel(senha: string): Promise<string | null> {
   if (!r.ok) return r.erro;
   revalidatePath("/painel", "layout");
   return null;
+}
+/** Sai da conta que está aberta e volta para cá depois de entrar com a certa. */
+export async function entrarComOutra(): Promise<void> {
+  await encerrarSessao();
+  redirect("/entrar?ir=painel");
 }
 export async function trancarPainel(): Promise<void> {
   await fecharPainel(await exigirPainel());
