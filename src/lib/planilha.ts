@@ -266,7 +266,7 @@ export function montarPlanilha(r: Relatorio, agora = new Date()): Uint8Array {
   p.graficos.push({ tipo: "barra", legenda: true, rotulos: true, semValores: true, formato: "0", de: "H50", ate: "M58", descricao: "Quantas bolinhas de cada valor cada um marcou", series: doDois("Detalhes", valores - 1, "CD", `'Detalhes'!$A$${valores}:$A$${valores + 4}`, valores, valores + 4) });
   p.pintar("B50:F50", cabeca).por("B50:C50", "Desde o começo", cabeca);
   nomes.forEach((n, k) => p.por(`${"EF"[k]}50`, n, { ...cabeca, h: "right" }));
-  const NOMES = { total: "Mais da própria meta", dias: "Mais dias guardando", semanas: r.placar.porMes ? "Mais meses seguidos" : "Mais semanas seguidas", maiorDia: "Maior parte num só dia" };
+  const NOMES = { total: "Mais da própria meta", dias: "Mais dias guardando", semanas: "Mais semanas seguidas", maiorDia: "Maior parte num só dia" };
   disputas.forEach((d, i) => {
     const y = 51 + i;
     const formato = d.quantias ? "0.00%" : "0";

@@ -8,11 +8,10 @@ import { acertarRegua, propor } from "./divisao";
 import { duplas } from "./dupla";
 import { fotoComMarca, type Foto } from "./foto";
 import { parteValida } from "./partes";
+import { planoDe, recadoDoPlano, type Plano } from "./plano";
 import { movimentos } from "./pote";
 import { prazoValido, type Prazo } from "./prazo";
 import { hojeAqui, linhaUnica, PROVOCACOES_POR_DIA, reais, TEXTO_MAXIMO, type Lembrete } from "./regras";
-import { planoDe, recadoDoPlano, ritmoDe, type Plano } from "./ritmo";
-import { escolhasDeRitmo } from "./ritmos";
 import { CHAVES, trofeusDe } from "./trofeus";
 
 const AQUI = "at time zone 'America/Sao_Paulo'";
@@ -236,23 +235,21 @@ export async function lembretesDaHora(agora = new Date()): Promise<{ id: number;
 export async function planoDaPessoa(id: number, hoje = hojeAqui()): Promise<Plano | null> {
   const { rows: [u] } = await banco().query<{ casal: number; lado: Lado }>("select casal_id as casal, lado from usuarios where id = $1", [id]);
   if (!u) return null;
-  const [objetivo, marcas, saidas, rendeu, escolhas] = await Promise.all([objetivoAtual(u.casal), todasAsMarcas(u.casal), retiradas(u.casal), rendimentos(u.casal), escolhasDeRitmo(u.casal)]);
-  return objetivo && planoDe(objetivo, marcas, movimentos(saidas, rendeu), u.lado, ritmoDe(escolhas), hoje);
+  const [objetivo, marcas, saidas, rendeu] = await Promise.all([objetivoAtual(u.casal), todasAsMarcas(u.casal), retiradas(u.casal), rendimentos(u.casal)]);
+  return objetivo && planoDe(objetivo, marcas, movimentos(saidas, rendeu), u.lado, hoje);
 }
 
 export async function enviarLembretes(): Promise<number> {
   const quem = await lembretesDaHora();
-  const foram = await Promise.all(
+  await Promise.all(
     quem.map(async ({ id, nome }) => {
       // Sem o plano o lembrete ainda serve: vai com a frase de sempre.
       const plano = await planoDaPessoa(id).catch((e) => { console.error("Conta do lembrete falhou", e); return null; });
-      if (plano?.ritmo === "mes" && !plano.resta && !plano.depois) return 0; // o mês já está feito
       const conta = recadoDoPlano(plano);
       await enviar(await aparelhosDe(id), { titulo: `Ô, ${nome}, hoje é dia!`, corpo: conta ? `${conta} Já separou?` : "Seu lugar no pote está guardado. Qual bolinha vai ser hoje?", url: "/" });
-      return 1;
     }),
   );
-  return foram.filter(Boolean).length;
+  return quem.length;
 }
 
 /* ---------- Troféus ---------- */

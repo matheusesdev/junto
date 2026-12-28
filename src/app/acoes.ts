@@ -28,8 +28,6 @@ import { deOnde, NAO_FOI, relatar } from "@/lib/relato";
 import { adiarAvaliacao, avaliar } from "@/lib/avaliacao";
 import { cartelaSugerida, faltaNaParte, minhaParte } from "@/lib/partes";
 import { lerLembrete } from "@/lib/regras";
-import { ritmoValido, type Ritmo } from "@/lib/ritmo";
-import { avisarRitmo, definirRitmo } from "@/lib/ritmos";
 import { usuarioAtual, encerrarSessao, exigirUsuario, guardarPedido, iniciarSessao, pedidoAtual, redeAtual, redeDentroDoLimite, tokenAtual } from "@/lib/sessao";
 
 /** `campo` é onde está o problema, quando ele é de um campo só. */
@@ -308,20 +306,7 @@ export async function salvarObjetivo(dados: FormData): Promise<string | null> {
     foto: foto instanceof File ? Buffer.from(await foto.arrayBuffer()) : foto === "tirar" ? null : undefined,
   });
   if (!r.ok) return r.erro;
-  const ritmo = texto(dados, "ritmo");
-  if (ritmoValido(ritmo)) await mudarRitmo(eu, ritmo);
   if (r.valor.propos) after(() => avisarDivisao(eu, Number(minha), false).catch((e) => console.error("Aviso da divisão falhou", e)));
-  revalidatePath("/", "layout");
-  return null;
-}
-
-async function mudarRitmo(eu: { id: number; nome: string; casal: number }, ritmo: Ritmo) {
-  if (await definirRitmo(eu.casal, ritmo)) after(() => avisarRitmo(eu, ritmo).catch((e) => console.error("Aviso do ritmo falhou", e)));
-}
-export async function salvarRitmo(ritmo: string): Promise<string | null> {
-  const eu = await exigirUsuario();
-  if (!ritmoValido(ritmo)) return "Escolha por semana ou por mês.";
-  await mudarRitmo(eu, ritmo);
   revalidatePath("/", "layout");
   return null;
 }

@@ -18,8 +18,7 @@ import { desafios } from "@/lib/desafios";
 import { retrospectivas } from "@/lib/anos";
 import { assuntosDeHoje, primeirosPassos, type Assunto } from "@/lib/hoje";
 import { apostas, dadosProvocar, lembreteDe, objetivoAtual } from "@/lib/jogo";
-import { planoDe, ritmoDe } from "@/lib/ritmo";
-import { escolhasDeRitmo } from "@/lib/ritmos";
+import { planoDe } from "@/lib/plano";
 import { faltaPasseio } from "@/lib/passeio";
 import { sobrePassos } from "@/lib/passos";
 import { PlacarDaDupla } from "@/componentes/PlacarDaDupla";
@@ -34,11 +33,9 @@ import { casal } from "@/lib/sessao";
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite, noPasseio, premios, provocar, escolhas, lembrete] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal), faltaPasseio(eu.id), apostas(eu.casal), dadosProvocar(eu, par), escolhasDeRitmo(eu.casal), lembreteDe(eu.id)]);
+  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite, noPasseio, premios, provocar, lembrete] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal), faltaPasseio(eu.id), apostas(eu.casal), dadosProvocar(eu, par), lembreteDe(eu.id)]);
 
   const mexeu = movimentos(saidas, rendeu);
-  const ritmo = ritmoDe(escolhas);
-  const dupla = { lado: eu.lado, par: par?.nome ?? null, ritmo };
   const divisao = objetivo && dadosDaDivisao(objetivo, marcas, mexeu, paraObjetivo(marcas.reduce((a, m) => a + m.valor, 0), objetivo.base, mexeu), eu.lado, par?.nome ?? null);
   const minhaFatia = objetivo && emReais(objetivo.valor, objetivo.parte1)[eu.lado - 1];
   const jaFiz = divisao?.guardou[eu.lado - 1] ?? 0;
@@ -48,7 +45,7 @@ export default async function Pagina() {
   const emEtapas = sugerida !== null && faltaNaParte > META_MAXIMA && ` Cada cartela vai até ${reais(META_MAXIMA)}: ao completar uma, você monta a próxima.`;
   const pedido = divisao?.proposta && !divisao.proposta.minha && <section className="ct-cartao is-claro"><Proposta dados={divisao} /></section>;
 
-  const criarMeta = noPasseio && !objetivo && <Objetivo naTela dados={null} previsao={null} plano={null} dupla={dupla} />;
+  const criarMeta = noPasseio && !objetivo && <Objetivo naTela dados={null} previsao={null} plano={null} dupla={{ lado: eu.lado, par: par?.nome ?? null }} />;
 
   if (!cartela)
     return objetivo ? (
@@ -62,7 +59,7 @@ export default async function Pagina() {
       </>
     ) : criarMeta || (
       <>
-        <Objetivo dados={null} previsao={null} plano={null} dupla={dupla} />
+        <Objetivo dados={null} previsao={null} plano={null} dupla={{ lado: eu.lado, par: par?.nome ?? null }} />
         <details className="ct-cartao is-claro cf-trocar">
           <summary><span className="ct-h2">Começar sem uma meta</span><ChevronDown aria-hidden /></summary>
           <p>Monte só a sua cartela agora e escolham a meta do casal depois.</p>
@@ -83,12 +80,12 @@ export default async function Pagina() {
   const quemFalta = !pedeOsDois || !par ? null : jaFez(eu.lado) && !jaFez(par.lado) ? `Você já fez a sua parte. Falta ${par.nome}.` : !jaFez(eu.lado) && jaFez(par.lado) ? `${par.nome} já guardou. Falta você.` : null;
   const destaque = anoEmDestaque(hoje);
   const anos = await retrospectivas(eu.casal, anosComRetrospectiva(marcas, hoje).filter((a) => a === destaque), hoje, marcas, mexeu, par !== null);
-  const combinado = par && emDupla.get(hoje.slice(0, 7));
+  const dupla = par && emDupla.get(hoje.slice(0, 7));
   const faltaConferir = marcas.length > 0 && !contadas.at(-1)?.dia.startsWith(hoje.slice(0, 7));
   const passos = primeirosPassos({ bolinha: minhas.length > 0, objetivo: objetivo !== null, bilhete: sobre.bilhete, avisos: sobre.avisos, convidou: convite !== null }, par?.nome ?? null);
   const feitos = passos.filter((p) => p.feito).length;
   const nomes: [string, string] = [pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"];
-  const andou = combinado && andamentoDaDupla(marcas, combinado);
+  const andou = dupla && andamentoDaDupla(marcas, dupla);
   const placar = calcularPlacar(marcas.filter((m) => m.dia.startsWith(hoje.slice(0, 7))), [1, 2]);
   const { atual, faltamDias } = desafio;
   const itens: Record<Assunto, () => Omit<ItemDeHoje, "assunto">> = {
@@ -99,15 +96,14 @@ export default async function Pagina() {
     }),
     conferir: () => ({ titulo: "Conferir o dinheiro", nota: "Ainda não foi feito este mês", cartao: <LembrarDeConferir texto="Vejam se o que está na conta bate com o Juntô. Neste mês ainda não conferiram." /> }),
     dupla: () => ({
-      titulo: andou!.bateu ? "Vocês bateram a meta do mês!" : `Faltam ${reais(andou!.falta)} para os dois`, nota: `${nomeDoMes(combinado!.mes).split(" ")[0]} em dupla`,
-      cartao: <PlacarDaDupla nome={nomeDoMes(combinado!.mes).split(" ")[0]} meta={combinado!.meta} dados={andou!} nomes={nomes} resta={faltaDoMes(hoje)} />,
+      titulo: andou!.bateu ? "Vocês bateram a meta do mês!" : `Faltam ${reais(andou!.falta)} para os dois`, nota: `${nomeDoMes(dupla!.mes).split(" ")[0]} em dupla`,
+      cartao: <PlacarDaDupla nome={nomeDoMes(dupla!.mes).split(" ")[0]} meta={dupla!.meta} dados={andou!} nomes={nomes} resta={faltaDoMes(hoje)} />,
     }),
     retrospectiva: () => ({ titulo: `A retrospectiva de ${destaque}`, nota: "Como foi o ano de vocês", cartao: <Retrospectiva convite anos={anos} nomes={nomes} temPar={par !== null} /> }),
   };
   const lista = assuntosDeHoje({
-    passos: !sobre.fechados && feitos < passos.length, dupla: Boolean(combinado), retrospectiva: anos.length > 0, conferir: faltaConferir,
-    // O desafio pede dias e bolinhas espalhados pela semana: não é para um casal que guarda uma vez por mês.
-    desafio: par && (atual.cumprido || ritmo === "semana") && { cumprido: atual.cumprido, faltamDias }, dia: Number(hoje.slice(8)),
+    passos: !sobre.fechados && feitos < passos.length, dupla: Boolean(dupla), retrospectiva: anos.length > 0, conferir: faltaConferir,
+    desafio: par && { cumprido: atual.cumprido, faltamDias }, dia: Number(hoje.slice(8)),
   }).map((assunto) => ({ assunto, ...itens[assunto]() }));
   return (
     <>
@@ -124,7 +120,7 @@ export default async function Pagina() {
       {pedido}
       <aside className="cf-lado">
         <Hoje itens={lista} />
-        {par && !combinado && (
+        {par && !dupla && (
           <PlacarDoMes mes={hoje.slice(0, 7)} pontos={placar.pontos} lider={placar.lider} nomes={nomes} aposta={premios.get(hoje.slice(0, 7))?.premio ?? null}>
             {provocar && <Provocar {...provocar} />}
           </PlacarDoMes>
@@ -140,7 +136,7 @@ export default async function Pagina() {
           <Meta key={`acertar-${sugerida}`} parte={sugerida} botao="Refazer a cartela" />
         </section>
       )}
-      <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} plano={objetivo && planoDe(objetivo, marcas, mexeu, eu.lado, ritmo, hoje)} lembrar={!lembrete} par={par?.nome ?? null} parte={objetivo && (
+      <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} plano={objetivo && planoDe(objetivo, marcas, mexeu, eu.lado, hoje)} lembrar={!lembrete} parte={objetivo && (
         <Link href="/nos-dois#divisao" className="cf-minha-parte">
           <span>Sua parte de <b>{objetivo.nome}</b>, {minhaParte(objetivo.parte1, eu.lado)}%</span>
           {/* Com a cartela do tamanho da parte, os dois números seriam os mesmos. */}

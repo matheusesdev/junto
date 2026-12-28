@@ -32,8 +32,7 @@ import { dadosDaDivisao, emReais } from "@/lib/partes";
 import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { lerFiltro, linhaDoTempo } from "@/lib/registros";
 import { fraseDaPrevisao, hojeAqui, nomeDoMes, prever, reais } from "@/lib/regras";
-import { folgaDe, planosDe, quantoGuardar, ritmoDe, type Planos } from "@/lib/ritmo";
-import { escolhasDeRitmo } from "@/lib/ritmos";
+import { juntosNaSemana, planosDe, type Planos } from "@/lib/plano";
 import { casal } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Nós dois" };
@@ -56,20 +55,19 @@ function fraseDeCada([a, b]: Planos, lado: number, par: string) {
 export default async function Pagina({ searchParams }: { searchParams: Promise<{ mes?: string | string[]; quem?: string | string[] }> }) {
   const filtro = lerFiltro(await searchParams);
   const { eu, par, pessoas } = await casal();
-  const [cartelas, registros, marcas, objetivo, provocar, minhas, lembrete, conta, saidas, contadas, fotos, rendeu, cartas, copia, convite, escolhas] = await Promise.all([
+  const [cartelas, registros, marcas, objetivo, provocar, minhas, lembrete, conta, saidas, contadas, fotos, rendeu, cartas, copia, convite] = await Promise.all([
     Promise.all(pessoas.map((p) => (p ? cartelaAtual(p.id) : null))), ultimosRegistros(eu.casal), todasAsMarcas(eu.casal), objetivoAtual(eu.casal),
     dadosProvocar(eu, par), minhasProvocacoes(eu.id), lembreteDe(eu.id), dadosDaConta(eu.id),
-    retiradas(eu.casal), conferencias(eu.casal), marcos(eu.casal), rendimentos(eu.casal), bilhetes(eu), ultimaCopia(), par ? null : conviteDe(eu.casal), escolhasDeRitmo(eu.casal),
+    retiradas(eu.casal), conferencias(eu.casal), marcos(eu.casal), rendimentos(eu.casal), bilhetes(eu), ultimaCopia(), par ? null : conviteDe(eu.casal),
   ]);
   const hoje = hojeAqui();
   const juntos = marcas.reduce((a, m) => a + m.valor, 0);
   const mexeu = movimentos(saidas, rendeu);
   const guardadoParaEle = paraObjetivo(juntos, objetivo?.base ?? 0, mexeu);
   const noPote = saldo(juntos, mexeu);
-  const ritmo = ritmoDe(escolhas);
-  const planos = planosDe(objetivo, marcas, mexeu, ritmo, hoje);
-  const doPrazo = objetivo?.prazo && andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle, hoje, folgaDe(ritmo));
-  const fraseDaData = doPrazo && fraseDoPrazo(doPrazo, objetivo.prazo!.ate, quantoGuardar(planos));
+  const planos = planosDe(objetivo, marcas, mexeu, hoje);
+  const doPrazo = objetivo?.prazo && andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle, hoje);
+  const fraseDaData = doPrazo && fraseDoPrazo(doPrazo, objetivo.prazo!.ate, juntosNaSemana(planos));
   const somar = (l: { valor: number }[]) => l.reduce((a, x) => a + x.valor, 0);
   const nomeDe = (lado: number) => pessoas[lado - 1]?.nome ?? "Seu par";
   const dia = (d: string) => `${Number(d.slice(8))} de ${MESES[Number(d.slice(5, 7)) - 1]}${d.startsWith(hoje.slice(0, 4)) ? "" : ` de ${d.slice(0, 4)}`}`;
@@ -113,7 +111,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
       {!par && <Parte nome="convite"><Convidar convite={convite} /></Parte>}
       <Parte nome="meta">
       <Objetivo
-        dupla={{ lado: eu.lado, par: par?.nome ?? null, ritmo }}
+        dupla={{ lado: eu.lado, par: par?.nome ?? null }}
         dados={objetivo && { nome: objetivo.nome, valor: objetivo.valor, foto: objetivo.foto, guardado: guardadoParaEle, prazo: objetivo.prazo?.ate ?? null }}
         plano={fraseDaData && doPrazo ? {
           tipo: doPrazo.tipo, frase: fraseDaData, ritmo: fraseDoRitmo(doPrazo),

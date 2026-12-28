@@ -45,7 +45,6 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
     ...campeoes(marcas, ids, mesAtual, emDupla).map((c) => ({ mes: c.mes, lider: c.lider, fim: `${Math.max(...c.pontos)} a ${Math.min(...c.pontos)}`, dupla: false })),
     ...[...emDupla.values()].filter((d) => d.mes < mesAtual).map((d) => ({ mes: d.mes, lider: null, fim: andamentoDaDupla(marcas, d).bateu ? "meta batida" : "não deu", dupla: true })),
   ].sort((a, b) => (a.mes < b.mes ? 1 : -1));
-  const nas: typeof DISPUTAS = placar.porMes ? { ...DISPUTAS, semanas: { nome: "Mais meses seguidos", mostrar: (n) => plural(n, "mês", "meses") } } : DISPUTAS;
   const dupla = geral ? undefined : emDupla.get(mes);
   const nome = (id: number) => pessoas[id - 1]?.nome ?? "Seu par";
   const encerrado = !geral && mes < mesAtual;
@@ -98,14 +97,14 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
           <li className="cf-so-site cf-confronto-topo" aria-hidden><span>Disputa</span><span>{nome(1)}</span><span>{nome(2)}</span><span>Ponto</span></li>
           {placar.disputas.map((d) => (
             <li key={d.chave}>
-              <h3>{nas[d.chave].nome}</h3>
+              <h3>{DISPUTAS[d.chave].nome}</h3>
               {ids.map((id, i) => {
                 const maior = Math.max(...d.valores);
                 return (
                   <div key={id} className={`cf-linha p${id}${d.vencedor === id ? " venceu" : ""}`}>
                     <span>{nome(id)}</span>
                     <span className="cf-barra" aria-hidden><i style={{ width: `${maior ? (d.valores[i] / maior) * 100 : 0}%` }} /></span>
-                    <span className="ct-num">{nas[d.chave].mostrar(d.valores[i])}{d.quantias && <small>{reais(d.quantias[i])}</small>}</span>
+                    <span className="ct-num">{DISPUTAS[d.chave].mostrar(d.valores[i])}{d.quantias && <small>{reais(d.quantias[i])}</small>}</span>
                     <span className="ct-num ct-sobe">{d.vencedor === id && <i><span className="cf-so-site">{nome(id)} </span>+1</i>}</span>
                   </div>
                 );
@@ -115,7 +114,6 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
           ))}
         </ul>
         <p className="ct-nota">Cada disputa vale 1 ponto. Empate não pontua. Com pontos iguais, fica na frente quem foi mais longe na própria parte.</p>
-        {placar.porMes && <p className="ct-nota">Como vocês guardam por mês, contam os meses seguidos em vez das semanas, desde que os dois começaram.</p>}
         <p className="ct-nota">Nas de dinheiro, vale quanto cada um andou na própria parte da meta do casal, e não os reais. Quem guarda R$ 100 de uma parte de R$ 1.000 empata com quem guarda R$ 500 de uma de R$ 5.000. Enquanto não há meta do casal, vale o tamanho da cartela.</p>
       </section>
       </>

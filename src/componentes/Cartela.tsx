@@ -10,7 +10,7 @@ import { UndoToast } from "./easyui/UndoToast";
 import { Extra } from "./Extra";
 import { usePiscadas } from "./piscadas";
 import { Separar } from "./Separar";
-import type { Plano } from "@/lib/ritmo";
+import type { Plano } from "@/lib/plano";
 import { avisarPote as avisarOPote, type Recado } from "./pote/avisos";
 
 const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -57,7 +57,7 @@ function marco(antes: number, depois: number, meta: number) {
 type Aviso = { chave: number; texto: string; detalhe?: string; falhou?: boolean; desfazer?: Bolinha[] };
 
 /** `pessoal`: a da meta que só a pessoa vê. É a mesma cartela, mas salva em outro lugar e não conversa com o pote. */
-export function Cartela({ dados, minha, previsao, parte, pessoal, plano, lembrar = false, par = null }: { plano?: Plano | null; lembrar?: boolean; par?: string | null; dados: Dados; minha: boolean; previsao?: string | null; parte?: ReactNode; pessoal?: boolean }) {
+export function Cartela({ dados, minha, previsao, parte, pessoal, plano, lembrar = false }: { plano?: Plano | null; lembrar?: boolean; dados: Dados; minha: boolean; previsao?: string | null; parte?: ReactNode; pessoal?: boolean }) {
   const avisarPote = (r: Recado) => { if (!pessoal) avisarOPote(r); };
   const salvar = (ids: string[], marcada: boolean) => (pessoal ? marcarMinhas(ids, marcada) : ids.length === 1 ? marcar(ids[0], marcada) : marcarVarias(ids, marcada));
   const [bolinhas, mudar] = useOptimistic(dados.bolinhas, (lista, m: { ids: string[]; marcada: boolean }) =>
@@ -162,7 +162,7 @@ export function Cartela({ dados, minha, previsao, parte, pessoal, plano, lembrar
 
       {parte}
       {previsao && <p className="cf-previsao">{previsao}</p>}
-      {plano && <Separar plano={plano} bolinhas={bolinhas} marcar={guardarExtra} lembrar={lembrar} par={par} />}
+      {plano && <Separar plano={plano} bolinhas={bolinhas} marcar={guardarExtra} lembrar={lembrar} />}
       {minha && <Extra bolinhas={bolinhas} marcar={guardarExtra} />}
 
       <div className="cf-filtros" role="group" aria-label="Destacar bolinhas por valor">

@@ -41,7 +41,7 @@ const embaralhar = ([primeira, ...resto]: string[]) => [
 ];
 
 /** O mascote visita todas as telas de tempos em tempos e reage a cada bolinha. */
-export function Mascote({ guardouHoje, parGuardou, separar }: { /** Quanto falta separar neste mês ou nesta semana. */ separar: string | null; guardouHoje: boolean; /** Nome do par, se ele já guardou hoje. */ parGuardou: string | null }) {
+export function Mascote({ guardouHoje, parGuardou, separar }: { /** Quanto falta separar nesta semana. */ separar: string | null; guardouHoje: boolean; /** Nome do par, se ele já guardou hoje. */ parGuardou: string | null }) {
   const [cena, setCena] = useState<Cena>("fora");
   const [fala, setFala] = useState(-1); // a primeira visita começa pela primeira frase
   const [vez, setVez] = useState(0); // cada chegada ou toque recomeça o tempo na tela
@@ -96,7 +96,7 @@ export function Mascote({ guardouHoje, parGuardou, separar }: { /** Quanto falta
   const falas = cena === "fora" ? [] : falasMisturadas[cena === "pedindo" && guardouHoje ? "mais" : cena];
   // A cada quatro frases, uma lembra que o par já guardou.
   const lembra = provoca && fala % 4 === 1;
-  // E uma diz quanto separar. É a primeira de cada chegada, para quem abre no começo do mês já saber.
+  // E uma diz quanto separar. É a primeira de cada chegada, para quem abre na segunda já saber.
   const conta = cena === "pedindo" && separar !== null && fala % 4 === 0;
   const longe = calmo ? { opacity: 0 } : { x: 190, y: -120, rotate: 16 };
   return (

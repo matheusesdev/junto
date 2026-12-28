@@ -5,12 +5,6 @@ import { andamentoDoPrazo, fraseDoPrazo, fraseDoRitmo } from "@/lib/prazo";
 describe("data do objetivo", () => {
   const p = { ate: "2027-03-11", desde: "2026-12-01", de: 0 }; // 100 dias
   const a = (guardado: number, hoje: string, valor = 1000) => andamentoDoPrazo(p, valor, guardado, hoje);
-  it("quem guarda por mês só está atrasado depois de um mês inteiro", () => {
-    const o = { ate: "2027-12-31", desde: "2027-01-01", de: 0 };
-    expect(andamentoDoPrazo(o, 12000, 0, "2027-01-20").tipo).toBe("atrasado");
-    expect(andamentoDoPrazo(o, 12000, 0, "2027-01-20", 31).tipo).toBe("ritmo");
-    expect(andamentoDoPrazo(o, 12000, 0, "2027-02-10", 31).tipo).toBe("atrasado");
-  });
   it("divide o que falta pelas semanas que restam, em passos de bolinha", () => {
     expect(a(0, "2026-12-01")).toMatchObject({ tipo: "ritmo", porSemana: 70 });
     expect(a(980, "2026-12-01")).toMatchObject({ porSemana: 5 });

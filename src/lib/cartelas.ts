@@ -3,8 +3,6 @@ import { banco, DO_CASAL, transacao } from "./banco";
 import { hashDoToken, type Resultado } from "./contas";
 import { REGUA } from "./divisao";
 import { gerarBolinhas, validarMeta } from "./regras";
-import { comRitmo } from "./ritmo";
-import { escolhasDeRitmo } from "./ritmos";
 import type { MarcaCompleta } from "./trofeus";
 
 export type Bolinha = { id: string; valor: number; marcada: boolean };
@@ -97,7 +95,7 @@ class Mudou extends Error {}
 
 /** Tudo o que o casal marcou, do mais antigo ao mais novo. */
 export const todasAsMarcas = cache(async (casal: number): Promise<MarcaCompleta[]> => {
-  const [{ rows }, escolhas] = await Promise.all([banco().query<MarcaCompleta>(
+  const { rows } = await banco().query<MarcaCompleta>(
     `select u.lado, b.valor, c.numero, coalesce(b.regua, c.meta) as meta,
             to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia,
             to_char(b.marcada_em at time zone 'America/Sao_Paulo', 'HH24:MI') as hora,
@@ -105,8 +103,8 @@ export const todasAsMarcas = cache(async (casal: number): Promise<MarcaCompleta[
        from bolinhas b join cartelas c on c.id = b.cartela_id join usuarios u on u.id = c.usuario_id
       where u.casal_id = $1 and b.marcada_em is not null order by b.marcada_em, b.id`,
     [casal],
-  ), escolhasDeRitmo(casal)]);
-  return comRitmo(rows, escolhas);
+  );
+  return rows;
 });
 
 export async function ultimosRegistros(casal: number, limite = 15): Promise<Registro[]> {

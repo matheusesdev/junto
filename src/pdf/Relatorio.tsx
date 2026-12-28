@@ -147,7 +147,7 @@ export function Relatorio({ dados: r, foto }: { dados: Dados; foto: Buffer | nul
   const doze = r.meses.slice(-12);
   const passados = r.meses.filter((m) => m.encerrado && m.total).reverse();
   const maiorQuantia = Math.max(1, ...r.valores.flatMap((v) => v.quantas));
-  const DISPUTAS = { total: ["Mais da própria meta", mostrarPorcento], dias: ["Guardou em mais dias", (n: number) => plural(n, "dia", "dias")], semanas: [r.placar.porMes ? "Mais meses seguidos" : "Mais semanas seguidas", (n: number) => (r.placar.porMes ? plural(n, "mês", "meses") : plural(n, "semana", "semanas"))], maiorDia: ["Maior parte num só dia", mostrarPorcento] } as const;
+  const DISPUTAS = { total: ["Mais da própria meta", mostrarPorcento], dias: ["Guardou em mais dias", (n: number) => plural(n, "dia", "dias")], semanas: ["Mais semanas seguidas", (n: number) => plural(n, "semana", "semanas")], maiorDia: ["Maior parte num só dia", mostrarPorcento] } as const;
   const registros = [...r.registros].reverse();
   const colunas = Array.from({ length: Math.ceil(registros.length / POR_COLUNA) }, (_, i) => registros.slice(i * POR_COLUNA, (i + 1) * POR_COLUNA));
   const folhas = Array.from({ length: Math.ceil(colunas.length / 2) }, (_, i) => colunas.slice(i * 2, i * 2 + 2));

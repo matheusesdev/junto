@@ -41,7 +41,7 @@ export async function mudarCor(usuarioId: number, cor: Cor | null): Promise<stri
 /** Tudo o que o Juntô tem de uma pessoa, e só dela. O que o par escreveu para ela não entra: é do par. */
 export async function dadosDaPessoa(usuarioId: number): Promise<Record<string, unknown>> {
   const um = async (sql: string) => (await banco().query(sql, [usuarioId])).rows;
-  const [conta, sessoes, aparelhos, cartelas, bolinhas, retiradas, rendimentos, conferencias, apostas, provocacoes, bilhetes, fotos, meses, trofeus, lembrete, objetivo, pessoais, convite, mensagens, dias, ritmos] = await Promise.all([
+  const [conta, sessoes, aparelhos, cartelas, bolinhas, retiradas, rendimentos, conferencias, apostas, provocacoes, bilhetes, fotos, meses, trofeus, lembrete, objetivo, pessoais, convite, mensagens, dias] = await Promise.all([
     um("select nome, sobrenome, email, login as usuario, cor, criado_em, visto_em, termos_versao, termos_em from usuarios where id = $1"),
     um("select expira_em from sessoes where usuario_id = $1 and expira_em > now() order by 1"),
     um("select a.endpoint as endereco from aparelhos a join sessoes s on s.token_hash = a.sessao_hash where s.usuario_id = $1"),
@@ -63,12 +63,11 @@ export async function dadosDaPessoa(usuarioId: number): Promise<Record<string, u
     um("select email, expira_em from convites where de = $1 and email is not null and expira_em > now()"),
     um("select m.tipo, m.nota, m.escolhas, m.texto, m.tela, m.aparelho, m.navegador, m.criada_em, coalesce((select json_agg(json_build_object('texto', r.texto, 'em', r.criada_em) order by r.id) from respostas r where r.mensagem_id = m.id), '[]') as respostas from mensagens m where m.usuario_id = $1 order by m.id"),
     um("select dia::text from presencas where usuario_id = $1 order by dia"),
-    um("select r.desde, r.ritmo from ritmos r join usuarios u on u.casal_id = r.casal_id where u.id = $1 order by 1"),
   ]);
   const soltar = (linhas: { l: unknown }[]) => linhas.map((x) => x.l);
   return {
     conta: conta[0], entradas_abertas: sessoes, aparelhos_com_avisos: aparelhos, cartelas, bolinhas_marcadas: bolinhas, retiradas, rendimentos: soltar(rendimentos), conferencias,
-    apostas, provocacoes_enviadas: provocacoes, bilhetes_escritos: bilhetes, fotos_do_caminho: fotos, meses_em_dupla: soltar(meses), trofeus: soltar(trofeus), lembrete: soltar(lembrete)[0] ?? null, meta_do_casal: objetivo[0] ?? null, metas_pessoais: pessoais, convite_enviado: convite[0] ?? null, mensagens_enviadas: mensagens, casal_guarda_por: ritmos, dias_de_uso: dias.map((d) => d.dia),
+    apostas, provocacoes_enviadas: provocacoes, bilhetes_escritos: bilhetes, fotos_do_caminho: fotos, meses_em_dupla: soltar(meses), trofeus: soltar(trofeus), lembrete: soltar(lembrete)[0] ?? null, meta_do_casal: objetivo[0] ?? null, metas_pessoais: pessoais, convite_enviado: convite[0] ?? null, mensagens_enviadas: mensagens, dias_de_uso: dias.map((d) => d.dia),
   };
 }
 
