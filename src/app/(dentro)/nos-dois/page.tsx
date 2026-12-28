@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Minus, Plus } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Avisos } from "@/componentes/Avisos";
 import { Caminho } from "@/componentes/Caminho";
 import { Documentos } from "@/componentes/Documento";
@@ -8,8 +9,8 @@ import { Conta } from "@/componentes/Conta";
 import { Convidar } from "@/componentes/Convite";
 import { Divisao } from "@/componentes/Divisao";
 import { Dinheiro } from "@/componentes/Dinheiro";
-import { Filtro, Indice } from "@/componentes/Indice";
-import { TabelaDeRegistros } from "@/componentes/Site";
+import { Filtro, Indice, type Item } from "@/componentes/Indice";
+import { diaCurto, TabelaDeRegistros } from "@/componentes/Site";
 import { Lembrete } from "@/componentes/Lembrete";
 import { Objetivo } from "@/componentes/Objetivo";
 import { Provocar } from "@/componentes/Provocar";
@@ -18,7 +19,7 @@ import { Seguranca } from "@/componentes/Seguranca";
 import { cartelaAtual, todasAsMarcas, ultimosRegistros } from "@/lib/cartelas";
 import { dadosDaConta } from "@/lib/contas";
 import { conviteDe } from "@/lib/convites";
-import { corDe } from "@/lib/cores";
+import { CORES, corDe } from "@/lib/cores";
 import { dadosProvocar, lembreteDe, minhasProvocacoes, objetivoAtual } from "@/lib/jogo";
 import { marcos } from "@/lib/caminho";
 import { bilhetes } from "@/lib/bilhetes";
@@ -40,6 +41,9 @@ const quando = new Intl.DateTimeFormat("pt-BR", {
 });
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** No computador aparece uma por vez, escolhida no menu ao lado. */
+const Parte = ({ nome, children }: { nome: Item["parte"]; children: ReactNode }) => <div className="cf-parte" data-parte={nome}>{children}</div>;
 
 /** De 5 em 5, para cima: é assim que as bolinhas somam. */
 function frasePorSemana(partes: [number, number], lado: number, par: string) {
@@ -79,15 +83,31 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
   const meses = [...new Set(tudo.map((l) => l.dia.slice(0, 7)))].map((m): [string, string] => [m, nomeDoMes(m)]);
   const filtradas = tudo.filter((l) => (!filtro.mes || l.dia.startsWith(filtro.mes)) && (!filtro.quem || l.lado === filtro.quem));
   const nomes: [string, string] = [nomeDe(1), nomeDe(2)];
-  const existe = (...l: [boolean, string, string][]) => l.filter(([sim]) => sim).map(([, id, nome]): [string, string] => [id, nome]);
+  const cheio = (c: (typeof cartelas)[number]) => (c ? `${Math.floor((c.bolinhas.reduce((a, b) => a + (b.marcada ? b.valor : 0), 0) / c.meta) * 100)}%` : "sem cartela");
+  const temAvisos = Boolean(process.env.VAPID_PUBLICA);
+  const cor = corDe(eu.cor);
+  const itens = (...l: (Item | false)[]) => l.filter((i): i is Item => i !== false);
   return (
     <>
       <Indice grupos={[
-        existe([!par, "convite", "Chamar o seu par"], [true, "objetivo", "Nossa meta"], [objetivo !== null, "divisao", "A parte de cada um"], [objetivo !== null, "caminho", "O caminho até lá"], [tudo.length > 0, "registros", "Registros"], [marcas.length > 0, "dinheiro", "Dinheiro de verdade"], [true, "cartelas", "As cartelas"]),
-        existe([Boolean(process.env.VAPID_PUBLICA), "avisos", "Avisos e lembrete"], [true, "cor", "Sua cor"], [true, "conta", "Sua conta"], [true, "relatorios", "Relatórios"]),
+        { nome: "Do casal", itens: itens(
+          !par && { parte: "convite", ancora: "convite", nome: "Chamar o seu par", estado: convite ? "Falta aceitar" : "Por e-mail ou link" },
+          { parte: "meta", ancora: "objetivo", nome: "Nossa meta", estado: objetivo ? `${Math.floor(Math.min(1, guardadoParaEle / objetivo.valor) * 100)}% de ${reais(objetivo.valor)}` : "Falta escolher" },
+          objetivo !== null && { parte: "trilha", ancora: "caminho", nome: "O caminho até lá", estado: `${Math.floor(Math.min(1, guardadoParaEle / objetivo.valor) * 4)} de 4 etapas` },
+          tudo.length > 0 && { parte: "historico", ancora: "registros", nome: "Registros", estado: `Último em ${diaCurto(tudo[0].dia)}` },
+          marcas.length > 0 && { parte: "pote", ancora: "dinheiro", nome: "Dinheiro de verdade", estado: `${reais(noPote)} no pote` },
+          { parte: "duas", ancora: "cartelas", nome: "As cartelas", estado: par ? `Você ${cheio(cartelas[eu.lado - 1])}, ${par.nome} ${cheio(cartelas[2 - eu.lado])}` : `Você ${cheio(cartelas[eu.lado - 1])}` },
+          { parte: "relatorio", ancora: "relatorios", nome: "Relatórios", estado: conta.email ? "PDF e planilha" : "E o código da sua senha" },
+        ) },
+        { nome: "Seus ajustes", itens: itens(
+          temAvisos && { parte: "lembretes", ancora: "avisos", nome: "Avisos e lembrete", estado: lembrete ? `${lembrete.tipo === "dia" ? "Todo dia" : lembrete.tipo === "semana" ? "Toda semana" : `Todo dia ${lembrete.dia}`}, às ${lembrete.hora}h` : "Sem lembrete" },
+          { parte: "cores", ancora: "cor", nome: "Sua cor", estado: cor ? CORES[cor].nome : "Padrão" },
+          { parte: "perfil", ancora: "conta", nome: "Sua conta", estado: [conta.nome, conta.sobrenome].filter(Boolean).join(" ") },
+        ) },
       ]} />
       <div className="cf-corpo">
-      {!par && <Convidar convite={convite} />}
+      {!par && <Parte nome="convite"><Convidar convite={convite} /></Parte>}
+      <Parte nome="meta">
       <Objetivo
         dupla={{ lado: eu.lado, par: par?.nome ?? null }}
         dados={objetivo && { nome: objetivo.nome, valor: objetivo.valor, foto: objetivo.foto, guardado: guardadoParaEle, prazo: objetivo.prazo?.ate ?? null }}
@@ -98,34 +118,37 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         previsao={objetivo && marcas.length > 0 ? fraseDaPrevisao(prever(marcas, objetivo.valor - guardadoParaEle, hoje), hoje, "vocês chegam lá") : null}
       />
       {objetivo && <Divisao dados={dadosDaDivisao(objetivo, marcas, mexeu, guardadoParaEle, eu.lado, par?.nome ?? null)} />}
+      </Parte>
       {objetivo && (
-        <Caminho
+        <Parte nome="trilha"><Caminho
           objetivo={{ nome: objetivo.nome, base: objetivo.base, valor: objetivo.valor, guardado: guardadoParaEle, fotos: fotos.filter((m) => m.base === objetivo.base).map(foto), cartas: cartas.filter((c) => c.base === objetivo.base).map(carta) }}
           par={par?.nome ?? null}
           anteriores={albuns(fotos.filter((m) => m.base < objetivo.base), cartas.filter((c) => c.base < objetivo.base)).map((a) => ({ base: a.base, objetivo: a.objetivo, fotos: a.fotos.map(foto), cartas: a.bilhetes.map(carta) }))}
-        />
+        /></Parte>
       )}
       {tudo.length > 0 && (
-        <section className="cf-so-site cf-bloco" id="registros">
+        <Parte nome="historico"><section className="cf-so-site cf-bloco" id="registros">
           <div className="cf-bloco-topo">
             <h2 className="ct-h2">Registros</h2>
             <Filtro mes={filtro.mes} quem={filtro.quem} meses={meses} nomes={nomes} />
             <a className="cf-link" href="/copia" download>Baixar planilha</a>
           </div>
-          <TabelaDeRegistros linhas={filtro.mes ? filtradas : filtradas.slice(0, 15)} nomes={nomes} />
-          {!filtro.mes && filtradas.length > 15 && <p className="ct-kpi-pe">São os 15 mais recentes. Escolha um mês para ver todos os dele.</p>}
-        </section>
+          <TabelaDeRegistros key={`${filtro.mes}${filtro.quem}`} linhas={filtro.mes ? filtradas : filtradas.slice(0, 15)} nomes={nomes} />
+          {filtro.mes
+            ? filtradas.length > 0 && <p className="ct-kpi-pe">{filtradas.length === 1 ? "1 registro" : `${filtradas.length} registros`} no mês, com {reais(somar(filtradas.filter((l) => l.tipo === "guardou")))} guardados.</p>
+            : filtradas.length > 15 && <p className="ct-kpi-pe">São os 15 mais recentes. Escolha um mês para ver todos os dele.</p>}
+        </section></Parte>
       )}
       {marcas.length > 0 && (
-        <Dinheiro
+        <Parte nome="pote"><Dinheiro
           saldo={noPote} guardado={juntos} retirado={somar(saidas)} quantas={saidas.length}
           rendeu={somar(rendeu)} quantosRendimentos={rendeu.length} rendimentos={rendeu.slice(-3).reverse().map((s) => ({ id: s.id, dono: s.lado, quem: nomeDe(s.lado), valor: s.valor, quando: dia(s.dia) }))}
           retiradas={saidas.slice(-5).reverse().map((s) => ({ id: s.id, dono: s.lado, quem: nomeDe(s.lado), valor: s.valor, motivo: s.motivo, quando: dia(s.dia) }))}
           ultima={ultima ? { quem: nomeDe(ultima.lado), valor: ultima.valor, esperado: ultima.esperado, quando: dia(ultima.dia), desteMes: ultima.dia.startsWith(hoje.slice(0, 7)) } : null}
           objetivo={objetivo && { nome: objetivo.nome, tevePassados: objetivo.base > 0 }}
-        />
+        /></Parte>
       )}
-      <ul className="cf-dupla" id="cartelas">
+      <Parte nome="duas"><ul className="cf-dupla" id="cartelas">
         {pessoas.map((p, i) => {
           if (!p || (p.id !== eu.id && !par)) return null;
           const c = cartelas[i];
@@ -152,13 +175,12 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
             </li>
           );
         })}
-      </ul>
+      </ul></Parte>
 
-      {process.env.VAPID_PUBLICA && <Avisos chave={process.env.VAPID_PUBLICA} par={par?.nome ?? "seu par"} />}
-      {process.env.VAPID_PUBLICA && <Lembrete atual={lembrete} />}
-      <SuaCor lado={eu.lado} minha={corDe(eu.cor)} doPar={corDe(par?.cor)} par={par?.nome ?? null} />
-      <Conta nome={conta.nome} sobrenome={conta.sobrenome} email={conta.email} dono={conta.dono} />
-      <Seguranca temCodigo={conta.email ? null : conta.temCodigo} copia={temCofre() ? { ultima: copia && dia(copia.dia) } : null} />
+      {temAvisos && <Parte nome="lembretes"><Avisos chave={process.env.VAPID_PUBLICA!} par={par?.nome ?? "seu par"} /><Lembrete atual={lembrete} /></Parte>}
+      <Parte nome="cores"><SuaCor lado={eu.lado} minha={cor} doPar={corDe(par?.cor)} par={par?.nome ?? null} /></Parte>
+      <Parte nome="perfil"><Conta nome={conta.nome} sobrenome={conta.sobrenome} email={conta.email} dono={conta.dono} /></Parte>
+      <Parte nome="relatorio"><Seguranca temCodigo={conta.email ? null : conta.temCodigo} copia={temCofre() ? { ultima: copia && dia(copia.dia) } : null} /></Parte>
       <section className="ct-cartao is-claro cf-so-fone">
       <h2 className="ct-h2">Últimos registros</h2>
       {linhas.length === 0 ? (

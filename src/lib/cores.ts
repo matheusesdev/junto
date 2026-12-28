@@ -2,7 +2,7 @@ import type { Lado } from "./contas";
 
 /** As cores que a pessoa pode escolher: matiz e, no claro e no escuro, luz e força (OKLCH).
  * Caramelo e tinta, as cores de quem não escolhe, ficam fora da lista para nunca repetirem a do par. */
-const CORES = {
+export const CORES = {
   rosa: { nome: "Rosa", matiz: 358, claro: [0.52, 0.19], escuro: [0.75, 0.15] },
   vermelho: { nome: "Vermelho", matiz: 25, claro: [0.45, 0.17], escuro: [0.71, 0.17] },
   roxo: { nome: "Roxo", matiz: 303, claro: [0.5, 0.18], escuro: [0.75, 0.14] },

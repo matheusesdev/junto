@@ -109,6 +109,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
       <Navegacao versao={agora} sozinho={!par} nome={eu.nome} />
       <RenovarAvisos />
       <div className="ct-meio">
+        <div className="cf-faixa cf-so-site" aria-hidden />
         <Topo />
         <Chave temPar={par !== null} />
         <SoDoCasal>

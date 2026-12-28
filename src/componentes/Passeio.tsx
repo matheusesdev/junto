@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { sair, terminarPasseio } from "@/app/acoes";
 import { falaDoTreino, jaFeito, podePular, roteiro, type Passo, type Situacao } from "@/lib/roteiro";
 import { Carinha } from "./Carinha";
+import { abrirParte } from "./partes";
 import { naTela, useLugar } from "./useLugar";
 import { AccessibleDialog } from "./easyui/AccessibleDialog";
 import { PressButton } from "./easyui/PressButton";
@@ -34,6 +35,7 @@ async function achar(seletor: string, vivo: () => boolean): Promise<Element | nu
   let antes = "";
   for (const fim = performance.now() + ESPERA; vivo() && performance.now() < fim; ) {
     const el = naTela(seletor);
+    if (!el) abrirParte(document.querySelector(seletor), true); // no computador, a parte pode estar fechada
     const r = el?.getBoundingClientRect();
     const agora = r && r.width > 0 ? `${r.left} ${r.width}` : "";
     if (agora && agora === antes) return el;

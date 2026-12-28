@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ChevronDown, CircleHelp, LayoutGrid, LogOut, MessageCircleWarning, SunMoon, Swords, Trophy, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { refazerPasseio, sair } from "@/app/acoes";
 import { Palavra, Pote } from "./Marca";
 import { useDeslizar } from "./useDeslizar";
@@ -163,11 +163,20 @@ function Voce({ nome, caminho }: { nome: string; caminho: string }) {
   );
 }
 
-function trocarTema() {
+function trocarTema(e: MouseEvent) {
   const raiz = document.documentElement;
-  raiz.dataset.tema = raiz.dataset.tema === "escuro" ? "claro" : "escuro";
+  const novo = raiz.dataset.tema === "escuro" ? "claro" : "escuro";
+  const mudar = () => { raiz.dataset.tema = novo; };
+  // No computador, o tema novo se abre a partir do botão, como a tinta na bolinha.
+  if (document.startViewTransition && matchMedia("(min-width: 1080px) and (prefers-reduced-motion: no-preference)").matches) {
+    const r = e.currentTarget.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    document.startViewTransition(mudar).ready.then(() => raiz.animate(
+      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px at ${x}px ${y}px)`] },
+      { duration: 480, easing: "cubic-bezier(.16, 1, .3, 1)", pseudoElement: "::view-transition-new(root)" },
+    )).catch(() => {});
+  } else mudar();
   try {
-    localStorage.setItem("ct-tema", raiz.dataset.tema);
+    localStorage.setItem("ct-tema", novo);
   } catch {
     // Sem armazenamento (navegação privada), o tema vale só até fechar a página.
   }

@@ -141,7 +141,7 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 
 ![A tela inicial no computador e no celular](docs/imagens/computador.jpg)
 
-No celular, o Juntô é um aplicativo. No computador, o mesmo endereço abre como um site: menu no alto, a meta em destaque ao lado do pote, a disputa do mês e os últimos registros à vista, gráfico mês a mês, tabela de registros com filtro e índice em Nós dois.
+No celular, o Juntô é um aplicativo. No computador, o mesmo endereço abre como um site: menu no alto, a meta em destaque ao lado do pote, a disputa do mês e os últimos registros à vista, gráfico mês a mês, tabela de registros com filtro e, em Nós dois, um menu que mostra como está cada parte e abre uma por vez.
 
 Pode ser instalado na tela de início e envia lembretes no dia e na hora que cada um escolher. Quem pede menos movimento no aparelho recebe uma versão quase parada, só com trocas de cor e opacidade.
 

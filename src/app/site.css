@@ -1,5 +1,5 @@
 /* A versão de computador: um site, com cabeçalho, página inteira, tabelas e rodapé. Abaixo de 1080px nada daqui vale, e o Juntô é o aplicativo de sempre. */
-.cf-lado, .cf-corpo { display: contents; }
+.cf-lado, .cf-corpo, .cf-parte { display: contents; }
 @media (max-width: 1079.98px) { .cf-so-site { display: none !important; } }
 
 @media (min-width: 1080px) {
@@ -14,6 +14,7 @@
   .cf-app .ct-marca { display: flex; align-items: center; margin: 0 12px 0 0; } .cf-app .ct-marca-selo { display: none; } .cf-app .ct-trilho .ct-marca > svg { width: 104px; height: 40px; }
   .cf-app .ct-trilho > a { position: relative; display: flex; align-items: center; width: auto; padding: 0; border-radius: 0; font-size: 15px; }
   .cf-app .ct-trilho a:hover { color: var(--ct-tinta); }
+  .cf-app .ct-trilho > a::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; background: var(--ct-neutro); transform: scaleX(0); transform-origin: 0 50%; transition: transform .25s cubic-bezier(.16, 1, .3, 1); } .cf-app .ct-trilho > a:not(.ativa):hover::after { transform: none; }
   .cf-app .ct-trilho .cf-icone { position: static; width: 0; height: 0; } .cf-app .ct-trilho .cf-icone svg { display: none; }
   .cf-app .ct-trilho .cf-icone i { inset: auto 0 -1px; height: 3px; border-radius: 0; z-index: 1; }
   .cf-app .ct-trilho .is-na-pessoal { color: var(--ct-apagado); } .cf-app .is-na-pessoal .cf-icone i { display: none; }
@@ -35,8 +36,11 @@
   .cf-voce div svg { color: var(--ct-apagado); }
 
   /* Página */
-  .cf-app > .ct-meio { display: flex; flex-direction: column; gap: 0; flex: 1; }
-  .cf-app main { padding: 44px var(--borda) 72px; gap: 44px; animation-name: cf-surge; }
+  .cf-app > .ct-meio { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 0; flex: 1; overflow-x: clip; }
+  /* A faixa do pote é uma só para o site inteiro: cresce no Início, encolhe para o placar no Ranking e recolhe nas outras telas */
+  .cf-faixa { position: absolute; inset: 0 0 auto; z-index: -1; height: 0; background: var(--ct-acento-suave); transition: height .5s cubic-bezier(.16, 1, .3, 1); }
+  .cf-faixa:has(~ main[data-tela="/"]) { height: 440px; } .cf-faixa:has(~ main[data-tela="/ranking"] > .cf-arena) { height: 320px; }
+  .cf-app main { padding: 44px var(--borda) 72px; gap: 44px; }
   @keyframes cf-surge { from { opacity: 0; } }
   .cf-app .ct-topo { padding: 44px var(--borda) 0; } .cf-app .ct-topo > :not(h1) { display: none; } .cf-app .ct-titulo { font-size: 52px; }
   .ct-topo:has(~ main:is([data-tela="/"], [data-tela="/ranking"])) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
@@ -49,7 +53,7 @@
 
   /* O pote abre o Início, de ponta a ponta. Nas outras telas ele sai */
   .cf-app .cf-juntos { display: none; }
-  .ct-meio:has(> main[data-tela="/"]) > .cf-juntos { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: 1fr auto auto 1fr; column-gap: 48px; align-items: start; height: 440px; padding: 0 var(--borda); border-radius: 0; background: var(--ct-acento-suave); box-shadow: none; overflow: hidden; }
+  .ct-meio:has(> main[data-tela="/"]) > .cf-juntos { display: grid; grid-template-columns: minmax(0, 1fr) 420px; grid-template-rows: 1fr auto auto 1fr; column-gap: 48px; align-items: start; height: 440px; padding: 0 var(--borda); border-radius: 0; background: none; box-shadow: none; overflow: hidden; animation: cf-surge .4s; }
   .cf-app .cf-juntos-pe { display: contents; } .cf-juntos-pe > :not(.cf-abertura) { display: none; }
   .cf-abertura { grid-column: 1; grid-row: 2; }
   .cf-abertura-de { font-weight: 600; }
@@ -64,7 +68,7 @@
   .cf-app .cf-pote, .cf-app .is-grande .cf-pote { grid-column: 2; grid-row: 1 / 5; align-self: stretch; height: auto; } .cf-app .cf-pote canvas { left: -4%; top: 0; width: 108%; height: 108%; } .cf-app .cf-pote svg, .cf-app .cf-pote::before, .cf-app .cf-pote-dica { display: none; }
   .cf-app .is-grande .cf-soma { grid-column: 1; text-align: left; }
   .ct-meio:has(> main[data-tela="/"]) > .cf-juntos.is-sem-pote { grid-template-columns: minmax(0, 1fr); }
-  .cf-app .cf-pilula { top: 84px; }
+  .cf-app .cf-pilula { top: 84px; } .ct-meio:not(:has(> main[data-tela="/"])) > .cf-pilula { display: none; }
 
   /* Início: a cartela e o gráfico de um lado, a disputa e os registros do outro */
   .cf-app main[data-tela="/"]:has(> .cf-corpo) { grid-template-columns: minmax(0, 1fr) 372px; gap: 0 64px; align-items: start; }
@@ -84,6 +88,19 @@
   .cf-duelo-curto { display: grid; grid-template-columns: 1fr 1fr; text-align: center; padding-bottom: 14px; border-bottom: 1px solid var(--ct-linha); }
   .cf-duelo-curto b { display: block; font: 400 60px/1.1 var(--ct-mono); color: var(--pessoa); } .cf-duelo-curto span { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow-wrap: anywhere; } .cf-duelo-curto svg { width: 18px; height: 18px; color: var(--pessoa); }
 
+  /* As peças conversam: apontar uma pessoa apaga a outra na disputa, no gráfico e nos registros */
+  main[data-tela="/"] :is(.cf-duelo-curto > div, .cf-meses-barras i, .cf-legenda .cf-ponto, .cf-tabela tr) { transition: opacity .2s; }
+  main[data-tela="/"]:has(:is(.cf-duelo-curto, .cf-legenda) > .p1:hover) :is(.cf-duelo-curto > .p2, .cf-meses-barras .p2, .cf-legenda .p2, .cf-tabela tr:has(.p2)),
+  main[data-tela="/"]:has(:is(.cf-duelo-curto, .cf-legenda) > .p2:hover) :is(.cf-duelo-curto > .p1, .cf-meses-barras .p1, .cf-legenda .p1, .cf-tabela tr:has(.p1)) { opacity: .18; transition-delay: .08s; }
+  /* Apontar um valor mostra onde estão as bolinhas dele, e apontar uma bolinha mostra até onde ela leva a barra */
+  #cartela:has(.cf-filtros > :nth-child(1):hover) .cf-bola:not([data-v="5"]),
+  #cartela:has(.cf-filtros > :nth-child(2):hover) .cf-bola:not([data-v="10"]),
+  #cartela:has(.cf-filtros > :nth-child(3):hover) .cf-bola:not([data-v="20"]),
+  #cartela:has(.cf-filtros > :nth-child(4):hover) .cf-bola:not([data-v="50"]),
+  #cartela:has(.cf-filtros > :nth-child(5):hover) .cf-bola:not([data-v="100"]) { opacity: .2; transition-delay: .08s; }
+  .cf-app #cartela > .cf-barra { position: relative; } .cf-app #cartela > .cf-barra > i { position: relative; z-index: 1; }
+  #cartela > .cf-barra::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: color-mix(in srgb, var(--ct-acento) 45%, var(--ct-celula)); transform: translateX(calc((var(--ensaio, 0) - 1) * 100%)); transition: transform .25s cubic-bezier(.16, 1, .3, 1); }
+
   /* Botões com cara de site */
   .cf-app main button.h-13 { height: 46px; border-radius: 8px; padding-inline: 20px; font-size: 15px; }
   .cf-app main :is(.cf-foto-escolher, .cf-baixar) { min-height: 44px; border-radius: 8px; font-size: 15px; }
@@ -94,25 +111,40 @@
   .cf-tabela :is(th, td):last-child { padding-right: 0; text-align: right; white-space: nowrap; }
   .cf-tabela tbody tr:hover { background: var(--ct-papel); }
   .cf-ponto { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; } .cf-ponto::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--pessoa); }
-  .cf-filtro { display: flex; gap: 8px; }
-  .cf-app .cf-filtro select { min-height: 44px; padding: 0 12px; border: 1px solid var(--ct-linha); border-radius: 8px; background: var(--ct-papel-2); font-size: 15px; cursor: pointer; }
+  .cf-filtro { display: flex; flex-wrap: wrap; gap: 12px; }
+  .cf-app .cf-filtro select { min-height: 44px; padding: 0 12px; border: 1px solid var(--ct-linha); border-radius: 8px; background: var(--ct-papel-2); font-size: 15px; cursor: pointer; } .cf-app .cf-filtro select:hover { border-color: var(--ct-neutro); }
+  .cf-filtro > div { display: flex; padding: 3px; border-radius: 10px; background: var(--ct-celula); }
+  .cf-filtro button { position: relative; isolation: isolate; min-height: 38px; max-width: 150px; padding: 0 14px; border: 0; background: none; color: var(--ct-apagado); font-size: 15px; font-weight: 600; cursor: pointer; transition: color .2s; } .cf-filtro button span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cf-filtro button:hover { color: var(--ct-tinta); } .cf-filtro [aria-pressed="true"] { color: var(--ct-tinta); } .cf-filtro [aria-pressed="true"]:is(.p1, .p2) { color: var(--ct-papel-2); }
+  .cf-filtro button i { position: absolute; inset: 0; z-index: -1; border-radius: 8px; background: var(--ct-papel-2); } .cf-filtro :is(.p1, .p2) i { background: var(--pessoa); }
+  #registros .cf-bloco-topo { flex-wrap: wrap; gap: 12px 20px; margin-bottom: 12px; } #registros .cf-bloco-topo > .cf-link { white-space: nowrap; }
+  #registros .cf-tabela { transition: opacity .2s; } #registros .cf-tabela tbody { animation: cf-surge .3s; } #registros:has([data-lendo]) .cf-tabela { opacity: .45; }
 
   /* Mês a mês */
   .cf-legenda { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; }
   .cf-meses { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); text-align: center; font-size: 14px; }
-  .cf-meses div { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 220px; padding-top: 24px; margin-bottom: 8px; border-bottom: 1px solid var(--ct-neutro); }
-  .cf-meses li:hover div { background: var(--ct-papel); }
+  .cf-meses a { display: block; border-radius: 8px; color: inherit; text-decoration: none; transition: opacity .2s; } .cf-meses:hover a:not(:hover) { opacity: .45; } .cf-meses a:hover .cf-meses-nome { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .cf-meses-barras { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 220px; padding-top: 24px; margin-bottom: 8px; border-bottom: 1px solid var(--ct-neutro); }
   .cf-meses i { position: relative; width: min(24px, 40%); height: calc(var(--alto) * 100%); border-radius: 4px 4px 0 0; background: var(--pessoa); font-style: normal; animation: cf-cresce .5s cubic-bezier(.23, 1, .32, 1) backwards; } .cf-meses i span { position: absolute; bottom: calc(100% + 3px); left: 50%; translate: -50%; font: 400 12px var(--ct-mono); color: var(--ct-apagado); }
   .cf-meses i:first-child:not(:only-child) span { left: auto; right: 0; translate: 0; } .cf-meses i:last-child:not(:only-child) span { left: 0; translate: 0; }
   @keyframes cf-cresce { from { height: 0; } }
 
   /* Nós dois: índice de um lado, tudo na ordem do outro */
-  .cf-app main[data-tela="/nos-dois"] { grid-template-columns: 210px minmax(0, 1fr); column-gap: 64px; align-items: start; padding-top: 32px; }
-  .cf-indice { position: sticky; top: 104px; border-right: 1px solid var(--ct-linha); }
-  .cf-indice ul + ul { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ct-linha); }
-  .cf-indice a { display: flex; align-items: center; min-height: 42px; margin-right: -1px; padding-right: 12px; border-right: 3px solid transparent; color: var(--ct-apagado); font-weight: 600; text-decoration: none; transition: color .15s, border-color .15s; } .cf-indice a:hover { color: var(--ct-tinta); } .cf-indice [aria-current] { color: var(--ct-tinta); border-color: var(--ct-acento); }
-  .cf-app main[data-tela="/nos-dois"] > .cf-corpo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 48px; align-items: start; min-width: 0; }
-  main[data-tela="/nos-dois"] > .cf-corpo > :not(#avisos, #avisos + *, #cor, #conta, #relatorios) { grid-column: 1 / -1; } .cf-app .cf-corpo > #conta { grid-row: span 2; }
+  .cf-app main[data-tela="/nos-dois"] { grid-template-columns: 272px minmax(0, 1fr); column-gap: 56px; align-items: start; padding-top: 32px; }
+  .cf-indice { position: sticky; top: 88px; display: grid; gap: 18px; max-height: calc(100dvh - 100px); margin-left: -12px; padding: 4px 4px 12px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .cf-indice p { padding: 0 12px 6px; font-size: 14px; color: var(--ct-apagado); }
+  .cf-indice a { position: relative; isolation: isolate; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border-radius: 14px; color: var(--ct-tinta); text-decoration: none; }
+  .cf-indice a > i { position: absolute; inset: 0; z-index: -1; border-radius: 14px; background: var(--ct-acento-suave); }
+  /* O fundo que desliza passa por baixo dos outros itens */
+  .cf-indice a:not([aria-current]), .cf-filtro button[aria-pressed="false"] { z-index: 1; }
+  .cf-indice b { display: block; font-weight: 600; line-height: 1.3; } .cf-indice small { display: block; overflow: hidden; font-size: 13.5px; line-height: 1.35; color: var(--ct-apagado); text-overflow: ellipsis; white-space: nowrap; } .cf-indice [aria-current] small { color: inherit; }
+  .cf-indice .cf-bola { width: 40px; color: var(--ct-apagado); transition: border-color .2s, color .2s; } .cf-indice .cf-bola.cheia { color: var(--ct-papel-2); } .cf-indice .cf-bola svg { width: 19px; height: 19px; transition: transform .25s cubic-bezier(.16, 1, .3, 1); }
+  .cf-indice a:hover .cf-bola:not(.cheia) { border-color: var(--ct-acento); color: var(--ct-acento); } .cf-indice a:hover .cf-bola svg { transform: scale(1.16); } .cf-indice a:active .cf-bola svg { transform: scale(.86); }
+  .cf-corpo > .cf-parte { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 48px; align-items: start; min-width: 0; }
+  /* Sem nada aberto ainda (antes de o código carregar), vale a do endereço ou a primeira */
+  .cf-corpo > .cf-parte:is([data-aberta], .cf-corpo:not(:has([data-aberta])) > :has(:target), .cf-corpo:not(:has([data-aberta], :target)) > :first-child) { display: grid; }
+  .cf-parte > * { grid-column: 1 / -1; } .cf-parte > :is(#avisos, #avisos + *) { grid-column: auto; } .cf-app .cf-parte > :is(#conta, #relatorios, #cor, #convite) { max-width: 640px; }
+  .cf-app .cf-parte > [id]:first-child { scroll-margin-top: 400px; }
   .cf-app main .cf-objetivo { overflow: visible; } .cf-app .cf-objetivo:has(> .cf-objetivo-foto) { position: relative; align-content: center; min-height: 310px; padding-left: calc(53% + 44px); } .cf-app .cf-objetivo > .cf-objetivo-foto { position: absolute; inset: 0 auto 0 0; width: 53%; height: 100%; margin: 0; border-radius: 10px; }
   .cf-app main .cf-objetivo > .ct-h2 { font-size: 38px; }
   .cf-app .cf-partes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; }
@@ -132,7 +164,7 @@
   .cf-app main[data-tela="/ranking"] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 52px 44px; align-items: start; }
   main[data-tela="/ranking"] > :is(:not(section), .cf-arena, .cf-larga) { grid-column: 1 / -1; }
   main[data-tela="/ranking"] > section:not(.cf-arena, .cf-larga) { order: 2; } main[data-tela="/ranking"] > :has([role="tab"]) { margin-bottom: -28px; }
-  .cf-app main .cf-arena { order: -1; border: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr); grid-template-rows: 1fr repeat(3, auto) 1fr; min-height: 320px; margin-top: -44px; background: var(--ct-acento-suave); box-shadow: 0 0 0 100vmax var(--ct-acento-suave); clip-path: inset(0 -100vmax); text-align: center; }
+  .cf-app main .cf-arena { order: -1; border: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr); grid-template-rows: 1fr repeat(3, auto) 1fr; height: 320px; margin-top: -44px; background: none; text-align: center; }
   .cf-arena > * { grid-column: 2; margin: 0; } .cf-arena > .ct-h2 { grid-row: 2; margin: 0 0 6px !important; } .cf-arena > .text-lg { grid-row: 3; } .cf-arena > :is(.mt-2, .mt-5) { grid-row: 4; margin-top: 16px; }
   .cf-arena .cf-pontos { display: contents; } .cf-arena .cf-pontos > div { grid-row: 1 / -1; align-self: center; display: flex; align-items: center; gap: 14px; border: 0; text-align: left; overflow-wrap: anywhere; font: 600 34px/1.1 var(--ct-titulo); text-transform: uppercase; }
   .cf-arena .cf-pontos > .p1 { grid-column: 1; flex-direction: row; } .cf-arena .cf-pontos > .p2 { grid-column: 3; flex-direction: row-reverse; text-align: right; } .cf-arena .cf-pontos b { order: 3; margin-inline-start: auto; font-size: 190px; line-height: 1; } .cf-arena .cf-pontos > .p2 b { margin-inline: 0 auto; }
@@ -150,9 +182,12 @@
   .cf-app main[data-tela="/trofeus"] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 52px 64px; align-items: start; }
   .cf-app main[data-tela="/minha-meta"] { padding-top: 32px; }
   .cf-pessoal-tela:has(#cartela) { grid-template-columns: 372px minmax(0, 1fr); gap: 44px 64px; align-items: start; } .cf-pessoal-tela:has(#cartela) > :not(#cartela, .cf-pilha:first-child) { grid-column: 1 / -1; }
+  .cf-prateleira button > :first-child { transition: transform .25s cubic-bezier(.16, 1, .3, 1); } .cf-prateleira button:hover > :first-child { transform: translateY(-5px); }
+  .cf-confronto > li:not(.cf-confronto-topo) { transition: background .15s; } .cf-confronto > li:not(.cf-confronto-topo):hover { background: var(--ct-papel); }
   .cf-app .cf-pessoal-tela .ct-aviso { max-width: 760px; }
 
   .cf-rodape { display: flex; align-items: center; gap: 32px; min-height: 84px; padding: 0 var(--borda); border-top: 1px solid var(--ct-linha); background: var(--ct-papel); color: var(--ct-apagado); font-size: 14px; }
   .cf-rodape svg { width: 74px; height: 28px; margin-right: auto; } .cf-rodape a { display: flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: 4px; } .cf-rodape a:not(:hover) { text-decoration: none; }
 }
-@media (min-width: 1080px) and (prefers-reduced-motion: reduce) { .cf-voce > div, .cf-meses i, .cf-app main { animation: none; } }
+@media (min-width: 1080px) and (prefers-reduced-motion: reduce) { .cf-voce > div, .cf-meses i { animation: none; } .cf-faixa, .cf-app .ct-trilho > a::after, #cartela > .cf-barra::after, .cf-indice svg, .cf-prateleira button > :first-child { transition: none; } }
+@media (min-width: 1080px) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; } }

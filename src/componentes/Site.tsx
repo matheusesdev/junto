@@ -86,9 +86,10 @@ export function MesAMes({ meses, nomes, sozinho }: { meses: ReturnType<typeof me
       <ol className="cf-meses">
         {meses.map((m) => (
           <li key={m.mes} title={lados.map((l) => `${nomes[l - 1]}: ${reais(m.valores[l - 1])}`).join("\n")}>
-            <div aria-hidden>{lados.map((l) => <i key={l} className={`p${l}`} style={{ "--alto": m.valores[l - 1] / maior } as CSSProperties}><span>{m.valores[l - 1].toLocaleString("pt-BR")}</span></i>)}</div>
-            <span aria-hidden>{nomeDoMes(m.mes).split(" ")[0]}</span>
-            <span className="ct-oculto">{nomeDoMes(m.mes)}: {lados.map((l) => `${nomes[l - 1]}, ${reais(m.valores[l - 1])}`).join("; ")}</span>
+            <Link href={`/nos-dois?mes=${m.mes}#registros`} aria-label={`Ver os registros de ${nomeDoMes(m.mes)}. ${lados.map((l) => `${nomes[l - 1]}, ${reais(m.valores[l - 1])}`).join("; ")}`}>
+            <span className="cf-meses-barras" aria-hidden>{lados.map((l) => <i key={l} className={`p${l}`} style={{ "--alto": m.valores[l - 1] / maior } as CSSProperties}><span>{m.valores[l - 1].toLocaleString("pt-BR")}</span></i>)}</span>
+            <span className="cf-meses-nome" aria-hidden>{nomeDoMes(m.mes).split(" ")[0]}</span>
+            </Link>
           </li>
         ))}
       </ol>
