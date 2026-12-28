@@ -7,8 +7,8 @@ export function OutraConta({ nome }: { nome: string }) {
   return (
     <form className="pn-abrir" action={entrarComOutra}>
       <span className="pn-cadeado"><UserRoundX aria-hidden /></span>
-      <h1>Esta não é a conta do dono</h1>
-      <p>Neste aparelho, o Juntô está aberto na conta de {nome}. O painel só abre na conta de quem cuida do Juntô.</p>
+      <h1>Esta conta não tem acesso</h1>
+      <p>Neste aparelho, o Juntô está aberto na conta de {nome}. O painel é restrito a quem cuida do Juntô.</p>
       <button className="pn-forte" type="submit">Entrar com outra conta</button>
       <Link href="/">Voltar para o Juntô</Link>
     </form>

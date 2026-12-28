@@ -61,7 +61,7 @@ export default async function Moldura({ children }: { children: ReactNode }) {
           </div>
           <div className="pn-eu">
             <span className="pn-rosto">{iniciais(dono.nome)}</span>
-            <p><b>{dono.nome}</b><small>Dono</small></p>
+            <p><b>{dono.nome}</b><small>Cuida do Juntô</small></p>
             <form action={trancarPainel}><button type="submit">Trancar</button></form>
           </div>
         </aside>
