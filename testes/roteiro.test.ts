@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { falaDoTreino, jaFeito, podePular, roteiro, type Situacao } from "../src/lib/roteiro";
+import { falaDoTreino, jaFeito, podePular, retomar, roteiro, type Situacao } from "../src/lib/roteiro";
 
 const nova: Situacao = { eu: "Eva", par: null, convidou: false, objetivo: null, proposta: false, temCartela: false, temMarcas: false };
 const chaves = (s: Situacao) => roteiro(s).map((p) => p.chave);
@@ -23,6 +23,19 @@ describe("passeio guiado", () => {
   });
   test("cada passo sem botão pede algo que a tela consegue concluir", () => {
     for (const p of roteiro(nova)) if (p.botao === null) expect(jaFeito(p.chave, { ...nova, objetivo: { nome: "x", valor: 100 }, temCartela: true })).toBe(true);
+  });
+  test("passo de digitar nunca aponta para a página: o teclado do iPhone moveria o alvo", () => {
+    const digita = roteiro(nova).filter((p) => p.campo);
+    expect(digita.map((p) => p.campo)).toEqual(["nome", "valor", "cartela"]);
+    for (const p of digita) expect(p.alvo).toBeUndefined();
+  });
+  test("recarregar no meio da meta volta ao nome, porque o que estava escrito se perdeu", () => {
+    const passos = roteiro(nova);
+    for (const c of ["nome", "valor", "divisao", "salvar"]) expect(retomar(c, passos)).toBe("nome");
+    expect(retomar("pote", passos)).toBe("pote");
+    expect(retomar("fim", passos)).toBe("fim");
+    expect(retomar(null, passos)).toBe("oi");
+    expect(retomar("nao-existe", passos)).toBe("oi");
   });
   test("treino diz quanto falta e quanto passou", () => {
     expect(falaDoTreino(20, 35)).toContain("15");

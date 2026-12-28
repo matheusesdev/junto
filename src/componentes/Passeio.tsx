@@ -2,13 +2,15 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { sair, terminarPasseio } from "@/app/acoes";
-import { falaDoTreino, jaFeito, podePular, roteiro, type Passo, type Situacao } from "@/lib/roteiro";
+import { falaDoTreino, jaFeito, podePular, retomar, roteiro, type Passo, type Situacao } from "@/lib/roteiro";
+import { milhar, validarMeta } from "@/lib/regras";
 import { Carinha } from "./Carinha";
 import { abrirParte } from "./partes";
 import { naTela, useLugar } from "./useLugar";
+import { useReais } from "./useReais";
 import { AccessibleDialog } from "./easyui/AccessibleDialog";
 import { PressButton } from "./easyui/PressButton";
 
@@ -21,12 +23,15 @@ const lembrar = (chave: string | null) => {
 };
 const lembrado = () => { try { return sessionStorage.getItem(ONDE); } catch { return null; } };
 
-const numero = (seletor: string) => Number(document.querySelector<HTMLInputElement>(seletor)?.value.replace(/\D/g, "") ?? 0);
+/** O campo da página que cada passo preenche. */
+const CAMPOS = { nome: "#obj-nome", valor: "#obj-valor", cartela: "#meta" };
+const daPagina = (campo: NonNullable<Passo["campo"]>) => document.querySelector<HTMLInputElement>(CAMPOS[campo]);
+const numero = (campo: NonNullable<Passo["campo"]>) => Number(daPagina(campo)?.value.replace(/\D/g, "") ?? 0);
 /** Confere o campo do passo antes de seguir. */
 function problema(campo: Passo["campo"]): string | null {
-  if (campo === "nome" && !document.querySelector<HTMLInputElement>("#obj-nome")?.value.trim()) return "Dê um nome à meta para continuar.";
-  if (campo === "valor" && numero("#obj-valor") < 100) return "Coloque um valor de pelo menos R$ 100.";
-  if (campo === "cartela" && !numero("#meta")) return "Escolha um valor para a sua cartela.";
+  if (campo === "nome" && !daPagina("nome")?.value.trim()) return "Dê um nome à meta para continuar.";
+  if (campo === "valor" && numero("valor") < 100) return "Coloque um valor de pelo menos R$ 100.";
+  if (campo === "cartela") return numero("cartela") ? validarMeta(numero("cartela")) : "Escolha um valor para a sua cartela.";
   return null;
 }
 
@@ -45,8 +50,43 @@ async function achar(seletor: string, vivo: () => boolean): Promise<Element | nu
   return null;
 }
 
-const CAMPOS = { nome: "#obj-nome", valor: "#obj-valor", cartela: "#meta" };
-const digitando = () => "digitando" in document.documentElement.dataset;
+/** O campo do passo, dentro do cartão. Tudo o que se digita aqui vai para o campo da página, que é quem salva.
+ * É sempre o mesmo elemento: de um passo para o outro, o teclado continua aberto. */
+function Campo({ qual, erro, mexeu }: { qual: NonNullable<Passo["campo"]>; erro: boolean; mexeu: () => void }) {
+  const [nome, setNome] = useState("");
+  const { valor, setValor, texto, campo, digitar } = useReais(null);
+  const [lido, setLido] = useState<string | null>(null); // só copia para a página depois de ler o que já estava lá
+  const escrito = qual === "nome" ? nome : texto;
+  useLayoutEffect(() => {
+    if (qual === "nome") setNome(daPagina("nome")?.value ?? "");
+    else setValor(numero(qual) || null);
+    setLido(qual);
+    // No celular, quem abre o teclado é o toque da pessoa.
+    if (!matchMedia("(pointer: coarse)").matches) campo.current?.focus({ preventScroll: true });
+  }, [qual, campo, setValor]);
+  useEffect(() => {
+    const el = daPagina(qual);
+    if (lido !== qual || !el || el.value === escrito) return;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, escrito);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [lido, qual, escrito, valor]);
+  return (
+    <div className="cf-entrada">
+      {qual !== "nome" && <span aria-hidden>R$</span>}
+      <input ref={campo} id="passeio-campo" aria-labelledby="passeio-titulo" aria-describedby="passeio-texto" aria-invalid={erro || undefined} autoComplete="off" autoCapitalize="sentences" enterKeyHint="next"
+        inputMode={qual === "nome" ? "text" : "numeric"} maxLength={qual === "nome" ? 40 : undefined} placeholder={qual === "nome" ? "Viagem para a praia" : milhar(qual === "valor" ? 8000 : 1000)}
+        value={escrito} onChange={(e) => { mexeu(); if (qual === "nome") setNome(e.target.value); else digitar(e); }} />
+    </div>
+  );
+}
+
+/** Espera o teclado do celular terminar de fechar: até lá, as medidas da tela não valem. */
+async function semTeclado() {
+  const vv = window.visualViewport;
+  if (!vv || !matchMedia("(pointer: coarse)").matches || vv.scale > 1.05) return;
+  const cheia = document.documentElement.clientHeight;
+  for (const fim = performance.now() + 900; cheia - vv.height > 140 && performance.now() < fim; ) await new Promise((f) => setTimeout(f, 60));
+}
 
 function Treino({ resolvido, acertou }: { resolvido: boolean; acertou: () => void }) {
   const [marcadas, setMarcadas] = useState<number[]>([]);
@@ -113,7 +153,9 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
 
   const i = passos.findIndex((p) => p.chave === onde);
   const passo = i < 0 ? null : passos[i];
-  useLugar(luz, balao, passo && visto === passo.chave ? passo : null);
+  // Entre dois passos de digitar, o cartão não sai da tela: se saísse, o teclado fecharia.
+  const pronto = passo !== null && (visto === passo.chave || Boolean(passo.campo && passos.find((p) => p.chave === visto)?.campo));
+  useLugar(luz, balao, pronto && !passo.campo ? passo : null);
 
   const ir = useCallback((chave: string) => { setErro(null); lembrar(chave); setOnde(chave); }, []);
   /** O próximo passo que ainda faz sentido, para a frente ou para trás. */
@@ -124,29 +166,28 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
   const seguir = useCallback((de: number) => ir(vizinho(de, 1) ?? "fim"), [ir, vizinho]);
 
   useEffect(() => {
-    const antes = lembrado();
-    setOnde(antes === "fim" || passos.some((p) => p.chave === antes) ? antes : "oi");
+    setOnde(retomar(lembrado(), passos));
     // Enquanto o passeio está aberto, mascote, surpresas e troféus esperam (ver ocupado.ts).
     document.documentElement.dataset.passeio = "sim";
-    return () => { delete document.documentElement.dataset.passeio; delete document.documentElement.dataset.digitando; };
+    return () => { delete document.documentElement.dataset.passeio; };
   }, [passos]);
 
   // A pessoa fez o que o passo pedia, ou o par fez antes dela.
   useEffect(() => { if (passo && jaFeito(passo.chave, situacao)) seguir(i); }, [passo, situacao, i, seguir]);
 
   useEffect(() => {
-    if (!passo) { delete document.documentElement.dataset.digitando; return; }
+    if (!passo) return;
     if (caminho !== passo.tela) { router.push(passo.tela); return; }
     let vivo = true;
     (async () => {
-      const alvo = passo.alvo ? await achar(passo.alvo, () => vivo) : null;
+      const seletor = passo.campo ? CAMPOS[passo.campo] : passo.alvo;
+      if (!passo.campo) await semTeclado();
+      const alvo = seletor ? await achar(seletor, () => vivo) : null;
       if (!vivo) return;
-      if (passo.alvo && !alvo) return seguir(i); // a parte não existe para esta pessoa
+      if (seletor && !alvo) return seguir(i); // a parte não existe para esta pessoa
       setVisto(passo.chave);
-      // Com o teclado aberto, o próximo campo já recebe o toque: fechar e abrir de novo faria a tela pular.
-      const campo = digitando() && passo.campo ? document.querySelector<HTMLInputElement>(CAMPOS[passo.campo]) : null;
-      if (campo) campo.focus({ preventScroll: true });
-      else setTimeout(() => { if (vivo && !document.activeElement?.matches("input")) titulo.current?.focus({ preventScroll: true }); }, 60);
+      if (passo.campo) document.documentElement.dataset.passeio = "preso";
+      setTimeout(() => { if (vivo && !document.activeElement?.matches(".cf-balao input")) titulo.current?.focus({ preventScroll: true }); }, 60);
     })();
     return () => { vivo = false; };
     // `seguir` muda a cada atualização da tela; só o passo e a tela movem o guia.
@@ -173,7 +214,7 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
     const p = problema(passo.campo);
     if (p) return setErro(p);
     const proximo = passos.find((x) => x.chave === vizinho(i, 1));
-    if (!(digitando() && proximo?.campo)) (document.activeElement as HTMLElement | null)?.blur();
+    if (!proximo?.campo) (document.activeElement as HTMLElement | null)?.blur();
     seguir(i);
   }, [passo, passos, i, seguir, vizinho]);
 
@@ -224,14 +265,15 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
   return createPortal(
     <div className="cf-guia">
       <div className="cf-luz" ref={luz} aria-hidden />
-      {visto === passo.chave && <div className="cf-balao" ref={balao} key={passo.chave} role="dialog" aria-label={passo.titulo}><div className="cf-balao-corpo">
+      {pronto && <div className={passo.campo ? "cf-balao cf-ficha" : "cf-balao"} ref={balao} key={passo.campo ? "ficha" : passo.chave} role="dialog" aria-label={passo.titulo}><div className="cf-balao-corpo">
       <span className="cf-balao-cara" aria-hidden><Carinha humor={passo.treino && treinou ? "feliz" : passo.humor ?? "pedindo"} /></span>
-      <h2 ref={titulo} tabIndex={-1}>{passo.titulo}</h2>
-      <p>{passo.texto}</p>
+      <h2 ref={titulo} id="passeio-titulo" tabIndex={-1}>{passo.titulo}</h2>
+      {passo.campo && <Campo qual={passo.campo} erro={erro !== null} mexeu={() => setErro(null)} />}
+      <p id="passeio-texto">{passo.texto}</p>
       {passo.treino && <Treino resolvido={treinou} acertou={() => setTreinou(true)} />}
       {erro && <p className="cf-erro" role="alert">{erro}</p>}
       <div className="cf-balao-pe">
-        {volta && <button type="button" className="cf-link" onClick={() => ir(volta)}>Voltar</button>}
+        {volta && <button type="button" className="cf-link" onMouseDown={(e) => { if (passo.campo) e.preventDefault(); }} onClick={() => ir(volta)}>Voltar</button>}
         {passo.botao !== null && <PressButton size="md" className="cf-balao-seguir" disabled={travado} onMouseDown={(e) => e.preventDefault() /* o campo não perde o teclado */} onClick={avancar}>{passo.botao ?? "Continuar"}</PressButton>}
       </div>
       <div className="cf-balao-fim">

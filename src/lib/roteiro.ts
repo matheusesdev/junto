@@ -16,7 +16,7 @@ export type Passo = {
   titulo: string; texto: string;
   /** Texto do botão de seguir. Nulo: só segue quando a pessoa fizer o que o passo pede. */
   botao?: string | null;
-  /** O campo que precisa estar preenchido para seguir. */
+  /** A pessoa digita algo: o campo vem no próprio cartão, no alto da tela, longe do teclado. O valor vai para o formulário da página. */
   campo?: "nome" | "valor" | "cartela";
   /** A pessoa pode mexer no que está destacado. */
   mexe?: boolean;
@@ -33,6 +33,10 @@ const CARTELA = ["cartela", "montar"];
 export const jaFeito = (chave: string, s: Situacao): boolean =>
   META.includes(chave) ? s.objetivo !== null : CARTELA.includes(chave) ? s.temCartela : chave === "proposta" ? !s.proposta : false;
 
+/** Onde retomar depois de recarregar. O que estava escrito na meta se perdeu com a página: volta ao primeiro campo, em vez de chegar ao Salvar sem nome. */
+export const retomar = (antes: string | null, passos: Passo[]): string =>
+  antes === "fim" ? antes : !passos.some((p) => p.chave === antes) ? "oi" : META.includes(antes!) ? META[0] : antes!;
+
 /** Só quem já tem o básico pode pular: sem meta e sem cartela, o Juntô não tem o que mostrar. */
 export const podePular = (s: Situacao): boolean => s.temCartela;
 
@@ -44,13 +48,13 @@ export function roteiro(s: Situacao): Passo[] {
       { chave: "meta", tela: "/", alvo: ".cf-rumo, .cf-abertura", titulo: `A meta de vocês: ${s.objetivo.nome}`, texto: `Ela custa ${reais(s.objetivo.valor)}. Tudo o que você e ${par} guardarem enche esta barra.`, humor: "feliz" as const },
       s.proposta && { chave: "proposta", tela: "/", alvo: ".cf-proposta", titulo: `${s.par} sugeriu uma divisão`, texto: "Veja quanto fica para cada um e responda. A divisão só muda se os dois aceitarem.", botao: "Decido depois", mexe: true },
     ] : [
-      { chave: "nome", tela: "/", alvo: "[data-passo=nome]", titulo: "Primeiro, o sonho", texto: "Para que vocês estão guardando? Escreva do jeito que vocês falam em casa.", campo: "nome" as const, mexe: true },
-      { chave: "valor", tela: "/", alvo: "[data-passo=valor]", titulo: "Quanto custa?", texto: "Pode ser um valor aproximado. Dá para mudar depois.", campo: "valor" as const, mexe: true },
+      { chave: "nome", tela: "/", titulo: "Primeiro, o sonho", texto: "Para que vocês estão guardando? Escreva do jeito que vocês falam em casa.", campo: "nome" as const },
+      { chave: "valor", tela: "/", titulo: "Quanto custa?", texto: "Pode ser um valor aproximado. Dá para mudar depois.", campo: "valor" as const },
       { chave: "divisao", tela: "/", alvo: "[data-passo=divisao]", titulo: "Quanto cabe a cada um?", texto: "Meio a meio, ou mais para quem pode mais. Toque nas opções e veja os reais mudando.", mexe: true },
       { chave: "salvar", tela: "/", alvo: "[data-passo=salvar]", titulo: "Tudo certo? Salve a meta", texto: `Ela aparece para você e para ${paraPar}. A data e a foto podem ficar para depois.`, botao: null, mexe: true, humor: "feliz" as const },
     ]),
     ...(s.temCartela ? [] : [
-      { chave: "cartela", tela: "/", alvo: "[data-passo=cartela]", titulo: "Agora, a sua cartela", texto: "Ela é a sua parte da meta, dividida em bolinhas. O valor já vem sugerido.", campo: "cartela" as const, mexe: true },
+      { chave: "cartela", tela: "/", titulo: "Agora, a sua cartela", texto: "Ela é a sua parte da meta, dividida em bolinhas. O valor já vem sugerido.", campo: "cartela" as const },
       { chave: "montar", tela: "/", alvo: "[data-passo=montar]", titulo: "Monte a cartela", texto: "Toque no botão e veja a sua parte virar bolinhas.", botao: null, mexe: true },
     ]),
     { chave: "bolinha", tela: "/", alvo: ".cf-grade .cf-bola:not(.cheia)", titulo: "Cada bolinha é um valor", texto: "Guardou R$ 5? Marque uma de 5. Guardou R$ 100? Marque uma de 100. O dinheiro fica na conta de vocês: o Juntô só anota." },

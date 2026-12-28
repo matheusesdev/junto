@@ -28,7 +28,7 @@ function useCurto(caminho: string) {
     const rolou = () => {
       // Sem o vai e vem elástico do iPhone nas pontas.
       const y = Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight));
-      const parado = "passeio" in document.documentElement.dataset || "digitando" in document.documentElement.dataset;
+      const parado = "passeio" in document.documentElement.dataset;
       if (y >= 40 && !parado && Math.abs(y - antes) < 10) return;
       const sim = !parado && y >= 40 && y > antes;
       antes = y;

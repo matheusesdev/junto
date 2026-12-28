@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import { colocar, espaco, rolar } from "@/lib/lugar";
 import type { Passo } from "@/lib/roteiro";
 
@@ -9,10 +9,13 @@ export const naTela = (seletor: string) => [...document.querySelectorAll(seletor
 /** O mínimo do alvo que precisa aparecer; se não sobrar isso, o balão rola por dentro. */
 const MINIMO = 84;
 
+/** Quantas vezes a correção pode ir e voltar antes de desistir. */
+const VAIVEM = 3;
+
 /** Põe a luz e o balão do passeio no lugar e confere de novo a cada quadro.
- * A tela muda sozinha o tempo todo (barra do navegador, teclado, foto que carrega, par que guarda), e uma medida só, feita no começo, envelhece. */
+ * A tela muda sozinha o tempo todo (barra do navegador, teclado, foto que carrega, par que guarda), e uma medida só, feita no começo, envelhece.
+ * Nunca rola a página com o teclado aberto: o iPhone devolve a tela ao lugar dele, e os dois ficam brigando. Quem digita usa o cartão fixo (Campo, no Passeio). */
 export function useLugar(luz: RefObject<HTMLDivElement | null>, balao: RefObject<HTMLDivElement | null>, passo: Passo | null) {
-  const cheia = useRef({ largura: 0, altura: 0 });
   useEffect(() => {
     const raiz = document.documentElement, vv = window.visualViewport;
     const l = luz.current, b = balao.current;
@@ -21,8 +24,9 @@ export function useLugar(luz: RefObject<HTMLDivElement | null>, balao: RefObject
       if (l) l.style.width = l.style.height = "0px";
       return;
     }
-    const toque = matchMedia("(pointer: coarse)").matches;
     let quadro = 0, antes = "", tela = "", mudouEm = 0, curto = false, chegando = true;
+    // Se a tela responder a cada correção com outra ao contrário, para de corrigir em vez de tremer.
+    let ultima = 0, corrigiuEm = 0, voltas = 0, formato = "";
     let marcado: Element | null = null;
     l.dataset.indo = "sim"; // desliza até o alvo novo; depois acompanha sem atraso
     const chegou = setTimeout(() => { delete l.dataset.indo; }, 340);
@@ -33,21 +37,14 @@ export function useLugar(luz: RefObject<HTMLDivElement | null>, balao: RefObject
       const zoom = (vv?.scale ?? 1) > 1.05; // com a tela ampliada pela pessoa, vale a página inteira
       const acima = zoom ? 0 : vv?.offsetTop ?? 0, altura = zoom ? innerHeight : vv?.height ?? innerHeight;
 
-      // O teclado do celular cobre a página sem avisar: percebe-se pela altura que some.
-      if (cheia.current.largura !== innerWidth) cheia.current = { largura: innerWidth, altura: 0 };
-      cheia.current.altura = Math.max(cheia.current.altura, innerHeight, altura);
-      const campo = document.activeElement?.matches("input:not([type=range], [type=checkbox])") ?? false;
-      const digita = toque && !zoom && campo && cheia.current.altura - altura > 140;
-      if (digita !== "digitando" in raiz.dataset) { if (digita) raiz.dataset.digitando = "sim"; else delete raiz.dataset.digitando; }
-
       const el = passo!.alvo ? naTela(passo!.alvo) : null;
       if (el !== marcado) { marcado?.removeAttribute("data-alvo"); if (passo!.mexe) el?.setAttribute("data-alvo", ""); marcado = el; }
       const medida = `${innerWidth} ${altura} ${acima}`;
       if (medida !== tela) { mudouEm = tela ? agora : 0; tela = medida; curto = false; }
-      b!.toggleAttribute("data-tira", digita || curto || (altura < 480 && el !== null));
+      b!.toggleAttribute("data-tira", curto || (altura < 480 && el !== null));
 
       const borda = getComputedStyle(l!.parentElement!);
-      const topo = acima + Math.max(MARGEM, digita ? 0 : parseFloat(borda.paddingTop)), base = acima + altura - Math.max(MARGEM, digita ? 0 : parseFloat(borda.paddingBottom));
+      const topo = acima + Math.max(MARGEM, parseFloat(borda.paddingTop)), base = acima + altura - Math.max(MARGEM, parseFloat(borda.paddingBottom));
       const folga = passo!.justo === "altura" ? -4 : passo!.justo ? 0 : 8, lado = passo!.justo === true ? 0 : 8;
       b!.style.maxHeight = "";
       const teto = base - topo - (el ? MINIMO : 0);
@@ -55,11 +52,12 @@ export function useLugar(luz: RefObject<HTMLDivElement | null>, balao: RefObject
       b!.toggleAttribute("data-aperta", aperta);
       if (aperta) b!.style.maxHeight = `${teto}px`;
       // O alvo não cabe inteiro com o balão completo: o balão fica compacto, até a tela mudar.
-      if (el && !digita && !curto && el.getBoundingClientRect().height > espaco({ topo, base, balao: b!.offsetHeight, folga })) { curto = true; b!.toggleAttribute("data-tira", true); }
+      if (el && !curto && el.getBoundingClientRect().height > espaco({ topo, base, balao: b!.offsetHeight, folga })) { curto = true; b!.toggleAttribute("data-tira", true); }
       const hb = b!.offsetHeight, lb = b!.offsetWidth;
 
       // Enquanto a tela ainda se ajusta (teclado subindo), só acompanha; rola quando ela para.
-      const quieta = agora - mudouEm > 140 || !mudouEm;
+      const digita = document.activeElement?.matches("input:not([type=range], [type=checkbox], [type=radio]), textarea") ?? false;
+      const quieta = !digita && (agora - mudouEm > 140 || !mudouEm);
 
       let novo: string, y: number, meio = innerWidth / 2;
       if (!el) {
@@ -72,8 +70,15 @@ export function useLugar(luz: RefObject<HTMLDivElement | null>, balao: RefObject
         // Nunca pedir rolagem além do começo ou do fim: o Safari do iPhone diz que rolou, não rola, e as medidas passam a mentir.
         const fim = Math.max(0, raiz.scrollHeight - Math.max(raiz.clientHeight, innerHeight));
         const falta = quieta ? Math.min(Math.max(rolar(conta(), chegando), Math.min(0, -scrollY)), Math.max(0, fim - scrollY)) : 0;
-        chegando = false;
-        if (Math.abs(falta) > 1) { scrollBy({ top: falta, behavior: "instant" }); r = el.getBoundingClientRect(); }
+        const forma = `${innerWidth} ${Math.round(r.height)}`;
+        if (forma !== formato) { formato = forma; voltas = 0; }
+        if (quieta) chegando = false;
+        if (Math.abs(falta) > 1 && voltas < VAIVEM) {
+          if (falta * ultima < 0 && agora - corrigiuEm < 1000) voltas++;
+          ultima = falta; corrigiuEm = agora;
+          scrollBy({ top: falta, behavior: "instant" });
+          r = el.getBoundingClientRect();
+        }
         // Só dá para arrastar a página quando o alvo não cabe inteiro.
         const preso = r.height <= espaco(conta()) + 1 ? "preso" : "solto";
         if (raiz.dataset.passeio !== preso) raiz.dataset.passeio = preso;

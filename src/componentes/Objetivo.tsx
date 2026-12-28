@@ -57,13 +57,13 @@ function Formulario({ atual, novo, dupla, pronto, naTela }: { atual: Dados | nul
         if (await enviar(() => salvarObjetivo(dados), naTela ? null : atual ? undefined : "Meta do casal criada")) pronto();
       }}
     >
-      <div className="ct-campo" data-passo="nome">
+      <div className="ct-campo">
         <label htmlFor="obj-nome">Para que vocês estão guardando?</label>
         <div className="cf-entrada">
           <input id="obj-nome" value={nome} maxLength={40} autoComplete="off" autoCapitalize="sentences" placeholder="Viagem para a praia" onChange={(e) => setNome(e.target.value)} />
         </div>
       </div>
-      <div className="ct-campo" data-passo="valor">
+      <div className="ct-campo">
         <label htmlFor="obj-valor">Quanto custa</label>
         <div className="cf-entrada">
           <span aria-hidden>R$</span>
