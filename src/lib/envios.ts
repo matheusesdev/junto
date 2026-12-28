@@ -6,6 +6,8 @@ import { hashDoToken } from "./contas";
  * A senha nova tem contagem própria: cadastros e convites não gastam os últimos 100 do dia, nem os e-mails de quem só quer voltar a entrar.
  */
 const LIMITES = { geral: { porHora: 5, porDia: 350 }, senha: { porHora: 15, porDia: 450 } };
+/** O painel do dono mostra quanto falta. */
+export const LIMITE_DO_DIA = LIMITES.senha.porDia;
 
 export const VARIOS = "Já enviamos vários e-mails para esse endereço. Espere uma hora e tente de novo.";
 

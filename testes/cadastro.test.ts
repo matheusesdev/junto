@@ -36,7 +36,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "016_painel"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   beforeEach(async () => {
     caixa = [];
@@ -95,7 +95,7 @@ describe.skipIf(!/_teste$/.test(url))("cadastro no banco", () => {
 
     for (let i = 0; i < 4; i++) expect(await relatar(quem, r, mandar)).toBeNull();
     expect(await relatar(quem, r, mandar)).toContain("Já recebemos");
-    expect(await relatar(null, r, async () => false)).toContain("Não conseguimos enviar");
+    expect(await relatar(null, r, async () => false)).toBeNull(); // o e-mail caiu, mas a mensagem ficou no painel
     expect((await banco().query("select count(*)::int as n from envios where para like '%relato%'")).rows[0].n).toBe(0);
   });
   it("cor: cada um escolhe a sua, os dois nunca têm a mesma, e dá para voltar ao padrão", async () => {

@@ -131,7 +131,7 @@ export default async function Pagina() {
       {process.env.VAPID_PUBLICA && <Avisos chave={process.env.VAPID_PUBLICA} par={par?.nome ?? "seu par"} />}
       {process.env.VAPID_PUBLICA && <Lembrete atual={lembrete} />}
       <SuaCor lado={eu.lado} minha={corDe(eu.cor)} doPar={corDe(par?.cor)} par={par?.nome ?? null} />
-      <Conta nome={conta.nome} sobrenome={conta.sobrenome} email={conta.email} />
+      <Conta nome={conta.nome} sobrenome={conta.sobrenome} email={conta.email} dono={conta.dono} />
       <Seguranca temCodigo={conta.email ? null : conta.temCodigo} copia={temCofre() ? { ultima: copia && dia(copia.dia) } : null} />
       <section className="ct-cartao is-claro">
       <h2 className="ct-h2">Últimos registros</h2>

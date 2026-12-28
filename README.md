@@ -123,9 +123,15 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 
 ### Contar um problema
 
-- Em **Nós dois, Sua conta**, a pessoa conta o que quebrou, o que está estranho ou uma ideia, e pode juntar até 4 prints e, dentro da conta, um vídeo curto. Chega ao e-mail do Juntô, e responder a mensagem fala direto com ela.
+- Em **Nós dois, Sua conta**, a pessoa conta o que quebrou, o que está estranho ou uma ideia, e pode juntar até 4 prints e, dentro da conta, um vídeo curto. Chega ao painel do dono e ao e-mail do Juntô, e a resposta vai para o e-mail da pessoa.
 - Também dá para contar de fora da conta (na entrada, no cadastro e na espera do código) e pela tela de erro, que já leva o código do erro.
 - Junto vão o nome da pessoa, a tela e o tipo do aparelho. Valores, só se ela escrever ou se aparecerem nos prints ou no vídeo.
+
+### Painel do dono
+
+- Em `/painel`, só para quem cuida do Juntô: caixa de entrada com os problemas e as ideias, resposta por e-mail, quem está usando agora, contas novas, uso por dia e a saúde do sistema.
+- Para as outras contas a página não existe. Para o dono, ela pede a senha de novo.
+- Não mostra valores, metas, bilhetes nem fotos dos casais.
 
 ### No escuro e no computador
 
@@ -220,7 +226,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 164 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 178 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
@@ -247,6 +253,7 @@ Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam 
 - Estilo visual a partir da skill [estilo-mongarde](https://github.com/xCONEx/estilo-mongarde), inspirada no trabalho de Matheus Mongarde (MIT)
 - Componentes [EasyUI](https://github.com/Surajmaurya1/easyui), de Suraj Maurya (MIT)
 - [Three.js](https://threejs.org) (MIT)
+- Fonte [Inter](https://rsms.me/inter/), no painel do dono (SIL Open Font License)
 - Vídeo feito em [Remotion](https://www.remotion.dev) com a skill [Cinetic](https://github.com/Leonxlnx/cinetic). Música: "Be Happy", de Michael Ramir C., e efeitos do [Mixkit](https://mixkit.co/license/) e da [Kenney](https://opengameart.org/content/interface-sounds)
 
 Os textos das licenças estão em [`licencas/`](licencas/).

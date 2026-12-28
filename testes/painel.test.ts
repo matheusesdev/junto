@@ -1,0 +1,148 @@
+import { readFile, readdir } from "node:fs/promises";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { strFromU8, unzipSync } from "fflate";
+import { banco } from "@/lib/banco";
+import { apagarConta, meusDados } from "@/lib/conta";
+import { abrirSessao } from "@/lib/contas";
+import { montarCopia } from "@/lib/copias";
+import { abrirPainel, donoDaSessao, fecharPainel } from "@/lib/dono";
+import type { Carta } from "@/lib/email";
+import { abrir, contar, guardarMensagem, listar, mudarSituacao, printDe, responder, videoDe, type Guardar } from "@/lib/mensagens";
+import { pessoas, resumo, saude, tudoBem, uso } from "@/lib/numeros";
+import { anotarErro, limparPainel, marcarPresenca } from "@/lib/presenca";
+import { duracao, haQuanto, iniciais } from "@/lib/quando";
+import { pessoa, SENHA } from "./pessoa";
+
+const url = process.env.DATABASE_URL_TESTE ?? "";
+const JPG = Buffer.from("ffd8ff00", "hex");
+const base: Guardar = { usuarioId: null, email: null, tipo: "defeito", texto: "O botão sumiu", tela: "/nos-dois", codigo: null, aparelho: "iPhone", navegador: "x", fotos: [] };
+
+describe.skipIf(!/_teste$/.test(url))("painel do dono", () => {
+  let caixa: Carta[] = [];
+  const mandar = async (c: Carta) => { caixa.push(c); return true; };
+  beforeAll(async () => {
+    process.env.DATABASE_URL = url;
+    for (const f of (await readdir("sql")).sort()) await banco().query(await readFile(`sql/${f}`, "utf8"));
+  });
+  beforeEach(async () => {
+    caixa = [];
+    await banco().query("truncate casais, usuarios, mensagens, envios, tentativas, erros restart identity cascade");
+  });
+  afterAll(() => banco().end());
+
+  it("só o dono entra, e só depois da senha, neste aparelho", async () => {
+    const ana = await pessoa("Ana", null), beto = await pessoa("Beto", null);
+    const [a, outro, b] = [await abrirSessao(ana.id), await abrirSessao(ana.id), await abrirSessao(beto.id)].map((s) => s.token);
+    expect(await donoDaSessao(a)).toBeNull(); // ninguém nasce dono
+    await banco().query("update usuarios set dono = true where id = $1", [ana.id]);
+    expect(await donoDaSessao(b)).toBeNull();
+    expect((await abrirPainel(b, SENHA)).ok).toBe(false);
+    expect((await donoDaSessao(a))?.aberto).toBe(false);
+    expect((await abrirPainel(a, "errada")).ok).toBe(false);
+    expect((await donoDaSessao(a))?.aberto).toBe(false);
+    expect((await abrirPainel(a, SENHA)).ok).toBe(true);
+    expect([(await donoDaSessao(a))?.aberto, (await donoDaSessao(outro))?.aberto]).toEqual([true, false]);
+    await banco().query("update sessoes set painel_ate = now() - interval '1 second' where painel_ate is not null");
+    expect((await donoDaSessao(a))?.aberto).toBe(false);
+    await abrirPainel(a, SENHA);
+    await fecharPainel(a);
+    expect((await donoDaSessao(a))?.aberto).toBe(false);
+  });
+
+  it("a mensagem chega, é respondida por e-mail e muda de lugar", async () => {
+    const ana = await pessoa("Ana", null, { email: "ana@exemplo.com" });
+    const id = await guardarMensagem({ ...base, usuarioId: ana.id, texto: "O botão 100% sumiu", fotos: [JPG, JPG] });
+    expect((await listar({ situacao: "nova" }))[0]).toMatchObject({ id, nome: "Ana", anexos: 2 });
+    expect((await listar({ situacao: "nova" }))[0].dias).toHaveLength(14);
+    expect([(await listar({ situacao: "nova", tipo: "ideia" })).length, (await listar({ situacao: "nova", busca: "100% SUM" })).length, (await listar({ situacao: "nova", busca: "_" })).length]).toEqual([0, 1, 0]);
+    expect([(await printDe(id, "1"))?.length, await printDe(id, "2"), await printDe("1 or 1=1", "0")]).toEqual([4, null, null]);
+
+    expect(await responder(id, "  ", mandar)).toBeTruthy();
+    expect(await responder(id, "x", async () => false)).toContain("não saiu");
+    expect((await abrir(id))).toMatchObject({ situacao: "nova", respostas: [] }); // não saiu, não conta como respondida
+    expect(await responder(id, "Já arrumamos.\n\nObrigado!", mandar)).toBeNull();
+    expect(caixa[0]).toMatchObject({ para: "ana@exemplo.com", linhas: ["Oi, Ana!", "Já arrumamos.", "Obrigado!", expect.any(String), "Você escreveu: “O botão 100% sumiu”"] });
+    expect(await abrir(id)).toMatchObject({ situacao: "respondida", respostas: [{ texto: "Já arrumamos.\n\nObrigado!" }] });
+    expect(await contar()).toMatchObject({ nova: 0, respondida: 1, mes: 1, mesRespondidas: 1, telas: [{ tela: "/nos-dois", n: 1 }] });
+    expect(await mudarSituacao(id, "resolvida")).toBe(true);
+    expect(await mudarSituacao(id, "outra" as never)).toBe(false);
+  });
+
+  it("de fora: sem e-mail não há resposta, e o e-mail digitado não recebe de volta o que foi escrito", async () => {
+    const sem = await guardarMensagem(base), com = await guardarMensagem({ ...base, texto: "propaganda", email: "alheio@exemplo.com" });
+    expect(await responder(sem, "oi", mandar)).toContain("não deixou");
+    expect(await responder(com, "oi", mandar)).toBeNull();
+    expect(caixa[0].linhas.join()).not.toContain("propaganda");
+    expect((await abrir(com))?.conferido).toBe(false);
+  });
+
+  it("vídeo: guarda o caminho; se não der, avisa que ficou só no Gmail", async () => {
+    const video = { tipo: "video/mp4", dados: Buffer.from("x") };
+    const a = await guardarMensagem({ ...base, video }, async () => "mensagens/a.mp4"), b = await guardarMensagem({ ...base, video }, async () => { throw new Error("cheio"); });
+    expect([await videoDe(a), await videoDe(b)]).toEqual(["mensagens/a.mp4", null]);
+    expect([(await abrir(a))?.fora, (await abrir(b))?.fora]).toEqual([false, true]);
+    await banco().query("update mensagens set criada_em = now() - interval '31 days' where id = $1", [a]);
+    expect((await abrir(a))?.video).toBe(false); // o arquivo já venceu
+  });
+
+  it("presença: uma por dia, no máximo uma gravação por minuto", async () => {
+    const ana = await pessoa("Ana", null);
+    await pessoa("Beto", ana.casal);
+    await pessoa("Caio", null);
+    expect(await resumo()).toEqual({ agora: 0, hoje: 0, pessoas: 3, casais: 2, completos: 1, novas: 3, sozinhas: 1 });
+    await marcarPresenca(ana.id);
+    const visto = (await pessoas({ filtro: "agora" }))[0].visto;
+    await marcarPresenca(ana.id);
+    expect((await pessoas({ filtro: "agora" })).map((p) => [p.nome, p.comPar, p.visto])).toEqual([["Ana", true, visto]]);
+    expect(await resumo()).toMatchObject({ agora: 1, hoje: 1 });
+    expect((await pessoas({ filtro: "sozinhas" })).map((p) => p.nome)).toEqual(["Caio"]);
+    const u = await uso();
+    expect([u.dias.length, u.dias.at(-1)?.pessoas, u.total, u.antigas]).toEqual([30, 1, 2, 0]);
+    await banco().query("update usuarios set visto_em = now() - interval '3 minutes', criado_em = now() - interval '8 days'");
+    expect([(await resumo()).agora, (await uso()).voltaram]).toEqual([0, 3]);
+  });
+
+  it("prazos: some o que passou da hora", async () => {
+    const ana = await pessoa("Ana", null);
+    await banco().query("insert into presencas values (current_date - 91, $1), (current_date - 10, $1)", [ana.id]);
+    await guardarMensagem(base);
+    await banco().query("update mensagens set criada_em = now() - interval '13 months'");
+    await limparPainel();
+    expect((await banco().query("select (select count(*)::int from presencas) as p, (select count(*)::int from mensagens) as m")).rows[0]).toEqual({ p: 1, m: 0 });
+  });
+
+  it("a pessoa baixa o que é dela, some ao apagar a conta, e o par não vê nada disso", async () => {
+    const ana = await pessoa("Ana", null, { email: "ana@exemplo.com" }), beto = await pessoa("Beto", ana.casal);
+    await marcarPresenca(ana.id);
+    const id = await guardarMensagem({ ...base, usuarioId: ana.id, texto: "segredo da Ana", fotos: [JPG] });
+    await responder(id, "resposta", mandar);
+    const meu = unzipSync(await meusDados(ana.id)), dela = strFromU8(meu["meus-dados.json"]);
+    for (const t of ["segredo da Ana", "resposta", "dias_de_uso"]) expect(dela).toContain(t);
+    expect(Object.keys(meu)).toContain(`fotos/mensagem-${id}-1.jpg`);
+    expect(strFromU8(unzipSync(await meusDados(beto.id))["meus-dados.json"])).not.toContain("segredo da Ana");
+    const doCasal = strFromU8(unzipSync((await montarCopia({ casal: ana.casal, planilha: new Uint8Array() })).zip)["dados.json"]);
+    for (const t of ["segredo da Ana", "visto_em", "dono"]) expect(doCasal).not.toContain(t);
+    expect((await apagarConta(ana, SENHA)).ok).toBe(true);
+    expect((await banco().query("select (select count(*)::int from presencas) + (select count(*)::int from mensagens) + (select count(*)::int from mensagens_prints) + (select count(*)::int from respostas) as n")).rows[0].n).toBe(0);
+  });
+
+  it("saúde: conta erros iguais juntos e avisa quando algo para", async () => {
+    await anotarErro("123", "/ranking");
+    await anotarErro("123", "/ranking");
+    const s = await saude();
+    expect(s.erros).toMatchObject([{ codigo: "123", rota: "/ranking", vezes: 2 }]);
+    expect(tudoBem(s).erros).toBe(false);
+    const agora = Date.now(), ha = (h: number) => new Date(agora - h * 3_600_000);
+    expect(tudoBem({ copia: ha(20), sinal: ha(5), errosNoDia: 0, emails: 10, limite: 450 }, agora)).toEqual({ copia: true, sinal: true, erros: true, emails: true });
+    expect(tudoBem({ copia: null, sinal: ha(10), errosNoDia: 0, emails: 400, limite: 450 }, agora)).toEqual({ copia: false, sinal: false, erros: true, emails: false });
+  });
+});
+
+describe("datas do painel", () => {
+  it("conta o dia no horário de São Paulo", () => {
+    const agora = new Date("2026-12-28T04:00:00Z"); // 1h da manhã do dia 28
+    expect(["2026-12-28T03:59:40Z", "2026-12-28T03:20:00Z", "2026-12-28T02:00:00Z", "2026-12-26T12:00:00Z"].map((d) => haQuanto(new Date(d), agora))).toEqual(["agora", "há 40 min", "ontem", "26 dez"]);
+    expect([duracao(0.4), duracao(6.2), duracao(60)]).toEqual([{ n: "24", un: "min" }, { n: "6", un: "h" }, { n: "3", un: "dias" }]);
+    expect([iniciais("Ana Clara Souza"), iniciais("Beto"), iniciais(null)]).toEqual(["AS", "B", "?"]);
+  });
+});

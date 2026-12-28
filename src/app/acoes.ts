@@ -22,7 +22,7 @@ import { apagarMetaPessoal, criarMetaPessoal, marcarPessoal, mudarMetaPessoal, p
 import { avisarDupla, combinar, descombinar } from "@/lib/dupla";
 import { cabeMais, DEMAIS } from "@/lib/limites";
 import { problemaNoAceite, VIDEO_MAXIMO, VIDEOS } from "@/lib/validar";
-import { cofre, lugarParaVideo, pegarVideo, temCofre } from "@/lib/cofre";
+import { cofre, guardarVideo, lugarParaVideo, pegarVideo, temCofre } from "@/lib/cofre";
 import { NAO_FOI, relatar } from "@/lib/relato";
 import { minhaParte } from "@/lib/partes";
 import { lerLembrete } from "@/lib/regras";
@@ -530,7 +530,7 @@ export async function contarProblema(dados: FormData): Promise<string | null> {
       video: video ?? undefined,
       tela: texto(dados, "tela"), codigo: texto(dados, "codigo"), medida: texto(dados, "medida"),
       navegador: (await headers()).get("user-agent") ?? "",
-    });
+    }, undefined, guardarVideo);
     // Se não foi, o vídeo espera: a pessoa tenta de novo sem subir outra vez.
     if (!erro && video) after(() => cofre.apagar([caminho]).catch((e) => console.error("Vídeo não apagado", e)));
     return erro;

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Download, KeyRound, LogOut, Mail, MessageCircleWarning, Trash2, UserRound } from "lucide-react";
+import { ChevronRight, Download, Gauge, KeyRound, LogOut, Mail, MessageCircleWarning, Trash2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { sair, trocarEmail, trocarMinhaSenha, trocarNome } from "@/app/acoes";
@@ -12,7 +12,7 @@ const Linha = ({ icone, nome, valor }: { icone: ReactNode; nome: string; valor?:
 );
 
 /** A conta da pessoa, uma linha por assunto: o que está valendo e, ao tocar, a mudança. */
-export function Conta({ nome, sobrenome, email }: { nome: string; sobrenome: string | null; email: string | null }) {
+export function Conta({ nome, sobrenome, email, dono }: { nome: string; sobrenome: string | null; email: string | null; dono: boolean }) {
   const [aberta, setAberta] = useState<"email" | "nome" | "senha" | null>(null);
   const [trocou, setTrocou] = useState(false);
   return (
@@ -20,6 +20,7 @@ export function Conta({ nome, sobrenome, email }: { nome: string; sobrenome: str
       <h2 className="ct-h2">Sua conta</h2>
       {!email && <p>Cadastre o seu e-mail para entrar com ele e poder trocar a senha se esquecer. O usuário de hoje continua funcionando.</p>}
       <ul className="cf-lista">
+        {dono && <li><Link href="/painel"><Linha icone={<Gauge aria-hidden />} nome="Painel do dono" valor="Mensagens, pessoas e uso. Só você vê." /></Link></li>}
         <li><button type="button" onClick={() => setAberta("nome")}><Linha icone={<UserRound aria-hidden />} nome="Mudar meu nome" valor={[nome, sobrenome].filter(Boolean).join(" ")} /></button></li>
         <li><button type="button" onClick={() => setAberta("email")}><Linha icone={<Mail aria-hidden />} nome={email ? "Trocar o e-mail" : "Cadastrar meu e-mail"} valor={email ?? undefined} /></button></li>
         <li><button type="button" onClick={() => { setTrocou(false); setAberta("senha"); }}><Linha icone={<KeyRound aria-hidden />} nome="Trocar a senha" /></button></li>
