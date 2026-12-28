@@ -8,6 +8,8 @@ import { Conta } from "@/componentes/Conta";
 import { Convidar } from "@/componentes/Convite";
 import { Divisao } from "@/componentes/Divisao";
 import { Dinheiro } from "@/componentes/Dinheiro";
+import { Filtro, Indice } from "@/componentes/Indice";
+import { TabelaDeRegistros } from "@/componentes/Site";
 import { Lembrete } from "@/componentes/Lembrete";
 import { Objetivo } from "@/componentes/Objetivo";
 import { Provocar } from "@/componentes/Provocar";
@@ -27,7 +29,8 @@ import { conferencias, rendimentos, retiradas } from "@/lib/dinheiro";
 import { andamentoDoPrazo, fraseDoPrazo, fraseDoRitmo } from "@/lib/prazo";
 import { dadosDaDivisao, emReais } from "@/lib/partes";
 import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
-import { fraseDaPrevisao, hojeAqui, prever, reais } from "@/lib/regras";
+import { lerFiltro, linhaDoTempo } from "@/lib/registros";
+import { fraseDaPrevisao, hojeAqui, nomeDoMes, prever, reais } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Nós dois" };
@@ -44,7 +47,8 @@ function frasePorSemana(partes: [number, number], lado: number, par: string) {
   return minha === dele ? `São ${minha} para cada um.` : `São ${minha} para você e ${dele} para ${par}.`;
 }
 
-export default async function Pagina() {
+export default async function Pagina({ searchParams }: { searchParams: Promise<{ mes?: string | string[]; quem?: string | string[] }> }) {
+  const filtro = lerFiltro(await searchParams);
   const { eu, par, pessoas } = await casal();
   const [cartelas, registros, marcas, objetivo, provocar, minhas, lembrete, conta, saidas, contadas, fotos, rendeu, cartas, copia, convite] = await Promise.all([
     Promise.all(pessoas.map((p) => (p ? cartelaAtual(p.id) : null))), ultimosRegistros(eu.casal), todasAsMarcas(eu.casal), objetivoAtual(eu.casal),
@@ -70,8 +74,19 @@ export default async function Pagina() {
     ...[...saidas].reverse().map((s) => ({ id: `r${s.id}`, dono: s.lado, valor: s.valor, quando: new Date(`${s.dia}T${s.hora}:59-03:00`), motivo: s.motivo, rendeu: false })),
     ...[...rendeu].reverse().map((s) => ({ id: `n${s.id}`, dono: s.lado, valor: s.valor, quando: new Date(`${s.dia}T${s.hora}:59-03:00`), motivo: null, rendeu: true })),
   ].sort((a, b) => b.quando.getTime() - a.quando.getTime()).slice(0, 15);
+  // No computador, a tabela mostra os mais recentes ou um mês inteiro.
+  const tudo = linhaDoTempo(marcas, saidas, rendeu);
+  const meses = [...new Set(tudo.map((l) => l.dia.slice(0, 7)))].map((m): [string, string] => [m, nomeDoMes(m)]);
+  const filtradas = tudo.filter((l) => (!filtro.mes || l.dia.startsWith(filtro.mes)) && (!filtro.quem || l.lado === filtro.quem));
+  const nomes: [string, string] = [nomeDe(1), nomeDe(2)];
+  const existe = (...l: [boolean, string, string][]) => l.filter(([sim]) => sim).map(([, id, nome]): [string, string] => [id, nome]);
   return (
     <>
+      <Indice grupos={[
+        existe([!par, "convite", "Chamar o seu par"], [true, "objetivo", "Nossa meta"], [objetivo !== null, "divisao", "A parte de cada um"], [objetivo !== null, "caminho", "O caminho até lá"], [tudo.length > 0, "registros", "Registros"], [marcas.length > 0, "dinheiro", "Dinheiro de verdade"], [true, "cartelas", "As cartelas"]),
+        existe([Boolean(process.env.VAPID_PUBLICA), "avisos", "Avisos e lembrete"], [true, "cor", "Sua cor"], [true, "conta", "Sua conta"], [true, "relatorios", "Relatórios"]),
+      ]} />
+      <div className="cf-corpo">
       {!par && <Convidar convite={convite} />}
       <Objetivo
         dupla={{ lado: eu.lado, par: par?.nome ?? null }}
@@ -90,6 +105,17 @@ export default async function Pagina() {
           anteriores={albuns(fotos.filter((m) => m.base < objetivo.base), cartas.filter((c) => c.base < objetivo.base)).map((a) => ({ base: a.base, objetivo: a.objetivo, fotos: a.fotos.map(foto), cartas: a.bilhetes.map(carta) }))}
         />
       )}
+      {tudo.length > 0 && (
+        <section className="cf-so-site cf-bloco" id="registros">
+          <div className="cf-bloco-topo">
+            <h2 className="ct-h2">Registros</h2>
+            <Filtro mes={filtro.mes} quem={filtro.quem} meses={meses} nomes={nomes} />
+            <a className="cf-link" href="/copia" download>Baixar planilha</a>
+          </div>
+          <TabelaDeRegistros linhas={filtro.mes ? filtradas : filtradas.slice(0, 15)} nomes={nomes} />
+          {!filtro.mes && filtradas.length > 15 && <p className="ct-kpi-pe">São os 15 mais recentes. Escolha um mês para ver todos os dele.</p>}
+        </section>
+      )}
       {marcas.length > 0 && (
         <Dinheiro
           saldo={noPote} guardado={juntos} retirado={somar(saidas)} quantas={saidas.length}
@@ -99,7 +125,7 @@ export default async function Pagina() {
           objetivo={objetivo && { nome: objetivo.nome, tevePassados: objetivo.base > 0 }}
         />
       )}
-      <ul className="cf-dupla">
+      <ul className="cf-dupla" id="cartelas">
         {pessoas.map((p, i) => {
           if (!p || (p.id !== eu.id && !par)) return null;
           const c = cartelas[i];
@@ -133,7 +159,7 @@ export default async function Pagina() {
       <SuaCor lado={eu.lado} minha={corDe(eu.cor)} doPar={corDe(par?.cor)} par={par?.nome ?? null} />
       <Conta nome={conta.nome} sobrenome={conta.sobrenome} email={conta.email} dono={conta.dono} />
       <Seguranca temCodigo={conta.email ? null : conta.temCodigo} copia={temCofre() ? { ultima: copia && dia(copia.dia) } : null} />
-      <section className="ct-cartao is-claro">
+      <section className="ct-cartao is-claro cf-so-fone">
       <h2 className="ct-h2">Últimos registros</h2>
       {linhas.length === 0 ? (
         <p>Nada marcado ainda. Quem começa?</p>
@@ -150,6 +176,7 @@ export default async function Pagina() {
       )}
       </section>
       <Documentos />
+      </div>
     </>
   );
 }

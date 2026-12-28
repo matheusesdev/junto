@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { sair, terminarPasseio } from "@/app/acoes";
 import { falaDoTreino, jaFeito, podePular, roteiro, type Passo, type Situacao } from "@/lib/roteiro";
 import { Carinha } from "./Carinha";
-import { useLugar } from "./useLugar";
+import { naTela, useLugar } from "./useLugar";
 import { AccessibleDialog } from "./easyui/AccessibleDialog";
 import { PressButton } from "./easyui/PressButton";
 
@@ -33,7 +33,7 @@ function problema(campo: Passo["campo"]): string | null {
 async function achar(seletor: string, vivo: () => boolean): Promise<Element | null> {
   let antes = "";
   for (const fim = performance.now() + ESPERA; vivo() && performance.now() < fim; ) {
-    const el = document.querySelector(seletor);
+    const el = naTela(seletor);
     const r = el?.getBoundingClientRect();
     const agora = r && r.width > 0 ? `${r.left} ${r.width}` : "";
     if (agora && agora === antes) return el;
@@ -211,7 +211,7 @@ export function Passeio({ situacao }: { situacao: Situacao }) {
   if (onde === "fim")
     return (
       <Cena rotulo="Fim do passeio" humor="feliz" bolinhas falas={[`Pronto, ${eu}!`, "Agora é com vocês!"]}
-        nota="Guarde qualquer valor hoje, nem que seja R$ 5, e marque a primeira bolinha. Para rever o passeio, toque no ? em Metas.">
+        nota="Guarde qualquer valor hoje, nem que seja R$ 5, e marque a primeira bolinha. Para rever o passeio, toque no ? em Metas ou, no computador, abra o menu do seu nome.">
         <PressButton size="lg" fullWidth onClick={() => encerrar("/#cartela")}>Ir para a minha cartela</PressButton>
         {!par && !situacao.convidou && <PressButton size="lg" fullWidth variant="secondary" onClick={() => encerrar("/nos-dois#convite")}>Chamar o meu par</PressButton>}
       </Cena>

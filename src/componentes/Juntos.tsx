@@ -82,7 +82,9 @@ export function Juntos({ cores, eu, nomes, partes, saldo: total, retirado, rende
     const b = { id: r.id, valor: r.valor, dono: eu };
     const voo = { b, ate: Date.now() + SEGURA, voando: true };
     pendentes.current.set(r.id, voo);
-    const alvo = [caixa.current, pilula.current].map((e) => e?.getBoundingClientRect()).find((a) => a && a.width > 0 && a.top > -8 && a.top < innerHeight)
+    // No computador o pote é grande: com um pedaço dele à vista, a bolinha ainda cai nele, logo abaixo do cabeçalho.
+    const pote = matchMedia("(min-width: 1080px)").matches && caixa.current?.getBoundingClientRect();
+    const alvo = pote && pote.top <= -8 && pote.bottom > 160 ? new DOMRect(pote.left, 80, pote.width, 1) : [caixa.current, pilula.current].map((e) => e?.getBoundingClientRect()).find((a) => a && a.width > 0 && a.top > -8 && a.top < innerHeight)
       ?? new DOMRect(innerWidth / 2, 20, 1, 1);
     if (!calmo) await voar(r.de, alvo, r.valor);
     // Se foi desfeita durante o voo, não entra.

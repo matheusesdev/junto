@@ -3,6 +3,9 @@ import { colocar, espaco, rolar } from "@/lib/lugar";
 import type { Passo } from "@/lib/roteiro";
 
 const MARGEM = 12, RAIO = 22;
+/** O celular e o computador têm peças diferentes para a mesma coisa: vale a primeira que aparece. */
+export const naTela = (seletor: string) => [...document.querySelectorAll(seletor)].find((e) => e.checkVisibility()) ?? null;
+
 /** O mínimo do alvo que precisa aparecer; se não sobrar isso, o balão rola por dentro. */
 const MINIMO = 84;
 
@@ -37,7 +40,7 @@ export function useLugar(luz: RefObject<HTMLDivElement | null>, balao: RefObject
       const digita = toque && !zoom && campo && cheia.current.altura - altura > 140;
       if (digita !== "digitando" in raiz.dataset) { if (digita) raiz.dataset.digitando = "sim"; else delete raiz.dataset.digitando; }
 
-      const el = passo!.alvo ? document.querySelector(passo!.alvo) : null;
+      const el = passo!.alvo ? naTela(passo!.alvo) : null;
       if (el !== marcado) { marcado?.removeAttribute("data-alvo"); if (passo!.mexe) el?.setAttribute("data-alvo", ""); marcado = el; }
       const medida = `${innerWidth} ${altura} ${acima}`;
       if (medida !== tela) { mudouEm = tela ? agora : 0; tela = medida; curto = false; }

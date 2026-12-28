@@ -399,7 +399,7 @@ button.cf-link { padding: 0; border: 0; background: none; cursor: pointer; }
 .cf-trecho { position: absolute; left: calc(50% - 3px); top: 0; width: 6px; height: 50%; background: repeating-linear-gradient(var(--ct-neutro) 0 6px, transparent 6px 13px); }
 .cf-trilha .cf-trecho { grid-row: auto; }
 .cf-trecho.is-saida { top: 50%; }
-.cf-trecho i { display: block; background: var(--ct-acento); border-radius: 3px; }
+.cf-trecho i { display: block; height: var(--ate); background: var(--ct-acento); border-radius: 3px; }
 .cf-pedra { position: relative; z-index: 1; grid-column: 2; display: grid; place-items: center; width: 52px; height: 52px; border: 2px solid var(--ct-neutro); border-radius: 50%; background: var(--ct-papel-2); color: var(--ct-apagado); font-size: 14px; }
 .is-chegou > .cf-pedra { border-color: var(--ct-acento); background: var(--ct-acento); color: var(--ct-papel-2); font-weight: 500; }
 .cf-polaroide { display: block; width: min(100%, 150px); padding: 7px 7px 22px; border: 0; border-radius: 4px; background: #fff; box-shadow: 0 10px 22px -8px rgb(40 28 14 / .45); }

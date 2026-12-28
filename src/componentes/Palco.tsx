@@ -10,5 +10,5 @@ export function Palco({ children }: { children: ReactNode }) {
   const [vista, setVista] = useState({ caminho, lado: "" });
   if (vista.caminho !== caminho)
     setVista({ caminho, lado: ORDEM.indexOf(caminho) > ORDEM.indexOf(vista.caminho) ? " vem-da-direita" : " vem-da-esquerda" });
-  return <main key={caminho} className={`ct-meio${vista.lado}`}>{children}</main>;
+  return <main key={caminho} data-tela={caminho} className={`ct-meio${vista.lado}`}>{children}</main>;
 }

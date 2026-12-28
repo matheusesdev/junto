@@ -12,6 +12,7 @@ import { Mascote } from "@/componentes/Mascote";
 import { Navegacao, Topo } from "@/componentes/Navegacao";
 import { Passeio } from "@/componentes/Passeio";
 import { Palco } from "@/componentes/Palco";
+import { Abertura, Rodape } from "@/componentes/Site";
 import { Surpresas, type Surpresa } from "@/componentes/Surpresas";
 import { bolinhasNoPote, situacaoDe, todasAsMarcas, versao } from "@/lib/cartelas";
 import { desafios } from "@/lib/desafios";
@@ -31,7 +32,7 @@ import { MAXIMO } from "@/lib/fisica";
 import { apostas, dadosProvocar, faltaVerMes, naoVistas, objetivoAtual, trofeusErguidos } from "@/lib/jogo";
 import { andamentoDoPrazo, fraseDoPrazo } from "@/lib/prazo";
 import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
-import { campeoes, hojeAqui, mesAnterior, nomeDoMes, reais } from "@/lib/regras";
+import { campeoes, fraseDaPrevisao, hojeAqui, mesAnterior, nomeDoMes, prever, reais } from "@/lib/regras";
 import { corDe, estiloDasCores, FUNDO, tons } from "@/lib/cores";
 import { casal, usuarioAtual } from "@/lib/sessao";
 import { trofeusDe } from "@/lib/trofeus";
@@ -105,13 +106,17 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   return (
     <div className="ct-app cf-app">
       {cores && <style dangerouslySetInnerHTML={{ __html: cores }} />}
-      <Navegacao versao={agora} sozinho={!par} />
+      <Navegacao versao={agora} sozinho={!par} nome={eu.nome} />
       <RenovarAvisos />
       <div className="ct-meio">
         <Topo />
         <Chave temPar={par !== null} />
         <SoDoCasal>
         <Juntos cores={cores} eu={eu.lado} nomes={[pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]} partes={partes} saldo={noPote} retirado={retirado} rendeu={rendido} emDupla={emDupla.has(mesAtual)} {...pote}>
+          <Abertura nomes={par && `${pessoas[0]!.nome} e ${pessoas[1]!.nome}`} meta={objetivo && {
+            nome: objetivo.nome, valor: objetivo.valor, guardado: guardadoParaEle!, prazo: fraseDaData || null,
+            frase: marcas.length > 0 ? fraseDaPrevisao(prever(marcas, objetivo.valor - guardadoParaEle!, hoje), hoje, "vocês chegam lá") : null,
+          }} />
           {juntos === 0 ? (
             <p className="ct-sub">Marque a primeira bolinha: ela cai no pote.</p>
           ) : (
@@ -146,6 +151,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
         </SoDoCasal>
         <Palco>{children}</Palco>
       </div>
+      <Rodape />
       {situacao.temCartela && <SoDoCasal><Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} /></SoDoCasal>}
       <Cerimonia novos={ganhos.filter((t) => !erguidos.has(t.chave))} eu={eu.nome} tem={ganhos.length} ao={trofeus.length} provocar={provocar} />
       {noPasseio && <Passeio situacao={{
