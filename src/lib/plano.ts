@@ -29,17 +29,21 @@ export function planoDe(o: Alvo, marcas: Marcas, movimentos: Movimento[], lado: 
   const faltaDosDois = o.valor - guardado;
   if (faltaDosDois <= 0) return null;
   const partes = deQuemE(marcas, movimentos, guardado).partes;
-  const faltas = emReais(o.valor, o.parte1).map((cabe, i) => Math.max(0, cabe - partes[i]));
-  // O que rendeu, ou o que o outro guardou além da parte dele, alivia os dois na mesma proporção.
-  const falta = Math.round(faltas[lado - 1] * Math.min(1, faltaDosDois / (faltas[0] + faltas[1])));
   const segunda = segundaDe(hoje);
   const inicio = desde > segunda ? desde : segunda;
-  const guardou = Math.min(partes[lado - 1], marcas.reduce((a, m) => a + (m.lado === lado && m.dia >= inicio ? m.valor : 0), 0));
-  if (!falta) return { alvo: 0, guardou, resta: 0, proximo: null };
+  const naSemana = partes.map((p, i) => Math.min(p, marcas.reduce((a, m) => a + (m.lado === i + 1 && m.dia >= inicio ? m.valor : 0), 0)));
+  const guardou = naSemana[lado - 1];
+  const cabe = emReais(o.valor, o.parte1);
+  const faltas = cabe.map((c, i) => Math.max(0, c - partes[i]));
+  if (!faltas[lado - 1]) return { alvo: 0, guardou, resta: 0, proximo: null };
 
-  // Conta a partir do que faltava no começo da semana: guardar não muda o alvo dela, só o que resta.
+  // Conta a partir do que faltava no começo da semana: guardar não muda o alvo dela nem o das próximas, só o que resta.
+  // O que rendeu, ou o que alguém guardou além da própria parte, alivia os dois na mesma proporção.
+  const antes = cabe.map((c, i) => Math.max(0, c - partes[i] + naSemana[i]));
+  const faltavam = antes[0] + antes[1];
+  const noComeco = Math.round(antes[lado - 1] * Math.min(1, (faltaDosDois + faltavam - faltas[0] - faltas[1]) / faltavam));
+  const falta = Math.min(faltaDosDois, Math.max(0, noComeco - guardou));
   const semanas = Math.max(1, (dias(inicio, ate) + 1) / 7);
-  const noComeco = falta + guardou;
   const alvo = Math.min(noComeco, emBolinhas(noComeco / semanas));
   const resta = Math.min(falta, Math.max(0, alvo - guardou));
   const sobra = falta - resta;

@@ -35,6 +35,14 @@ describe("a parte de cada um na semana", () => {
     const rendeu = [{ valor: -10400, doObjetivo: false, dia: "2027-01-04", hora: "10:00" }];
     expect(planosDe(casa(), [], rendeu, "2027-01-04").map((p) => p!.alvo)).toEqual([100, 100]);
   });
+  it("com rendimento, guardar não muda o alvo nem o que foi prometido para as próximas semanas", () => {
+    const rendeu = [{ valor: -3000, doObjetivo: false, dia: "2027-01-03", hora: "10:00" }];
+    const plano = (marcas: ReturnType<typeof m>[], hoje = "2027-01-06") => planoDe(casa(20, "2027-03-28"), marcas, rendeu, 1, hoje)!;
+    const antes = plano([]);
+    for (const marcas of [[m(1, 100, "2027-01-05")], [m(1, antes.alvo, "2027-01-05")], [m(2, 900, "2027-01-05")]])
+      expect(plano(marcas)).toMatchObject({ alvo: antes.alvo, proximo: antes.proximo });
+    expect(plano([m(1, antes.alvo, "2027-01-05"), m(2, planoDe(casa(20, "2027-03-28"), [], rendeu, 2, "2027-01-06")!.alvo, "2027-01-05")], "2027-01-11").alvo).toBe(antes.proximo);
+  });
   it("as frases batem com o cartão", () => {
     expect(juntosNaSemana(planosDe(casa(), [], [], "2027-01-04"))).toBe(400);
     expect(juntosNaSemana(planosDe(null, [], [], "2027-01-04"))).toBeUndefined();
