@@ -92,7 +92,7 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
                 <Carinha humor={!aberta ? "pedindo" : atual.tipo === "provocacao" ? "piscando" : "feliz"} />
               </motion.span>
               {aberta && (atual.tipo === "desafio" || atual.tipo === "marco") && !calmo && CHUVA.map(([valor, x, y, giro], i) => (
-                <motion.i key={i} className="cf-bola cheia cf-voa" aria-hidden
+                <motion.i key={i} data-v={valor} className="cf-bola cf-ovo cheia cf-voa" aria-hidden
                   initial={{ x: 0, y: 0, scale: 0.3, opacity: 1 }}
                   animate={{ x, y: [0, y, y + 260], scale: 1, rotate: giro, opacity: [1, 1, 0] }}
                   transition={{ duration: 1.5, delay: 0.1 + i * 0.03, times: [0, 0.4, 1], ease: ["easeOut", "easeIn"], x: { duration: 1.5, delay: 0.1 + i * 0.03, ease: "easeOut" } }}

@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { sair, terminarPasseio } from "@/app/acoes";
 import { falaDaCartela, falaDoTreino, jaFeito, podePular, retomar, roteiro, type Passo, type Situacao } from "@/lib/roteiro";
 import { Carinha } from "./Carinha";
+import { usePiscadas } from "./piscadas";
 import { abrirParte } from "./partes";
 import { naTela, useLugar } from "./useLugar";
 import { useReais } from "./useReais";
@@ -89,11 +90,13 @@ async function semTeclado() {
 function Treino({ resolvido, acertou }: { resolvido: boolean; acertou: () => void }) {
   const [marcadas, setMarcadas] = useState<number[]>([]);
   const soma = marcadas.reduce((a, v) => a + v, 0);
+  const ninho = useRef<HTMLDivElement>(null);
+  usePiscadas(ninho);
   return (
     <div className="cf-treino">
-      <div className="cf-treino-bolas" role="group" aria-label="Bolinhas do treino">
+      <div ref={ninho} className="cf-treino-bolas" role="group" aria-label="Bolinhas do treino">
         {TREINO.map((v) => (
-          <button key={v} type="button" className={`cf-bola${marcadas.includes(v) ? " cheia" : ""}`} aria-pressed={marcadas.includes(v)} aria-label={`${v} reais`} onClick={() => {
+          <button key={v} type="button" data-v={v} className={`cf-bola cf-ovo${marcadas.includes(v) ? " cheia" : ""}`} aria-pressed={marcadas.includes(v)} aria-label={`${v} reais`} onClick={() => {
             const novas = marcadas.includes(v) ? marcadas.filter((x) => x !== v) : [...marcadas, v];
             setMarcadas(novas);
             navigator.vibrate?.(12);
@@ -125,7 +128,7 @@ function Cena({ rotulo, humor, falas, nota, children, bolinhas }: { rotulo: stri
       <motion.div className="cf-surpresa-cara" aria-hidden initial={calmo ? { opacity: 0 } : { x: "-110vw", y: -160, rotate: -18 }} animate={{ opacity: 1, x: 0, y: 0, rotate: 0 }} transition={calmo ? { duration: 0.2 } : { type: "spring", duration: 1.1, bounce: 0.2 }}>
         <motion.span key={fala} animate={calmo ? {} : { y: [0, -34, 0, -12, 0] }} transition={{ duration: 0.9, delay: fala ? 0 : 1 }}><Carinha humor={fala ? humor : "feliz"} /></motion.span>
         {bolinhas && !calmo && [5, 100, 20, 50, 10, 100, 5, 20, 50, 10].map((v, i) => (
-          <motion.i key={i} className="cf-bola cheia cf-voa" initial={{ x: 0, y: 0, scale: 0.3, opacity: 0 }} animate={{ x: (i - 4.5) * 30, y: [0, -170 - ((i * 53) % 80), 120], scale: 1, rotate: (i % 2 ? 1 : -1) * 160, opacity: [1, 1, 0] }} transition={{ duration: 1.5, delay: 0.9 + i * 0.03, times: [0, 0.4, 1] }}>{v}</motion.i>
+          <motion.i key={i} data-v={v} className="cf-bola cf-ovo cheia cf-voa" initial={{ x: 0, y: 0, scale: 0.3, opacity: 0 }} animate={{ x: (i - 4.5) * 30, y: [0, -170 - ((i * 53) % 80), 120], scale: 1, rotate: (i % 2 ? 1 : -1) * 160, opacity: [1, 1, 0] }} transition={{ duration: 1.5, delay: 0.9 + i * 0.03, times: [0, 0.4, 1] }}>{v}</motion.i>
         ))}
       </motion.div>
       <p className="cf-surpresa-nota">{nota}</p>

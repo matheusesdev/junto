@@ -189,7 +189,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         <ol className="cf-registros">
           {linhas.map((r) => (
             <li key={r.id}>
-              <span className={`cf-bola${r.rendeu ? " is-ouro" : ""}`} aria-hidden>{r.rendeu ? <Plus /> : r.motivo === null ? r.valor : <Minus />}</span>
+              <span data-v={r.valor} className={`cf-bola${r.rendeu ? " is-ouro" : r.motivo === null ? " cf-ovo cheia" : ""}`} aria-hidden>{r.rendeu ? <Plus /> : r.motivo === null ? r.valor : <Minus />}</span>
               <span className="cf-fato"><b className={`cf-quem p${r.dono}`}>{nomeDe(r.dono)}</b> {r.rendeu ? <>anotou {reais(r.valor)} que rendeu</> : r.motivo === null ? <>guardou {reais(r.valor)}</> : <>retirou {reais(r.valor)}: {r.motivo}</>}</span>
               <time dateTime={r.quando.toISOString()}>{quando.format(r.quando)}</time>
             </li>

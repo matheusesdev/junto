@@ -37,7 +37,7 @@ function Formulario({ bolinhas, marcar }: { bolinhas: Bolinha[]; marcar: (escolh
           <>
             <ul>
               {grupos.map((g) => (
-                <li key={g.valor}><span className="cf-bola cheia" aria-hidden>{g.valor}</span><span className="ct-num"><span className="ct-oculto">{g.quantas} de {reais(g.valor)}</span><span aria-hidden>× {milhar(g.quantas)}</span></span></li>
+                <li key={g.valor}><span className="cf-bola cf-ovo cheia" data-v={g.valor} aria-hidden>{g.valor}</span><span className="ct-num"><span className="ct-oculto">{g.quantas} de {reais(g.valor)}</span><span aria-hidden>× {milhar(g.quantas)}</span></span></li>
               ))}
             </ul>
             <p>
