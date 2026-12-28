@@ -15,9 +15,10 @@ export const metadata: Metadata = { title: "Entrar" };
 export default async function Pagina({ searchParams }: { searchParams: Promise<{ convite?: string; ir?: string }> }) {
   const { convite, ir } = await searchParams;
   const chamado = pareceConvite(convite) ? convite : null;
-  if (await usuarioAtual()) redirect(chamado ? `/convite/${chamado}` : ir === "painel" ? "/painel" : "/");
+  const painel = !chamado && ir === "painel";
+  if (await usuarioAtual()) redirect(chamado ? `/convite/${chamado}` : painel ? "/painel" : "/");
   return (
-    <Porta titulo={NOME_MARCA} texto="Guardou, marcou. Vejam o total crescer e quem está na frente.">
+    <Porta titulo={NOME_MARCA} texto={painel ? "Área restrita. Só entra quem cuida do Juntô." : "Guardou, marcou. Vejam o total crescer e quem está na frente."}>
       <Formulario
         acao={entrar}
         botao="Entrar"
@@ -28,8 +29,9 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         ]}
       >
         {chamado && <input type="hidden" name="convite" value={chamado} />}
-        {ir === "painel" && <input type="hidden" name="ir" value="painel" />}
-        {(chamado || cadastroAberto()) && <Link className="cf-baixar justify-center w-full" href={chamado ? `/convite/${chamado}` : "/criar-conta"}>Criar conta</Link>}
+        {painel && <input type="hidden" name="ir" value="painel" />}
+        {/* No caminho do painel não se oferece conta: uma conta nova nunca abre o painel. */}
+        {!painel && (chamado || cadastroAberto()) && <Link className="cf-baixar justify-center w-full" href={chamado ? `/convite/${chamado}` : "/criar-conta"}>Criar conta</Link>}
         <Link className="cf-link justify-self-center" href="/recuperar">Esqueci a senha</Link>
       </Formulario>
       <Documentos ajuda="/entrar" />

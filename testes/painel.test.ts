@@ -51,6 +51,14 @@ describe.skipIf(!/_teste$/.test(url))("painel do dono", () => {
     expect((await donoDaSessao(a))?.aberto).toBe(false);
   });
 
+  it("nada no site dá acesso ao painel: só se marca à mão, no banco", async () => {
+    const arquivos = (await readdir("src", { recursive: true })).filter((f) => /\.tsx?$/.test(f));
+    const textos = await Promise.all(arquivos.map((f) => readFile(`src/${f}`, "utf8")));
+    const grava = /(?:update usuarios\b[^`"]*\bset\b[^`"]*\bdono\s*=)|(?:insert into usuarios\s*\([^)]*\bdono\b)/i;
+    expect(grava.test("update usuarios set nome = $1, dono = true")).toBe(true);
+    expect(arquivos.filter((_, i) => grava.test(textos[i]))).toEqual([]);
+  });
+
   it("a mensagem chega, é respondida por e-mail e muda de lugar", async () => {
     const ana = await pessoa("Ana", null, { email: "ana@exemplo.com" });
     const id = await guardarMensagem({ ...base, usuarioId: ana.id, texto: "O botão 100% sumiu", fotos: [JPG, JPG] });

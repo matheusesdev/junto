@@ -21,7 +21,7 @@ export function Conta({ nome, sobrenome, email, dono }: { nome: string; sobrenom
       <h2 className="ct-h2">Sua conta</h2>
       {!email && <p>Cadastre o seu e-mail para entrar com ele e poder trocar a senha se esquecer. O usuário de hoje continua funcionando.</p>}
       <ul className="cf-lista">
-        {dono && <li><Link href="/painel"><Linha icone={<Gauge aria-hidden />} nome="Painel do dono" valor="Mensagens, pessoas e uso. Só você vê." /></Link></li>}
+        {dono && <li><Link href="/painel"><Linha icone={<Gauge aria-hidden />} nome="Painel do dono" valor="Mensagens, pessoas e uso. Só quem cuida do Juntô vê." /></Link></li>}
         <li><button type="button" onClick={() => setAberta("nome")}><Linha icone={<UserRound aria-hidden />} nome="Mudar meu nome" valor={[nome, sobrenome].filter(Boolean).join(" ")} /></button></li>
         <li><button type="button" onClick={() => setAberta("email")}><Linha icone={<Mail aria-hidden />} nome={email ? "Trocar o e-mail" : "Cadastrar meu e-mail"} valor={email ?? undefined} /></button></li>
         <li><button type="button" onClick={() => { setTrocou(false); setAberta("senha"); }}><Linha icone={<KeyRound aria-hidden />} nome="Trocar a senha" /></button></li>
