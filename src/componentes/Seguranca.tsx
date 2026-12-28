@@ -16,7 +16,7 @@ export function Seguranca({ temCodigo, copia }: { temCodigo: boolean | null; cop
   const { fase, erro, enviar } = useEnvio();
   const abrir = () => { setSenha(""); setCodigo(null); setCopiado(false); setAberta(true); };
   return (
-    <section className="ct-cartao is-claro cf-avisos">
+    <section className="ct-cartao is-claro cf-avisos" id="relatorios">
       {temCodigo !== null && <>
       <h2 className="ct-h2">Se esquecer a senha</h2>
       <p>{temCodigo || codigo ? "Você já tem um código de recuperação. Se perdeu, crie outro: o anterior para de valer." : "Crie um código de recuperação agora e guarde fora do Juntô. É ele que troca a sua senha se você esquecer."}</p>

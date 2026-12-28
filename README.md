@@ -141,7 +141,9 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 
 ![A tela inicial no computador e no celular](docs/imagens/computador.jpg)
 
-Funciona no celular e no computador, pode ser instalado na tela de início e envia lembretes no dia e na hora que cada um escolher. Quem pede menos movimento no aparelho recebe uma versão quase parada, só com trocas de cor e opacidade.
+No celular, o Juntô é um aplicativo. No computador, o mesmo endereço abre como um site: menu no alto, a meta em destaque ao lado do pote, a disputa do mês e os últimos registros à vista, gráfico mês a mês, tabela de registros com filtro e índice em Nós dois.
+
+Pode ser instalado na tela de início e envia lembretes no dia e na hora que cada um escolher. Quem pede menos movimento no aparelho recebe uma versão quase parada, só com trocas de cor e opacidade.
 
 ## Como funciona por dentro
 
@@ -228,7 +230,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 187 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 190 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

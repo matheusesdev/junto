@@ -6,6 +6,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./estilo.css";
+import "./site.css";
 import { cartao, SITE } from "@/lib/marca";
 
 export const metadata: Metadata = {

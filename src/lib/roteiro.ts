@@ -41,7 +41,7 @@ export function roteiro(s: Situacao): Passo[] {
   const par = s.par ?? "seu par", doPar = s.par ? `de ${s.par}` : "do seu par", paraPar = s.par ?? "o seu par";
   const passos: (Passo | false)[] = [
     ...(s.objetivo ? [
-      { chave: "meta", tela: "/", alvo: ".cf-rumo", titulo: `A meta de vocês: ${s.objetivo.nome}`, texto: `Ela custa ${reais(s.objetivo.valor)}. Tudo o que você e ${par} guardarem enche esta barra.`, humor: "feliz" as const },
+      { chave: "meta", tela: "/", alvo: ".cf-rumo, .cf-abertura", titulo: `A meta de vocês: ${s.objetivo.nome}`, texto: `Ela custa ${reais(s.objetivo.valor)}. Tudo o que você e ${par} guardarem enche esta barra.`, humor: "feliz" as const },
       s.proposta && { chave: "proposta", tela: "/", alvo: ".cf-proposta", titulo: `${s.par} sugeriu uma divisão`, texto: "Veja quanto fica para cada um e responda. A divisão só muda se os dois aceitarem.", botao: "Decido depois", mexe: true },
     ] : [
       { chave: "nome", tela: "/", alvo: "[data-passo=nome]", titulo: "Primeiro, o sonho", texto: "Para que vocês estão guardando? Escreva do jeito que vocês falam em casa.", campo: "nome" as const, mexe: true },
@@ -57,7 +57,7 @@ export function roteiro(s: Situacao): Passo[] {
     { chave: "treino", tela: "/", titulo: "Sua vez de tentar", texto: "Você guardou R$ 35 hoje. Que bolinhas você marca?", treino: true },
     { chave: "extra", tela: "/", alvo: "[data-passo=extra]", justo: "altura", titulo: "Sem fazer conta", texto: "Entrou um dinheiro a mais? Digite o total aqui, e o Juntô escolhe as bolinhas por você." },
     { chave: "pote", tela: "/", alvo: ".cf-juntos", titulo: "O pote é dos dois", texto: `Cada bolinha marcada cai aqui, a sua e a ${doPar}, cada um com a sua cor. Quando o outro guarda, você vê na hora.`, humor: "feliz" },
-    { chave: "pessoal", tela: "/", alvo: ".cf-chave .cf-pessoal", justo: true, titulo: "E tem uma só sua", texto: `Aqui você cria uma meta pessoal. ${s.par ?? "Seu par"} não vê, então serve até para um presente.`, humor: "piscando", botao: "Ir para Nós dois" },
+    { chave: "pessoal", tela: "/", alvo: ".cf-chave .cf-pessoal, .cf-acoes-pessoal", justo: true, titulo: "E tem uma só sua", texto: `Aqui você cria uma meta pessoal. ${s.par ?? "Seu par"} não vê, então serve até para um presente.`, humor: "piscando", botao: "Ir para Nós dois" },
     !s.par && { chave: "convite", tela: "/nos-dois", alvo: "#convite", titulo: s.convidou ? "O convite já foi" : "Chame o seu par", texto: s.convidou ? "Assim que a pessoa aceitar, vocês dois aparecem aqui. Se ela não achar o e-mail, mande de novo." : "Mande por e-mail ou pelo WhatsApp. A pessoa só escolhe o nome e a senha." },
     { chave: "divisao-dos-dois", tela: "/nos-dois", alvo: "#divisao", titulo: "A parte de cada um", texto: "Veja quanto cada um já fez da sua parte. Quer outra divisão? Um propõe e o outro aceita." },
     { chave: "caminho", tela: "/nos-dois", alvo: "#caminho li", titulo: "O caminho até lá", texto: "A cada 25% da meta, vocês guardam uma foto e abrem os bilhetes que um deixou para o outro." },

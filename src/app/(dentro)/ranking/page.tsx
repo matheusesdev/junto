@@ -74,7 +74,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
         </>
       ) : (
       <>
-      <section data-passo="ranking" className="ct-cartao is-claro">
+      <section data-passo="ranking" className="ct-cartao is-claro cf-arena">
         <h2 className="ct-h2">{geral ? "Desde o começo" : nomeDoMes(mes)}</h2>
         <div className="cf-pontos">
           {ids.map((id, i) => (
@@ -91,9 +91,10 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
       </section>
       {!geral && !encerrado && par && <Aposta premio={aposta?.premio ?? null} quem={aposta ? nome(aposta.lado) : null} />}
 
-      <section className="ct-cartao">
+      <section className="ct-cartao cf-larga">
         <h2 className="ct-h2">As quatro disputas</h2>
-        <ul className="cf-disputas">
+        <ul className="cf-disputas cf-confronto">
+          <li className="cf-so-site cf-confronto-topo" aria-hidden><span>Disputa</span><span>{nome(1)}</span><span>{nome(2)}</span><span>Ponto</span></li>
           {placar.disputas.map((d) => (
             <li key={d.chave}>
               <h3>{DISPUTAS[d.chave].nome}</h3>
@@ -104,10 +105,11 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
                     <span>{nome(id)}</span>
                     <span className="cf-barra" aria-hidden><i style={{ width: `${maior ? (d.valores[i] / maior) * 100 : 0}%` }} /></span>
                     <span className="ct-num">{DISPUTAS[d.chave].mostrar(d.valores[i])}{d.quantias && <small>{reais(d.quantias[i])}</small>}</span>
-                    <span className="ct-num ct-sobe">{d.vencedor === id && <i>+1</i>}</span>
+                    <span className="ct-num ct-sobe">{d.vencedor === id && <i><span className="cf-so-site">{nome(id)} </span>+1</i>}</span>
                   </div>
                 );
               })}
+              {d.vencedor === null && <span className="cf-so-site cf-empate">Empate</span>}
             </li>
           ))}
         </ul>

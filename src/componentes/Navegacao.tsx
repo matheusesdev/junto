@@ -1,11 +1,11 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { CircleHelp, LayoutGrid, SunMoon, Swords, Trophy, UsersRound } from "lucide-react";
+import { ChevronDown, CircleHelp, LayoutGrid, LogOut, MessageCircleWarning, SunMoon, Swords, Trophy, UserRound, UsersRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { refazerPasseio } from "@/app/acoes";
+import { refazerPasseio, sair } from "@/app/acoes";
 import { Palavra, Pote } from "./Marca";
 import { useDeslizar } from "./useDeslizar";
 
@@ -17,6 +17,7 @@ const ABAS = [
 ];
 const TITULOS: Record<string, string> = { "/": "Metas", "/minha-meta": "Metas", "/nos-dois": "Nós dois", "/nos-dois/cartela": "Cartela do par", "/ranking": "Ranking", "/trofeus": "Troféus" };
 
+const PESSOAL = "/minha-meta";
 const em = (caminho: string, href: string) => (href === "/" ? caminho === "/" || caminho === "/minha-meta" : caminho.startsWith(href));
 
 /** O menu encolhe quando a página desce e volta quando ela sobe, no topo ou ao trocar de tela. No computador, o CSS ignora. */
@@ -44,7 +45,7 @@ const PAUSA = 5 * 60_000;
 /** Quem tocou na tela há pouco vê as novidades mais rápido. */
 const MEXENDO = 30_000;
 
-export function Navegacao({ versao, sozinho }: { versao: string; sozinho: boolean }) {
+export function Navegacao({ versao, sozinho, nome: eu }: { versao: string; sozinho: boolean; nome: string }) {
   const caminho = usePathname();
   const router = useRouter();
   const calmo = useReducedMotion();
@@ -115,7 +116,7 @@ export function Navegacao({ versao, sozinho }: { versao: string; sozinho: boolea
         <Link
           key={href}
           href={href}
-          className={em(atual, href) ? "ativa" : undefined}
+          className={em(atual, href) ? (href === "/" && atual === PESSOAL ? "ativa is-na-pessoal" : "ativa") : undefined}
           aria-current={em(caminho, href) ? "page" : undefined}
           onClick={(e) => { if (!e.metaKey && !e.ctrlKey && !e.shiftKey) ir(href); }}
         >
@@ -123,10 +124,42 @@ export function Navegacao({ versao, sozinho }: { versao: string; sozinho: boolea
             {em(atual, href) && <motion.i layoutId="aba" transition={calmo ? { duration: 0 } : { type: "spring", duration: 0.42, bounce: 0.18 }} />}
             <Icone key={em(atual, href) ? vez : 0} className={vez && em(atual, href) ? `cf-move-${move}` : undefined} aria-hidden />
           </span>
-          <span className="cf-aba-nome">{nome}</span>
+          <span className="cf-aba-nome">{href === "/" ? <><span className="cf-so-fone">{nome}</span><span className="cf-so-site">Início</span></> : nome}</span>
         </Link>
       ))}
+      <div className="cf-acoes cf-so-site">
+        <Link href={PESSOAL} className="cf-acoes-pessoal" aria-current={caminho === PESSOAL ? "page" : undefined}>Minha meta</Link>
+        <Link href="/#cartela" className="cf-guardar">Guardar dinheiro</Link>
+        <Voce nome={eu} caminho={caminho} />
+      </div>
     </motion.nav>
+  );
+}
+
+/** No computador, o que não é uma tela fica no menu do nome. */
+function Voce({ nome, caminho }: { nome: string; caminho: string }) {
+  const caixa = useRef<HTMLDetailsElement>(null);
+  const fechar = () => { if (caixa.current) caixa.current.open = false; };
+  useEffect(fechar, [caminho]);
+  useEffect(() => {
+    const fora = (e: Event) => { if (!caixa.current?.contains(e.target as Node)) fechar(); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && caixa.current?.open) { fechar(); caixa.current.querySelector("summary")?.focus(); } };
+    addEventListener("pointerdown", fora);
+    addEventListener("focusin", fora);
+    addEventListener("keydown", tecla);
+    return () => { removeEventListener("pointerdown", fora); removeEventListener("focusin", fora); removeEventListener("keydown", tecla); };
+  }, []);
+  return (
+    <details className="cf-voce" ref={caixa}>
+      <summary><i aria-hidden>{nome[0]}</i><span>{nome}</span><ChevronDown aria-hidden /></summary>
+      <div>
+        <Link href="/nos-dois#conta" onClick={fechar}><UserRound aria-hidden />Sua conta</Link>
+        <button type="button" onClick={trocarTema}><SunMoon aria-hidden />Claro ou escuro</button>
+        <form action={refazerPasseio}><button type="submit"><CircleHelp aria-hidden />Como funciona</button></form>
+        <Link href="/problema"><MessageCircleWarning aria-hidden />Contar um problema</Link>
+        <form action={sair}><button type="submit"><LogOut aria-hidden />Sair da conta</button></form>
+      </div>
+    </details>
   );
 }
 
@@ -144,7 +177,7 @@ export function Topo() {
   const caminho = usePathname();
   return (
     <header className="ct-topo">
-      <h1 className="ct-titulo">{TITULOS[caminho]}</h1>
+      <h1 className="ct-titulo">{caminho === PESSOAL ? <><span className="cf-so-fone">Metas</span><span className="cf-so-site">Minha meta</span></> : TITULOS[caminho]}</h1>
       {em(caminho, "/") && <form action={refazerPasseio}><button type="submit" className="ct-redondo" aria-label="Fazer o passeio que mostra como funciona" title="Como funciona"><CircleHelp aria-hidden /></button></form>}
       <button className="ct-redondo" onClick={trocarTema} aria-label="Trocar entre tema claro e escuro"><SunMoon aria-hidden /></button>
     </header>

@@ -5,6 +5,8 @@ import { RocketPartyPopper } from "@/componentes/easyui/RocketPartyPopper";
 import { Meta } from "@/componentes/Meta";
 import { Hoje, LembrarDeConferir, PrimeirosPassos, type ItemDeHoje } from "@/componentes/Hoje";
 import { Retrospectiva } from "@/componentes/retrospectiva/Retrospectiva";
+import { Provocar } from "@/componentes/Provocar";
+import { MesAMes, PlacarDoMes, UltimosRegistros } from "@/componentes/Site";
 import { DesafioDaSemana } from "@/componentes/DesafioDaSemana";
 import { Objetivo } from "@/componentes/Objetivo";
 import { Proposta } from "@/componentes/Divisao";
@@ -15,7 +17,7 @@ import { dadosDaConta } from "@/lib/contas";
 import { desafios } from "@/lib/desafios";
 import { retrospectivas } from "@/lib/anos";
 import { assuntosDeHoje, primeirosPassos, type Assunto } from "@/lib/hoje";
-import { objetivoAtual } from "@/lib/jogo";
+import { apostas, dadosProvocar, objetivoAtual } from "@/lib/jogo";
 import { faltaPasseio } from "@/lib/passeio";
 import { sobrePassos } from "@/lib/passos";
 import { PlacarDaDupla } from "@/componentes/PlacarDaDupla";
@@ -24,12 +26,13 @@ import { duplas } from "@/lib/dupla";
 import { andamentoDaDupla, faltaDoMes } from "@/lib/duplas";
 import { movimentos, paraObjetivo } from "@/lib/pote";
 import { anoEmDestaque, anosComRetrospectiva } from "@/lib/retrospectiva";
-import { fraseDaPrevisao, hojeAqui, META_MAXIMA, nomeDoMes, prever, reais, semanaDe } from "@/lib/regras";
+import { linhaDoTempo, mesAMes } from "@/lib/registros";
+import { calcularPlacar, fraseDaPrevisao, hojeAqui, META_MAXIMA, nomeDoMes, prever, reais, semanaDe } from "@/lib/regras";
 import { casal } from "@/lib/sessao";
 
 export default async function Pagina() {
   const { eu, par, pessoas } = await casal();
-  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite, noPasseio] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal), faltaPasseio(eu.id)]);
+  const [cartela, marcas, contadas, saidas, rendeu, emDupla, objetivo, sobre, conta, convite, noPasseio, premios, provocar] = await Promise.all([cartelaAtual(eu.id), todasAsMarcas(eu.casal), conferencias(eu.casal), retiradas(eu.casal), rendimentos(eu.casal), duplas(eu.casal), objetivoAtual(eu.casal), sobrePassos(eu.id), dadosDaConta(eu.id), par ? null : conviteDe(eu.casal), faltaPasseio(eu.id), apostas(eu.casal), dadosProvocar(eu, par)]);
 
   const mexeu = movimentos(saidas, rendeu);
   const divisao = objetivo && dadosDaDivisao(objetivo, marcas, mexeu, paraObjetivo(marcas.reduce((a, m) => a + m.valor, 0), objetivo.base, mexeu), eu.lado, par?.nome ?? null);
@@ -82,6 +85,7 @@ export default async function Pagina() {
   const feitos = passos.filter((p) => p.feito).length;
   const nomes: [string, string] = [pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"];
   const andou = dupla && andamentoDaDupla(marcas, dupla);
+  const placar = calcularPlacar(marcas.filter((m) => m.dia.startsWith(hoje.slice(0, 7))), [1, 2]);
   const { atual, faltamDias } = desafio;
   const itens: Record<Assunto, () => Omit<ItemDeHoje, "assunto">> = {
     passos: () => ({ titulo: passos.find((p) => !p.feito)!.texto, nota: `Primeiros passos, ${feitos} de ${passos.length}`, cartao: <PrimeirosPassos passos={passos} /> }),
@@ -113,7 +117,16 @@ export default async function Pagina() {
       {!conta.email && <p className="ct-aviso"><span>Agora o Juntô entra com e-mail. <Link href="/nos-dois#conta">Cadastre o seu</Link>, leva um minuto.</span></p>}
       {criarMeta}
       {pedido}
-      <Hoje itens={lista} />
+      <aside className="cf-lado">
+        <Hoje itens={lista} />
+        {par && !dupla && (
+          <PlacarDoMes mes={hoje.slice(0, 7)} pontos={placar.pontos} lider={placar.lider} nomes={nomes} aposta={premios.get(hoje.slice(0, 7))?.premio ?? null}>
+            {provocar && <Provocar {...provocar} />}
+          </PlacarDoMes>
+        )}
+        <UltimosRegistros linhas={linhaDoTempo(marcas, saidas, rendeu).slice(0, 6)} nomes={nomes} />
+      </aside>
+      <div className="cf-corpo">
       <Cartela key={cartela.id} dados={cartela} minha previsao={previsao} parte={objetivo && (
         <Link href="/nos-dois#divisao" className="cf-minha-parte">
           <span>Sua parte de <b>{objetivo.nome}</b>, {minhaParte(objetivo.parte1, eu.lado)}%</span>
@@ -128,6 +141,8 @@ export default async function Pagina() {
           <Meta inicial={cartela.meta} botao="Montar outra cartela" />
         </details>
       )}
+      <MesAMes meses={mesAMes(marcas, hoje.slice(0, 7))} nomes={nomes} sozinho={par ? null : eu.lado} />
+      </div>
     </>
   );
 }

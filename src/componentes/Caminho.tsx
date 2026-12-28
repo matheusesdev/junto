@@ -1,7 +1,7 @@
 "use client";
 
 import { Camera } from "lucide-react";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type CSSProperties } from "react";
 import { apagarMarco, salvarMarco } from "@/app/acoes";
 import { FRASE_MAXIMA, NOMES, PARTES, valorDo, type Parte } from "@/lib/marcos";
 import { reais } from "@/lib/regras";
@@ -122,7 +122,7 @@ export function Caminho({ objetivo, anteriores, par }: { objetivo: { nome: strin
           const chegou = guardado >= alvo;
           // Quantos quartos já foram andados: o trecho entre duas pedras se divide entre a linha de cima e a de baixo.
           const andou = (guardado / valor) * 4;
-          const cheio = (de: number) => ({ height: `${Math.max(0, Math.min(1, (andou - de) * 2)) * 100}%` });
+          const cheio = (de: number) => ({ "--ate": `${Math.max(0, Math.min(1, (andou - de) * 2)) * 100}%` }) as CSSProperties;
           return (
             <li key={parte} className={`${chegou ? "is-chegou" : ""}${foto ? " tem-foto" : ""}`}>
               <span className="cf-trecho" aria-hidden><i style={cheio(i + 0.5)} /></span>
