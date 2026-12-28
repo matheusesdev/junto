@@ -15,13 +15,13 @@ export function primeirosPassos(d: { bolinha: boolean; objetivo: boolean; bilhet
 export type Assunto = "passos" | "desafio" | "conferir" | "dupla" | "retrospectiva";
 type Situacao = {
   passos: boolean; dupla: boolean; retrospectiva: boolean; conferir: boolean;
-  desafio: { cumprido: boolean; faltamDias: number } | null; dia: number;
+  desafio: { cumprido: boolean; faltamDias: number } | false | null; dia: number;
 };
 /** O que há para hoje, do mais importante ao menos. O primeiro é o que aparece com o cartão fechado. */
 export function assuntosDeHoje({ passos, dupla, retrospectiva, conferir, desafio, dia }: Situacao): Assunto[] {
   const peso: [Assunto, number | false][] = [
     ["passos", passos && 0],
-    ["desafio", desafio !== null && (desafio.cumprido ? 7 : desafio.faltamDias <= 1 ? 1 : 4)],
+    ["desafio", desafio ? (desafio.cumprido ? 7 : desafio.faltamDias <= 1 ? 1 : 4) : false],
     ["conferir", conferir && (dia >= 25 ? 2 : 6)],
     ["dupla", dupla && 3],
     ["retrospectiva", retrospectiva && 5],

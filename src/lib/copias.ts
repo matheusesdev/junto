@@ -7,7 +7,7 @@ export type Cofre = { guardar(nome: string, bytes: Uint8Array): Promise<void>; a
 export type Copia = { arquivo: string; dia: string; bytes: number };
 
 /** Na ordem em que voltam: primeiro quem é apontado pelos outros. Sessões e aparelhos ficam de fora: basta entrar de novo. As mensagens do painel também: o Gmail do Juntô já tem todas. */
-export const TABELAS = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla", "metas_pessoais", "bolinhas_pessoais"] as const;
+export const TABELAS = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "ritmos", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla", "metas_pessoais", "bolinhas_pessoais"] as const;
 /** Nenhuma cópia passa disto: é o prazo que a Política de privacidade promete a quem apaga a conta. */
 const DIAS = 30;
 type FotoNoBanco = { marca: string; tabela: "objetivo" | "marcos"; id: unknown };
@@ -17,7 +17,7 @@ const PELA_PESSOA = `t.usuario_id in ${DO_CASAL}`, PELO_AUTOR = `t.de in ${DO_CA
 /** SQL: o que cada tabela tem do casal em $1. Tabela nova sem linha aqui não compila. */
 const SO_DO_CASAL: Record<(typeof TABELAS)[number], string> = {
   casais: "t.id = $1", usuarios: PELO_CASAL, objetivo: PELO_CASAL, apostas: PELO_CASAL, marcos: PELO_CASAL, meses_em_dupla: PELO_CASAL,
-  cartelas: PELA_PESSOA, lembretes: PELA_PESSOA, trofeus: PELA_PESSOA, retiradas: PELA_PESSOA, rendimentos: PELA_PESSOA, conferencias: PELA_PESSOA,
+  cartelas: PELA_PESSOA, lembretes: PELA_PESSOA, ritmos: PELA_PESSOA, trofeus: PELA_PESSOA, retiradas: PELA_PESSOA, rendimentos: PELA_PESSOA, conferencias: PELA_PESSOA,
   bolinhas: `t.cartela_id in (select id from cartelas where usuario_id in ${DO_CASAL})`, provocacoes: PELO_AUTOR, bilhetes: PELO_AUTOR,
   // O par também baixa a cópia do casal, e a meta pessoal é só de quem a criou: ela vai em "Baixar meus dados".
   metas_pessoais: "$1::int is null", bolinhas_pessoais: "$1::int is null",

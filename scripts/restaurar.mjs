@@ -7,7 +7,7 @@ import { strFromU8, unzipSync } from "fflate";
 import pg from "pg";
 import { conexao } from "../src/lib/conexao.mjs";
 
-const ORDEM = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla", "metas_pessoais", "bolinhas_pessoais"];
+const ORDEM = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "ritmos", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla", "metas_pessoais", "bolinhas_pessoais"];
 
 async function doArmazenamento(lugar) {
   const r = await get(lugar, { access: "private", useCache: false });

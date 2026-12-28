@@ -21,7 +21,7 @@ export function Lembrete({ atual }: { atual: Dados | null }) {
   return (
     <section className="ct-cartao is-claro cf-avisos">
       <h2 className="ct-h2">Lembrete para guardar</h2>
-      <p>{atual ? <><b>{emPalavras(atual)}.</b> Só chega se você ainda não tiver guardado no dia.</> : "Escolha quando quer ser lembrado, como no dia do pagamento. Só chega se você ainda não tiver guardado no dia."}</p>
+      <p>{atual ? <><b>{emPalavras(atual)}.</b> Só chega se você ainda não tiver guardado no dia. Para quem guarda por mês, também não chega se o mês já estiver feito.</> : "Escolha quando quer ser lembrado, como no dia do pagamento. Só chega se você ainda não tiver guardado no dia."}</p>
       <form className="cf-form cf-lembrete" onSubmit={(e) => { e.preventDefault(); enviar(() => salvarLembrete({ tipo, dia, hora })); }}>
         <div className="cf-escolha" role="group" aria-label="De quanto em quanto tempo">
           {([["dia", "Todo dia"], ["semana", "Toda semana"], ["mes", "Todo mês"]] as const).map(([t, nome]) => (

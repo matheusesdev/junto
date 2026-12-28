@@ -36,6 +36,8 @@ import { movimentos, paraObjetivo, saldo } from "@/lib/pote";
 import { campeoes, fraseDaPrevisao, hojeAqui, mesAnterior, nomeDoMes, prever, reais } from "@/lib/regras";
 import { corDe, estiloDasCores, FUNDO, tons } from "@/lib/cores";
 import { casal, usuarioAtual } from "@/lib/sessao";
+import { folgaDe, planoDe, quantoGuardar, recadoDoPlano, ritmosDeAgora, type Plano } from "@/lib/ritmo";
+import { escolhasDeRitmo } from "@/lib/ritmos";
 import { trofeusDe } from "@/lib/trofeus";
 
 /** A barra do celular acompanha o fundo. */
@@ -53,9 +55,9 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const hoje = hojeAqui();
   const mesAtual = hoje.slice(0, 7);
   const mesPassado = mesAnterior(mesAtual);
-  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto, rendeu, emDupla, cartas, noPasseio, convite, avaliar, conta] = await Promise.all([
+  const [saidas, visto, pote, situacao, marcas, objetivo, provocar, chegaram, faltaMes, premios, erguidos, fotos, marcoJaVisto, rendeu, emDupla, cartas, noPasseio, convite, avaliar, conta, escolhas] = await Promise.all([
     retiradas(eu.casal), desafioVisto(eu.id), bolinhasNoPote(eu.casal, MAXIMO), situacaoDe(eu.id), todasAsMarcas(eu.casal), objetivoAtual(eu.casal),
-    dadosProvocar(eu, par), naoVistas(eu), faltaVerMes(eu.id, mesPassado), apostas(eu.casal), trofeusErguidos(eu.id), marcos(eu.casal), marcoVisto(eu.id), rendimentos(eu.casal), duplas(eu.casal), bilhetes(eu), faltaPasseio(eu.id), par ? null : conviteDe(eu.casal), horaDeAvaliar(eu.id), dadosDaConta(eu.id),
+    dadosProvocar(eu, par), naoVistas(eu), faltaVerMes(eu.id, mesPassado), apostas(eu.casal), trofeusErguidos(eu.id), marcos(eu.casal), marcoVisto(eu.id), rendimentos(eu.casal), duplas(eu.casal), bilhetes(eu), faltaPasseio(eu.id), par ? null : conviteDe(eu.casal), horaDeAvaliar(eu.id), dadosDaConta(eu.id), escolhasDeRitmo(eu.casal),
   ]);
   const partes: [number, number] = [0, 0];
   for (const m of marcas) partes[m.lado - 1] += m.valor;
@@ -100,7 +102,9 @@ export default async function Dentro({ children }: { children: ReactNode }) {
   const parte = objetivo && chegaramA(guardadoParaEle!, objetivo.valor);
   if (objetivo && parte && ordemDo(objetivo.base, parte) > marcoJaVisto)
     surpresas.push({ tipo: "marco", qual: String(ordemDo(objetivo.base, parte)), texto: objetivo.nome, parte, temFoto: fotos.some((f) => f.base === objetivo.base && f.parte === parte) });
-  const fraseDaData = objetivo?.prazo && fraseDoPrazo(andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle!, hoje), objetivo.prazo.ate);
+  const ritmos = ritmosDeAgora(escolhas, par ? [1, 2] : [eu.lado]);
+  const planos = [1, 2].map((lado) => objetivo && planoDe(objetivo, marcas, mexeu, lado, ritmos[lado - 1], hoje)) as [Plano | null, Plano | null];
+  const fraseDaData = objetivo?.prazo && fraseDoPrazo(andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardadoParaEle!, hoje, folgaDe(ritmos)), objetivo.prazo.ate, quantoGuardar(planos, [pessoas[0]?.nome ?? "Seu par", pessoas[1]?.nome ?? "Seu par"]));
   // Um bilhete só aparece depois que chegaram ao ponto dele.
   if (par) for (const c of cartas) if (c.de !== eu.lado && c.chegou && !c.lido) surpresas.push({ tipo: "bilhete", qual: c.id, texto: c.texto!, parte: c.parte, quando: c.dia.split("-").reverse().join("/") });
   const cores = estiloDasCores([corDe(pessoas[0]?.cor), corDe(pessoas[1]?.cor)], corDe(eu.cor));
@@ -154,7 +158,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
         <Palco>{children}</Palco>
       </div>
       <Rodape />
-      {situacao.temCartela && <SoDoCasal><Mascote guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} /></SoDoCasal>}
+      {situacao.temCartela && <SoDoCasal><Mascote separar={recadoDoPlano(planos[eu.lado - 1])} guardouHoje={situacao.guardouHoje} parGuardou={par && marcas.some((m) => m.lado === par.lado && m.dia === hoje) ? par.nome : null} /></SoDoCasal>}
       <Cerimonia novos={ganhos.filter((t) => !erguidos.has(t.chave))} eu={eu.nome} tem={ganhos.length} ao={trofeus.length} provocar={provocar} />
       {noPasseio && <Passeio situacao={{
         eu: eu.nome, par: par?.nome ?? null, convidou: convite !== null, objetivo: objetivo && { nome: objetivo.nome, valor: objetivo.valor, minha: emReais(objetivo.valor, objetivo.parte1)[eu.lado - 1] },

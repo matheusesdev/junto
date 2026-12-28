@@ -10,6 +10,10 @@ export type Dados = {
   registros: MarcaCompleta[]; // do mais antigo ao mais novo
   cartelas: { lado: number; numero: number; meta: number }[];
   objetivo: Pick<Objetivo, "nome" | "valor" | "base" | "prazo"> | null;
+  /** "guardem R$ 200 por mês". Sem isto, a conta sai por semana. */
+  quanto?: string;
+  /** De quantos em quantos dias o casal guarda. */
+  folga?: number;
   apostas: Map<string, Pick<Aposta, "premio">>;
   retiradas: Retirada[];
   conferencias: Conferencia[];
@@ -43,7 +47,7 @@ export const mesCurto = (mes: string) => {
 export const diaCurto = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}/${dia.slice(0, 4)}`;
 
 /** Todos os números da planilha e do PDF saem daqui, para os dois nunca discordarem. */
-export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas, retiradas, conferencias, rendimentos, emDupla }: Dados, agora = new Date()) {
+export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas, retiradas, conferencias, rendimentos, emDupla, quanto, folga }: Dados, agora = new Date()) {
   const hoje = hojeAqui(agora);
   const mesAtual = hoje.slice(0, 7);
   const total = somar(registros);
@@ -85,7 +89,7 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
   });
 
   const guardado = objetivo ? paraObjetivo(total, objetivo.base, mexeu) : 0;
-  const plano = objetivo?.prazo && andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardado, hoje);
+  const plano = objetivo?.prazo && andamentoDoPrazo(objetivo.prazo, objetivo.valor, guardado, hoje, folga);
   const falta = objetivo ? Math.max(0, objetivo.valor - guardado) : 0;
   return {
     hoje, total, saldo: saldo(total, mexeu), rendeu: somar(rendimentos), pessoas, meses, maiorDia, trofeus,
@@ -108,7 +112,7 @@ export function montarRelatorio({ nomes, registros, cartelas, objetivo, apostas,
     placar: calcularPlacar(registros, IDS),
     objetivo: objetivo && {
       ...objetivo, guardado, falta,
-      frase: falta ? fraseDaPrevisao(prever(registros, falta, hoje), hoje, "vocês chegam lá") + (plano ? ` ${fraseDoPrazo(plano, objetivo.prazo!.ate)} ${fraseDoRitmo(plano) ?? ""}`.trimEnd() : "") : "Meta alcançada!",
+      frase: falta ? fraseDaPrevisao(prever(registros, falta, hoje), hoje, "vocês chegam lá") + (plano ? ` ${fraseDoPrazo(plano, objetivo.prazo!.ate, quanto)} ${fraseDoRitmo(plano) ?? ""}`.trimEnd() : "") : "Meta alcançada!",
     },
   };
 }

@@ -41,7 +41,7 @@ const embaralhar = ([primeira, ...resto]: string[]) => [
 ];
 
 /** O mascote visita todas as telas de tempos em tempos e reage a cada bolinha. */
-export function Mascote({ guardouHoje, parGuardou }: { guardouHoje: boolean; /** Nome do par, se ele já guardou hoje. */ parGuardou: string | null }) {
+export function Mascote({ guardouHoje, parGuardou, separar }: { /** Quanto falta separar neste mês ou nesta semana. */ separar: string | null; guardouHoje: boolean; /** Nome do par, se ele já guardou hoje. */ parGuardou: string | null }) {
   const [cena, setCena] = useState<Cena>("fora");
   const [fala, setFala] = useState(-1); // a primeira visita começa pela primeira frase
   const [vez, setVez] = useState(0); // cada chegada ou toque recomeça o tempo na tela
@@ -96,6 +96,8 @@ export function Mascote({ guardouHoje, parGuardou }: { guardouHoje: boolean; /**
   const falas = cena === "fora" ? [] : falasMisturadas[cena === "pedindo" && guardouHoje ? "mais" : cena];
   // A cada quatro frases, uma lembra que o par já guardou.
   const lembra = provoca && fala % 4 === 1;
+  // E uma diz quanto separar. É a primeira de cada chegada, para quem abre no começo do mês já saber.
+  const conta = cena === "pedindo" && separar !== null && fala % 4 === 0;
   const longe = calmo ? { opacity: 0 } : { x: 190, y: -120, rotate: 16 };
   return (
     <AnimatePresence>
@@ -115,7 +117,7 @@ export function Mascote({ guardouHoje, parGuardou }: { guardouHoje: boolean; /**
             exit={{ opacity: 0, transition: { duration: 0.12 } }}
             transition={{ duration: 0.22, delay: 0.15 }}
           >
-            {lembra ? `${parGuardou} já guardou hoje. E você?` : falas[fala % falas.length]}
+            {conta ? separar : lembra ? `${parGuardou} já guardou hoje. E você?` : falas[fala % falas.length]}
           </motion.span>
           <motion.button
             type="button"

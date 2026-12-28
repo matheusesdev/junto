@@ -18,6 +18,7 @@ import { restaurar } from "../scripts/restaurar.mjs";
 import type { PoolClient } from "pg";
 import { pessoa } from "./pessoa";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { definirRitmo, escolhasDeRitmo } from "@/lib/ritmos";
 import { emQueMes, hojeAqui, lerLembrete, mesAnterior, prever } from "@/lib/regras";
 const REDE = "203.0.113.50";
 
@@ -32,7 +33,7 @@ const jpeg = Buffer.from("ffd8ffe000", "hex");
 describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "016_painel", "017_avaliacoes", "018_versao", "019_copia_das_fotos"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "016_painel", "017_avaliacoes", "018_versao", "019_copia_das_fotos", "020_ritmo", "020_ritmo"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
   const limpar = () => banco().query("truncate casais, usuarios, sessoes, cartelas, bolinhas, objetivo, copias, copias_fotos, bilhetes restart identity cascade");
   const encher = async (id: number, meta: number) => {
@@ -114,6 +115,28 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect((await j.objetivoAtual(CASAL))!.base).toBe(250);
     await d.desfazerRendimento(CASAL, (await d.rendimentos(CASAL))[0].id);
     expect(await d.rendimentos(CASAL)).toEqual([]);
+  });
+  it("ritmo: vale já para a conta, e no ranking só a partir de um mês que ninguém começou", async () => {
+    const ana = { ...ANA, lado: 1 }, mes = hojeAqui().slice(0, 7);
+    const desde = async () => (await escolhasDeRitmo(CASAL)).map((e) => [e.lado, e.desde, e.ritmo]);
+    await definirRitmo(ana, "semana");
+    expect(await desde()).toEqual([]); // já era por semana
+    await definirRitmo(ana, "mes");
+    expect(await desde()).toEqual([[1, mes, "mes"]]);
+    await banco().query("delete from ritmos where usuario_id = $1", [ANA.id]);
+
+    await j.definirObjetivo(CASAL, { nome: "Praia", valor: 5000, prazo: `${Number(mes.slice(0, 4)) + 1}-12-31`, novo: false });
+    await encher(BETO.id, 100);
+    const antes = await versao(CASAL);
+    await definirRitmo(ana, "mes");
+    const [[, quando]] = await desde();
+    expect(quando > mes).toBe(true);
+    expect(await versao(CASAL)).not.toBe(antes); // a tela do par se atualiza
+    expect((await todasAsMarcas(CASAL)).every((m) => m.meses === undefined)).toBe(true);
+    expect(await j.planoDaPessoa(ANA.id)).toMatchObject({ ritmo: "mes" });
+    expect(await j.planoDaPessoa(BETO.id)).toMatchObject({ ritmo: "semana" });
+    await definirRitmo(ana, "semana");
+    expect(await desde()).toEqual([[1, quando, "semana"]]);
   });
   it("objetivo com data: guarda de onde partiu, recomeça ao mudar a data e some no próximo", async () => {
     await encher(ANA.id, 200);

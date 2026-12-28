@@ -6,15 +6,17 @@ import { salvarObjetivo } from "@/app/acoes";
 import { milhar, reais } from "@/lib/regras";
 import { PressButton } from "./easyui/PressButton";
 import { SettleModal } from "./easyui/SettleModal";
+import type { Ritmo } from "@/lib/ritmo";
 import { EscolherDivisao } from "./Divisao";
 import { diminuir } from "./foto";
+import { EscolherRitmo } from "./Separar";
 import { useEnvio } from "./useEnvio";
 import { useReais } from "./useReais";
 
 type Dados = { nome: string; valor: number; foto: string | null; guardado: number; prazo: string | null };
 
-/** Quem está criando e com quem divide. */
-type Dupla = { lado: number; par: string | null };
+/** Quem está criando, com quem divide e de quanto em quanto tempo guarda. */
+type Dupla = { lado: number; par: string | null; ritmo: Ritmo };
 
 function Formulario({ atual, novo, dupla, pronto, naTela }: { atual: Dados | null; novo: boolean; dupla: Dupla; pronto: () => void; naTela?: boolean }) {
   const [minha, setMinha] = useState(50);
@@ -22,6 +24,7 @@ function Formulario({ atual, novo, dupla, pronto, naTela }: { atual: Dados | nul
   const { valor, texto, campo, digitar } = useReais(novo ? null : (atual?.valor ?? null));
   const [foto, setFoto] = useState<{ blob: Blob; url: string } | "tirar" | null>(null);
   const [prazo, setPrazo] = useState(novo ? "" : (atual?.prazo ?? ""));
+  const [ritmo, setRitmo] = useState(dupla.ritmo);
   const { fase, erro, setErro, enviar } = useEnvio();
   const mostrada = foto === "tirar" ? null : foto ? foto.url : !novo && atual?.foto ? `/objetivo/foto?v=${atual.foto}` : null;
 
@@ -51,6 +54,7 @@ function Formulario({ atual, novo, dupla, pronto, naTela }: { atual: Dados | nul
         dados.set("nome", nome);
         dados.set("valor", String(valor));
         dados.set("prazo", prazo);
+        if (prazo) dados.set("ritmo", ritmo);
         if (novo) dados.set("novo", "sim");
         if (!atual) dados.set("minha", String(minha));
         if (foto) dados.set("foto", foto === "tirar" ? "tirar" : foto.blob);
@@ -82,8 +86,15 @@ function Formulario({ atual, novo, dupla, pronto, naTela }: { atual: Dados | nul
         <div className="cf-entrada">
           <input id="obj-prazo" type="date" value={prazo} onChange={(e) => { setErro(null); setPrazo(e.target.value); }} />
         </div>
-        {prazo ? <button type="button" className="cf-link" onClick={() => setPrazo("")}>Tirar a data</button> : <p className="cf-dica">Com uma data, a conta de quanto guardar por semana aparece sozinha.</p>}
+        {prazo ? <button type="button" className="cf-link" onClick={() => setPrazo("")}>Tirar a data</button> : <p className="cf-dica">Com uma data, a conta de quanto cada um guarda, por semana ou por mês, aparece sozinha.</p>}
       </div>
+      {prazo && (
+        <fieldset className="cf-campo-divisao">
+          <legend>Você prefere guardar</legend>
+          <EscolherRitmo atual={ritmo} mudar={setRitmo} />
+          <p className="cf-dica">Vale só para você. {dupla.par ?? "Seu par"} escolhe o próprio.</p>
+        </fieldset>
+      )}
       <div className="cf-foto">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {mostrada && <img src={mostrada} alt="Foto escolhida" />}

@@ -57,11 +57,12 @@ export function gerarBolinhas(meta: number, sorteio: () => number = Math.random)
 
 /** Uma bolinha marcada. `dia` é AAAA-MM-DD no horário de São Paulo. */
 /** `meta` é contra quanto a bolinha compete: a parte da pessoa na meta do casal ou, sem ela, o valor da cartela. */
-export type Marca = { lado: number; valor: number; dia: string; meta: number };
+export type Marca = { lado: number; valor: number; dia: string; meta: number; /** Meses seguidos guardando, até o da marca. Só vem nos meses em que alguém guarda por mês (ritmo.ts). */ meses?: number };
 export type ChaveDisputa = "total" | "dias" | "semanas" | "maiorDia";
 /** Nas de dinheiro, `valores` é a porcentagem da própria meta e `quantias` são os reais. */
 export type Disputa = { chave: ChaveDisputa; valores: [number, number]; quantias: [number, number] | null; vencedor: number | null };
-export type Placar = { disputas: Disputa[]; pontos: [number, number]; lider: number | null };
+/** `porMes`: a disputa de semanas seguidas virou a de meses seguidos. */
+export type Placar = { porMes: boolean; disputas: Disputa[]; pontos: [number, number]; lider: number | null };
 
 // 1970-01-05 foi segunda-feira (dia 4 da época): semanas vão de segunda a domingo.
 export const semanaDe = (dia: string) => Math.floor((Date.parse(`${dia}T00:00:00Z`) / 86_400_000 - 4) / 7);
@@ -81,7 +82,7 @@ function maiorSequencia(dias: string[]): number {
 const porcento = (parte: number) => Math.round(parte * 10_000 + 1e-6) / 100;
 export const mostrarPorcento = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
 
-function numerosDe(marcas: Marca[], lado: number) {
+function numerosDe(marcas: Marca[], lado: number, porMes: boolean) {
   const porDia = new Map<string, { valor: number; parte: number }>();
   for (const m of marcas) {
     if (m.lado !== lado) continue;
@@ -95,7 +96,7 @@ function numerosDe(marcas: Marca[], lado: number) {
     valores: {
       total: porcento(dias.reduce((a, d) => a + d.parte, 0)),
       dias: porDia.size,
-      semanas: maiorSequencia([...porDia.keys()]),
+      semanas: porMes ? marcas.reduce((a, m) => (m.lado === lado ? Math.max(a, m.meses ?? 0) : a), 0) : maiorSequencia([...porDia.keys()]),
       maiorDia: porcento(maior.parte),
     } satisfies Record<ChaveDisputa, number>,
     quantias: { total: valor, maiorDia: maior.valor } as Partial<Record<ChaveDisputa, number>>,
@@ -104,8 +105,9 @@ function numerosDe(marcas: Marca[], lado: number) {
 
 /** Cada um compete contra a própria meta: guardar 10% de uma meta pequena vale o mesmo que 10% de uma grande. */
 export function calcularPlacar(marcas: Marca[], ids: [number, number]): Placar {
-  const a = numerosDe(marcas, ids[0]);
-  const b = numerosDe(marcas, ids[1]);
+  const porMes = marcas.some((m) => m.meses !== undefined);
+  const a = numerosDe(marcas, ids[0], porMes);
+  const b = numerosDe(marcas, ids[1], porMes);
   const quemTemMais = (x: number, y: number) => (x === y ? null : x > y ? ids[0] : ids[1]);
   const disputas = (["total", "dias", "semanas", "maiorDia"] as const).map((chave) => ({
     chave,
@@ -114,7 +116,7 @@ export function calcularPlacar(marcas: Marca[], ids: [number, number]): Placar {
     vencedor: quemTemMais(a.valores[chave], b.valores[chave]),
   }));
   const pontos = ids.map((id) => disputas.filter((d) => d.vencedor === id).length) as [number, number];
-  return { disputas, pontos, lider: quemTemMais(pontos[0], pontos[1]) ?? quemTemMais(a.valores.total, b.valores.total) };
+  return { porMes, disputas, pontos, lider: quemTemMais(pontos[0], pontos[1]) ?? quemTemMais(a.valores.total, b.valores.total) };
 }
 
 /** Placar final de cada mês já encerrado em que alguém guardou, do mais recente ao mais antigo. Mês em dupla não tem campeão. */
