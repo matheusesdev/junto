@@ -24,7 +24,7 @@ const REGRAS: Regra[] = [
   { chave: "colecao", nome: "Coleção completa", como: "Marcar uma bolinha de cada valor", fala: "Uma de cada. Que coleção chique!", nivel: "bronze", grupo: "Primeiros passos", medida: "valores", alvo: 5, unidade: "valor" },
   { chave: "cem", nome: "Nota de cem", como: "Marcar uma bolinha de 100", fala: "Cenzão de uma vez? Que chique.", nivel: "bronze", grupo: "Primeiros passos", medida: "cem", alvo: 1 },
   { chave: "cinquenta", nome: "Mão firme", como: "Marcar 50 bolinhas", fala: "Cinquenta! O pote tá ficando pesado.", nivel: "prata", grupo: "Primeiros passos", medida: "bolinhas", alvo: 50, unidade: "bolinha" },
-  { chave: "centena", nome: "Centena", como: "Marcar 100 bolinhas", fala: "Cem bolinhas. Eu rolei de emoção.", nivel: "ouro", grupo: "Primeiros passos", medida: "bolinhas", alvo: 100, unidade: "bolinha" },
+  { chave: "centena", nome: "Centena", como: "Marcar 100 bolinhas", fala: "Cem bolinhas. Eu bati asas de emoção.", nivel: "ouro", grupo: "Primeiros passos", medida: "bolinhas", alvo: 100, unidade: "bolinha" },
 
   { chave: "dias3", nome: "Três em seguida", como: "Guardar 3 dias seguidos", fala: "Um, dois, três… não para não!", nivel: "bronze", grupo: "Constância", medida: "dias", alvo: 3, unidade: "dia" },
   { chave: "dias7", nome: "Semana perfeita", como: "Guardar 7 dias seguidos", fala: "Sete dias sem falhar. Casa comigo?", nivel: "ouro", grupo: "Constância", medida: "dias", alvo: 7, unidade: "dia" },

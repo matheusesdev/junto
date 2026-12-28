@@ -99,7 +99,7 @@ function telasDe({ dados: r, objetivo }: Ano, nomes: [string, string], temPar: b
   por("inicio", "cobre", (
     <div className="cf-retro cf-retro-inicio">
       <Sobe><p className="cf-retro-ano">{r.ano}</p></Sobe>
-      <motion.div className="cf-retro-cara" initial={{ x: "-100vw", rotate: -360 }} animate={{ x: 0, rotate: 0 }} transition={{ type: "spring", duration: 1.3, bounce: 0.25, delay: 0.3 }}><Carinha humor="feliz" /></motion.div>
+      <motion.div className="cf-retro-cara" initial={{ x: "-100vw", y: -160, rotate: -18 }} animate={{ x: 0, y: 0, rotate: 0 }} transition={{ type: "spring", duration: 1.3, bounce: 0.25, delay: 0.3 }}><Carinha humor="feliz" /></motion.div>
       <Sobe quando={5}><h2>{temPar ? `${nomes[0]} e ${nomes[1]}, olhem o que vocês fizeram` : "Olha o que você fez"}</h2></Sobe>
     </div>
   ));

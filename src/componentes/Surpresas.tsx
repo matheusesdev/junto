@@ -80,8 +80,8 @@ export function Surpresas({ lista, provocar }: { lista: Surpresa[]; provocar: Da
             </div>
             <motion.button
               type="button" className="cf-surpresa-cara" onClick={revelar} aria-hidden tabIndex={-1} disabled={aberta}
-              initial={calmo ? { opacity: 0 } : { x: "110vw", rotate: 360 }}
-              animate={{ opacity: 1, x: 0, rotate: 0 }}
+              initial={calmo ? { opacity: 0 } : { x: "110vw", y: -160, rotate: 18 }}
+              animate={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
               transition={calmo ? { duration: 0.2 } : { type: "spring", duration: 1.1, bounce: 0.2 }}
             >
               <motion.span
