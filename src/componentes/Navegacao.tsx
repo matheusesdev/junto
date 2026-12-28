@@ -40,7 +40,9 @@ function useCurto(caminho: string) {
 }
 
 /** Sem nenhum toque por este tempo, para de perguntar, para não gastar bateria nem o plano gratuito. */
-const PAUSA = 10 * 60_000;
+const PAUSA = 5 * 60_000;
+/** Quem tocou na tela há pouco vê as novidades mais rápido. */
+const MEXENDO = 30_000;
 
 export function Navegacao({ versao, sozinho }: { versao: string; sozinho: boolean }) {
   const caminho = usePathname();
@@ -71,7 +73,7 @@ export function Navegacao({ versao, sozinho }: { versao: string; sozinho: boolea
       if (perguntando || parado()) return;
       perguntando = true;
       // Quem está mexendo vê na hora; tela esquecida aberta, ou sem par, pergunta menos.
-      let espera = sozinho || Date.now() - ultimoToque > 60_000 ? 10_000 : 2500;
+      let espera = sozinho || Date.now() - ultimoToque > MEXENDO ? 15_000 : 4000;
       try {
         const r = await fetch("/novidades", { cache: "no-store", signal: AbortSignal.timeout(8000) });
         // 401: a sessão acabou, e a tela nova leva para a entrada.
@@ -89,11 +91,11 @@ export function Navegacao({ versao, sozinho }: { versao: string; sozinho: boolea
     };
     const tocou = () => {
       const estavaParado = parado();
-      const lento = Date.now() - ultimoToque > 60_000;
+      const lento = Date.now() - ultimoToque > MEXENDO;
       ultimoToque = Date.now();
       if (estavaParado || lento) olhar();
     };
-    relogio = setTimeout(olhar, 2500);
+    relogio = setTimeout(olhar, 4000);
     document.addEventListener("visibilitychange", voltou);
     window.addEventListener("pointerdown", tocou);
     window.addEventListener("keydown", tocou);

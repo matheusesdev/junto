@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { aparelhosDe, enviar } from "./avisos";
 import { banco, transacao } from "./banco";
 import { parceiroDe, travarCasal, type Eu, type Resultado } from "./contas";
@@ -6,7 +7,7 @@ import { fotoValida } from "./jogo";
 import { FRASE_MAXIMA, NOMES, PARTES, valorDo, type Marco, type Parte } from "./marcos";
 import { linhaUnica, reais } from "./regras";
 
-export async function marcos(casal: number): Promise<Marco[]> {
+export const marcos = cache(async (casal: number): Promise<Marco[]> => {
   const { rows } = await banco().query<Marco>(
     `select m.id::text, base, objetivo, parte, u.lado, md5(foto) as foto, frase,
             to_char(m.criado_em at time zone 'America/Sao_Paulo', 'YYYY-MM-DD') as dia
@@ -14,7 +15,7 @@ export async function marcos(casal: number): Promise<Marco[]> {
     [casal],
   );
   return rows;
-}
+});
 
 export async function fotoDoMarco(casal: number, id: string): Promise<Buffer | null> {
   if (!/^\d{1,18}$/.test(id)) return null;
