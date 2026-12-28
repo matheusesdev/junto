@@ -21,7 +21,12 @@ export function Separar({ plano: p, bolinhas, marcar, lembrar }: { plano: Plano;
         ? <p><b>Esta semana está feita!</b> Você guardou {reais(p.guardou)}.</p>
         : p.guardou > 0 && <p>Você já guardou {reais(p.guardou)}. Faltam {reais(p.resta)}.</p>}
       {p.resta > 0 && bolinhas.some((b) => !b.marcada) && <PressButton size="lg" fullWidth onClick={() => setAberta(true)}>{p.guardou ? "Guardar o que falta" : "Guardar a parte desta semana"}</PressButton>}
-      {p.proximo !== null && <p className="cf-dica">{p.resta > 0 ? "Guardando tudo, a parte de " : "A parte de "}cada semana seguinte fica em {reais(p.proximo)}.</p>}
+      {(p.resta > 0 || p.proximo !== null) && (
+        <p className="cf-dica">
+          {p.resta > 0 && "É uma sugestão: guarde quanto puder. "}
+          {p.proximo !== null && `${p.resta > 0 ? "Guardando tudo, a parte de" : "A parte de"} cada semana seguinte fica em ${reais(p.proximo)}.`}
+        </p>
+      )}
       {lembrar && <Link href="/nos-dois#avisos" className="cf-link">Me lembrar toda semana</Link>}
       <SettleModal open={aberta} onClose={() => setAberta(false)} title="Sua parte desta semana" description="Já separou o dinheiro? As bolinhas são marcadas de uma vez. Se guardou outro valor, é só mudar: a conta seguinte se ajusta.">
         <EscolherBolinhas inicial={p.resta} bolinhas={bolinhas} marcar={(l) => { setAberta(false); marcar(l); }} />
