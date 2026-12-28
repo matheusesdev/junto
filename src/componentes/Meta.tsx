@@ -42,7 +42,7 @@ export function Meta({ inicial, botao }: { inicial?: number | null; botao: strin
         campo.current?.focus();
       }}
     >
-      <div className="ct-campo" data-passo="cartela">
+      <div className="ct-campo">
         <label htmlFor="meta">Valor desta cartela</label>
         <div className={`cf-entrada${erro ? " is-erro" : ""}`} onClick={() => campo.current?.focus()}>
           <span aria-hidden>R$</span>
@@ -68,6 +68,8 @@ export function Meta({ inicial, botao }: { inicial?: number | null; botao: strin
           <button key={v} type="button" aria-pressed={valor === v} aria-label={reais(v)} onClick={() => escolher(v)}>{milhar(v)}</button>
         ))}
       </div>
+      {/* A dica fica junto do botão no passeio: se o valor não servir, a pessoa vê o motivo. */}
+      <div className="cf-meta-montar" data-passo="montar">
       <div className="cf-meta-dica" id="meta-dica" aria-live="polite">
         {erro ? (
           <>
@@ -82,7 +84,8 @@ export function Meta({ inicial, botao }: { inicial?: number | null; botao: strin
           <p className="cf-dica">Sua cartela terá <b>{gerarBolinhas(valor!).length} bolinhas</b>, de {reais(5)} a {reais(100)}.</p>
         )}
       </div>
-      <div data-passo="montar"><PressButton type="submit" size="lg" fullWidth fase={pendente ? "indo" : estado?.erro ? "erro" : undefined} indo="Montando…">{botao}</PressButton></div>
+      <PressButton type="submit" size="lg" fullWidth fase={pendente ? "indo" : estado?.erro ? "erro" : undefined} indo="Montando…">{botao}</PressButton>
+      </div>
     </form>
   );
 }

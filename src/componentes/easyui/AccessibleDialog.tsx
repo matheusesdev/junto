@@ -26,7 +26,7 @@ export function AccessibleDialog({
   children,
   className,
   backdropClassName,
-  positionClassName = 'fixed inset-0 z-50 flex items-center justify-center p-4',
+  positionClassName = 'cf-janela fixed inset-0 z-50 flex items-center justify-center p-4',
   closeOnOutsidePress = true,
 }: AccessibleDialogProps) {
   return (
