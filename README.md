@@ -6,15 +6,15 @@
 
 Todo casal já combinou de juntar dinheiro. Difícil é continuar. Então a gente transformou em disputa.
 
-Cada pessoa tem uma cartela de bolinhas de R$ 5 a R$ 100. Guardou o valor, marcou a bolinha: ela voa para o pote dos dois, conta para a meta do casal e vale na disputa do mês.
+Cada pessoa tem uma cartela de ovinhos de R$ 5 a R$ 100. Guardou o valor, tocou no ovinho: ele choca, a bolinha voa para o pote dos dois, conta para a meta do casal e vale na disputa do mês.
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
-**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 164 testes automáticos**
+**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 204 testes automáticos**
 
 [![Trecho do vídeo de apresentação](docs/video/junto.gif)](docs/video/junto.mp4)
 
-[Ver o vídeo completo, com som (48 s)](docs/video/junto.mp4)
+[Ver o vídeo completo, com som (2 min 18 s)](docs/video/junto.mp4)
 
 > Os valores e as fotos das imagens são inventados.
 
@@ -65,7 +65,7 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 
 ### Guardar
 
-![A tela inicial, a cartela de bolinhas e a janela de dinheiro extra](docs/imagens/guardar.jpg)
+![A tela inicial, a cartela de ovinhos com a parte da semana e a janela de dinheiro extra](docs/imagens/guardar.jpg)
 
 - **Cartela de bolinhas:** ela já nasce do tamanho da parte da pessoa na meta do casal, sem perguntar outro valor (só quem ainda não tem meta, ou já completou a parte, escolhe). O site monta a cartela com valores de R$ 5, 10, 20, 50 e 100. Um toque marca, outro desfaz.
 - **A cartela é um ninho:** cada valor é um ovo. Guardou, nasce um filhote do mascote com o valor na barriga, e os filhotes piscam cada um no seu tempo.
@@ -76,7 +76,7 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 
 ### Meta do casal, divisão e meta pessoal
 
-![A meta com foto e prazo, o caminho com fotos e um bilhete aberto](docs/imagens/objetivo.jpg)
+![A meta com foto e prazo, o caminho com fotos e a janela da parte da semana](docs/imagens/objetivo.jpg)
 
 - **Meta do casal:** nome, valor, foto e data. O site calcula quanto guardar por semana e diz se os dois estão adiantados ou atrasados.
 - **Divisão:** de 10/90 a 90/10, com os reais de cada um na tela. Um propõe, o outro aceita ou mantém como está.
@@ -103,7 +103,7 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 
 ### Dinheiro de verdade
 
-![A conferência do saldo, o registro de rendimento e o cartão Para hoje](docs/imagens/dinheiro.jpg)
+![O dinheiro de verdade, a conferência do saldo e o cartão Para hoje com o desafio da semana](docs/imagens/dinheiro.jpg)
 
 - **Conferência:** compara o saldo contado com o que deveria haver no pote.
 - **Rendimento e retiradas:** entram na conta do pote e da meta, e nunca alteram o placar.
