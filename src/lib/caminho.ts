@@ -3,6 +3,7 @@ import { aparelhosDe, enviar } from "./avisos";
 import { banco, transacao } from "./banco";
 import { parceiroDe, travarCasal, type Eu, type Resultado } from "./contas";
 import { PARA_OBJETIVO } from "./dinheiro";
+import { fotoComMarca, type Foto } from "./foto";
 import { fotoValida } from "./jogo";
 import { FRASE_MAXIMA, NOMES, PARTES, valorDo, type Marco, type Parte } from "./marcos";
 import { linhaUnica, reais } from "./regras";
@@ -17,10 +18,10 @@ export const marcos = cache(async (casal: number): Promise<Marco[]> => {
   return rows;
 });
 
-export async function fotoDoMarco(casal: number, id: string): Promise<Buffer | null> {
+export async function fotoDoMarco(casal: number, id: string, tem: string[] = []): Promise<Foto | null> {
   if (!/^\d{1,18}$/.test(id)) return null;
-  const { rows } = await banco().query<{ foto: Buffer }>("select foto from marcos where id = $2 and casal_id = $1", [casal, id]);
-  return rows[0]?.foto ?? null;
+  const { rows } = await banco().query<Foto>(`select ${fotoComMarca(3)} from marcos where id = $2 and casal_id = $1`, [casal, id, tem]);
+  return rows[0] ?? null;
 }
 
 /** `base` é o objetivo que a pessoa tinha na tela. Sem `foto`, muda só a frase. Devolve se o marco é novo. */

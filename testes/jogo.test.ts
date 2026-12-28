@@ -32,9 +32,9 @@ const jpeg = Buffer.from("ffd8ffe000", "hex");
 describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "016_painel", "017_avaliacoes", "018_versao"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
+    for (const f of ["001_inicial", "002_avisos", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "003_jogo", "004_trofeus", "005_pote", "006_caminho", "007_cinco", "008_simples", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "001_inicial", "009_supabase", "010_casais", "011_cadastro", "012_abertura", "013_metas", "014_passeio", "015_cores", "016_painel", "017_avaliacoes", "018_versao", "019_copia_das_fotos"]) await banco().query(await readFile(`sql/${f}.sql`, "utf8"));
   });
-  const limpar = () => banco().query("truncate casais, usuarios, sessoes, cartelas, bolinhas, objetivo, copias, bilhetes restart identity cascade");
+  const limpar = () => banco().query("truncate casais, usuarios, sessoes, cartelas, bolinhas, objetivo, copias, copias_fotos, bilhetes restart identity cascade");
   const encher = async (id: number, meta: number) => {
     await criarCartela(id, meta);
     expect(await definirMarcas(id, (await cartelaAtual(id))!.bolinhas.map((b) => b.id), true)).toBe(true);
@@ -210,8 +210,8 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect((await j.apostar(ANA, "paga o jantar")).ok).toBe(false);
   });
   it("cópia: uma por dia, guarda as lacradas à parte e volta igual para um banco vazio", async () => {
-    const cofre = new Map<string, Uint8Array>();
-    const guardar = { guardar: async (n: string, x: Uint8Array) => void cofre.set(n, x), apagar: async (l: string[]) => l.forEach((n) => cofre.delete(n)) };
+    const cofre = new Map<string, Uint8Array>(), foram: string[] = [];
+    const guardar = { guardar: async (n: string, x: Uint8Array) => { foram.push(n); cofre.set(n, x); }, apagar: async (l: string[]) => l.forEach((n) => cofre.delete(n)) };
     const em = (dia: string) => copiarSeFalta(guardar, new Date(`${dia}T15:00:00Z`));
     await encher(ANA.id, 200); await criarCartela(BETO.id, 500);
     await j.definirObjetivo(CASAL, { nome: "Praia", valor: 400, foto: jpeg, novo: false });
@@ -227,17 +227,20 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect([arquivo, await em("2026-12-26"), await em("2026-12-27")]).toEqual(["copias/2026-12-26.zip", null, "copias/2026-12-27.zip"]);
     const zip = cofre.get(arquivo)!, lacrado = JSON.parse(strFromU8(cofre.get(lacradoDe(arquivo))!));
     const dentro = unzipSync(zip);
-    expect(Object.keys(dentro).sort()).toEqual(["dados.json", "fotos/6-caminho-0-25.jpg", "fotos/6-objetivo.jpg", "fotos/7-caminho-0-50.jpg", "fotos/7-objetivo.jpg", "leia-me.txt"]);
-    expect(Buffer.from(dentro["fotos/6-objetivo.jpg"])).toEqual(jpeg);
+    expect(Object.keys(dentro).sort()).toEqual(["dados.json", "leia-me.txt"]);
+    // As fotos vão à parte, uma vez cada: a mesma imagem em dois lugares, ou em dois dias, é um arquivo só.
+    expect([...cofre.keys()].filter((n) => n.startsWith("copias/fotos/")).length).toBe(3);
+    expect(foram.filter((n) => n.endsWith(".jpg")).length).toBe(3);
+    const buscar = async (n: string) => cofre.get(n)!;
     expect(strFromU8(dentro["dados.json"])).not.toMatch(/segredo grande|surpresa escondida|senha_hash|recuperacao_hash/);
 
     const foto = async () => Object.fromEntries(await Promise.all(TABELAS.map(async (t) => [t, (await banco().query(`select * from ${t} order by 1, 2`)).rows])));
     const antes = await foto();
     const c = await banco().connect();
     try {
-      await expect(restaurar(c, zip, lacrado)).rejects.toThrow(/já tem contas/);
+      await expect(restaurar(c, zip, lacrado, buscar)).rejects.toThrow(/já tem contas/);
       await limpar();
-      await restaurar(c, zip, lacrado);
+      await restaurar(c, zip, lacrado, buscar);
     } finally { c.release(); }
     expect(await foto()).toEqual(antes);
     expect((await autenticar("ana", "senha-boa-1", REDE)).ok).toBe(true);
@@ -246,10 +249,29 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     cofre.clear();
     for (let i = 0; i < 40; i++) await em(new Date(Date.UTC(2027, 1, 1 + i)).toISOString().slice(0, 10)); // até 12 de março
     const zips = () => [...cofre.keys()].filter((n) => n.endsWith(".zip")).map((n) => n.slice(7, 17)).sort();
-    expect([zips().length, zips()[0], cofre.size]).toEqual([31, "2027-02-10", 62]);
+    expect([zips().length, zips()[0], cofre.size]).toEqual([31, "2027-02-10", 65]); // 31 cópias, 31 lacrados e as 3 fotos
     await limpar();
     await banco().query("insert into copias (arquivo, bytes, feita_em) values ('copias/2027-02-10.zip', 1, '2027-02-10')");
     expect([await em("2027-06-01"), zips().includes("2027-02-10")]).toEqual([null, false]);
+    vizinhos = await tudoDe(VIZINHOS);
+  });
+
+  it("cópia: a foto trocada sai 30 dias depois, e uma falha no meio não repete o que já foi", async () => {
+    const cofre = new Set<string>(); let cabem = 1;
+    const guardar = { guardar: async (n: string) => { if (n.endsWith(".jpg") && cabem-- <= 0) throw new Error("fora do ar"); cofre.add(n); }, apagar: async (l: string[]) => l.forEach((n) => cofre.delete(n)) };
+    const em = (dia: string) => copiarSeFalta(guardar, new Date(`${dia}T15:00:00Z`));
+    const fotos = () => [...cofre].filter((n) => n.endsWith(".jpg")).length;
+    await encher(ANA.id, 200); // os vizinhos já têm duas fotos
+    await expect(em("2027-01-01")).rejects.toThrow("fora do ar");
+    expect([fotos(), [...cofre].some((n) => n.endsWith(".zip"))]).toEqual([1, false]);
+    cabem = 1;
+    expect([await em("2027-01-01"), fotos()]).toEqual(["copias/2027-01-01.zip", 2]);
+    await banco().query("update marcos set foto = $1", [jpeg]);
+    cabem = 1;
+    await em("2027-01-02");
+    expect(fotos()).toBe(3); // a trocada ainda serve à cópia do dia 1
+    await em("2027-01-31"); expect(fotos()).toBe(3);
+    await em("2027-02-01"); expect(fotos()).toBe(2);
     vizinhos = await tudoDe(VIZINHOS);
   });
 
@@ -283,7 +305,12 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     const deles = { ...vizinhos.dados, lacrado: vizinhos.lacrado };
     const id = (l: { id: number }[]) => String(l[0].id);
     expect(await fotoDoMarco(CASAL, id(deles.marcos))).toBeNull();
-    expect((await fotoDoMarco(VIZINHOS, id(deles.marcos)))!.length).toBe(4);
+    const f = (await fotoDoMarco(VIZINHOS, id(deles.marcos)))!;
+    expect(f.foto!.length).toBe(4);
+    // O aparelho já tem a mesma: a resposta vem sem a imagem. Com outra marca, vem com ela.
+    expect(await fotoDoMarco(VIZINHOS, id(deles.marcos), [f.marca])).toEqual({ marca: f.marca, foto: null });
+    expect((await fotoDoMarco(VIZINHOS, id(deles.marcos), ["0".repeat(32)]))!.foto!.length).toBe(4);
+    expect(await fotoDoMarco(CASAL, id(deles.marcos), [f.marca])).toBeNull();
     expect([await definirMarca(ANA.id, id(deles.bolinhas), false), await definirMarcas(ANA.id, [id(deles.bolinhas)], false)]).toEqual([false, false]);
     await tirarMarco(CASAL, id(deles.marcos));
     await d.desfazerRetirada(CASAL, id(deles.retiradas));
@@ -435,7 +462,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     await j.definirObjetivo(CASAL, { nome: "Serra", valor: 200, novo: true }); // ainda não alcançado: só edita
     const o = (await j.objetivoAtual(CASAL))!;
     expect(o).toMatchObject({ nome: "Serra", valor: 200, base: 0 });
-    expect(await j.fotoDoObjetivo(CASAL)).toEqual(jpeg);
+    expect((await j.fotoDoObjetivo(CASAL))!.foto).toEqual(jpeg);
     await encher(ANA.id, 200);
     await j.definirObjetivo(CASAL, { nome: "Sofá", valor: 500, novo: true });
     expect(await j.objetivoAtual(CASAL)).toEqual({ nome: "Sofá", valor: 500, base: 200, foto: null, prazo: null, parte1: 50, proposta: null, propostaDe: null });
@@ -580,7 +607,7 @@ describe.skipIf(!/_teste$/.test(url))("jogo no banco", () => {
     expect(await versao(CASAL)).not.toBe(antes);
     expect((await marcos(CASAL))[0]).toMatchObject({ lado: 1, frase: "só a frase", objetivo: "Praia" });
     await guardarMarco(BETO, { base: 0, parte: 25, foto: outra, frase: "" });
-    expect(await fotoDoMarco(CASAL, (await marcos(CASAL))[0].id)).toEqual(outra);
+    expect((await fotoDoMarco(CASAL, (await marcos(CASAL))[0].id))!.foto).toEqual(outra);
     await j.definirObjetivo(CASAL, { nome: "Praia em julho", valor: 100, novo: false });
     await j.definirObjetivo(CASAL, { nome: "Sofá", valor: 100, novo: true });
     expect((await marcos(CASAL)).map((m) => m.objetivo)).toEqual(["Praia em julho", "Praia em julho"]);

@@ -1,19 +1,28 @@
 // Devolve uma cópia de segurança a um banco vazio, já com as tabelas criadas (npm run migrar).
-// Uso: DATABASE_URL=... node scripts/restaurar.mjs 2026-12-26.zip 2026-12-26-lacrado.json
+// As fotos vêm do armazenamento privado da Vercel, com a chave dele. Uma cópia de antes de 29/12/2026 traz as fotos dentro e não precisa dela.
+// Uso: DATABASE_URL=... BLOB_READ_WRITE_TOKEN=... node scripts/restaurar.mjs 2026-12-26.zip 2026-12-26-lacrado.json
 import { readFile } from "node:fs/promises";
+import { get } from "@vercel/blob";
 import { strFromU8, unzipSync } from "fflate";
 import pg from "pg";
 import { conexao } from "../src/lib/conexao.mjs";
 
 const ORDEM = ["casais", "usuarios", "cartelas", "bolinhas", "objetivo", "apostas", "provocacoes", "lembretes", "trofeus", "retiradas", "rendimentos", "conferencias", "marcos", "bilhetes", "meses_em_dupla", "metas_pessoais", "bolinhas_pessoais"];
 
-export async function restaurar(cliente, zip, lacrado) {
+async function doArmazenamento(lugar) {
+  const r = await get(lugar, { access: "private", useCache: false });
+  if (r?.statusCode !== 200) throw new Error(`Não achei a foto ${lugar}. Nada foi mudado no banco.`);
+  return new Uint8Array(await new Response(r.stream).arrayBuffer());
+}
+
+/** @param {(lugar: string) => Promise<Uint8Array>} [buscarFoto] */
+export async function restaurar(cliente, zip, lacrado, buscarFoto = doArmazenamento) {
   const arquivos = unzipSync(zip);
   const dados = JSON.parse(strFromU8(arquivos["dados.json"]));
   const senhas = new Map(lacrado.usuarios.map((u) => [u.id, u]));
   dados.usuarios = dados.usuarios.map((u) => ({ ...u, ...senhas.get(u.id) }));
   for (const t of ["bilhetes", "provocacoes"]) dados[t] = [...dados[t], ...lacrado[t]];
-  for (const t of ["objetivo", "marcos"]) for (const l of dados[t]) if (l.foto) l.foto = "\\x" + Buffer.from(arquivos[l.foto]).toString("hex");
+  for (const t of ["objetivo", "marcos"]) for (const l of dados[t]) if (l.foto) l.foto = "\\x" + Buffer.from(arquivos[l.foto] ?? (await buscarFoto(l.foto))).toString("hex");
   // Cópia de antes de existirem vários casais: era um só, e o número da pessoa era o lado dela.
   if (!dados.casais) {
     dados.casais = [{ id: 1, criado_em: dados.usuarios.map((u) => u.criado_em).sort()[0] }];

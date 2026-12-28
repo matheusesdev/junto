@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mandar, type Carta } from "./email";
-import { podeEnviar } from "./envios";
+import { podeEnviar, VARIOS } from "./envios";
 import { fotoValida } from "./jogo";
 import { guardarMensagem, type GuardarVideo } from "./mensagens";
 import { SITE } from "./marca";
@@ -39,12 +39,14 @@ export async function relatar(quem: QuemRelata, r: Relato, enviar: (c: Carta) =>
   if (!quem?.email && digitado && !emailValido(digitado)) return "Confira o e-mail, ou deixe em branco.";
   const responder = quem?.email ?? (digitado || undefined);
   // Conta como qualquer outro envio do dia. Quem está de fora já passou pelo limite da rede.
-  if (await podeEnviar(`relato:${quem?.id ?? randomUUID()}`, true)) return `Já recebemos várias mensagens agora há pouco. Tente daqui a uma hora ou escreva para ${contato()}.`;
+  const semEnvio = await podeEnviar(`relato:${quem?.id ?? randomUUID()}`, true);
+  if (semEnvio === VARIOS) return `Já recebemos várias mensagens agora há pouco. Tente daqui a uma hora ou escreva para ${contato()}.`;
   const tela = /^\/[a-z-]+$|^\/$/.test(r.tela) ? r.tela : null, codigo = /^[\w@-]{1,60}$/.test(r.codigo) ? r.codigo : null;
   const { aparelho, navegador } = deOnde(r.medida, r.navegador);
   const guardada = await guardarMensagem({ usuarioId: quem?.id ?? null, email: quem?.email ? null : (responder ?? null), tipo: r.tipo as TipoDeRelato, texto, tela, codigo, aparelho, navegador, fotos: r.fotos, video: r.video }, guardarVideo)
     .catch((e) => { console.error("Mensagem fora do painel", e); return null; });
-  const foi = await enviar({
+  // Acabaram os e-mails do dia: fica só no painel, e a pessoa não perde o que escreveu.
+  const foi = !semEnvio && await enviar({
     para: contato(),
     assunto: `[${tipo}] ${umaLinha(texto, 60)}`,
     responder,

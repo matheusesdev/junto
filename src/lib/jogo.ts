@@ -6,6 +6,7 @@ import { parceiroDe, travarCasal, type Eu, type Lado, type Resultado } from "./c
 import { PARA_OBJETIVO, rendimentos, retiradas } from "./dinheiro";
 import { acertarRegua, propor } from "./divisao";
 import { duplas } from "./dupla";
+import { fotoComMarca, type Foto } from "./foto";
 import { parteValida } from "./partes";
 import { movimentos } from "./pote";
 import { prazoValido, type Prazo } from "./prazo";
@@ -27,9 +28,10 @@ export const objetivoAtual = cache(async (casal: number): Promise<Objetivo | nul
   return rows[0] ?? null;
 });
 
-export async function fotoDoObjetivo(casal: number): Promise<Buffer | null> {
-  const { rows } = await banco().query<{ foto: Buffer | null }>("select foto from objetivo where casal_id = $1", [casal]);
-  return rows[0]?.foto ?? null;
+/** `tem`: as marcas das fotos que já estão no aparelho. */
+export async function fotoDoObjetivo(casal: number, tem: string[] = []): Promise<Foto | null> {
+  const { rows } = await banco().query<Foto>(`select ${fotoComMarca(2)} from objetivo where casal_id = $1 and foto is not null`, [casal, tem]);
+  return rows[0] ?? null;
 }
 
 /** O navegador sempre manda JPEG; o que não for, não entra. */

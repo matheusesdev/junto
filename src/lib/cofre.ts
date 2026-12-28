@@ -10,7 +10,7 @@ import { VIDEO_MAXIMO, VIDEOS } from "./validar";
 export const temCofre = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 export const cofre: Cofre = {
   async guardar(nome, bytes) {
-    await put(nome, Buffer.from(bytes), { access: "private", allowOverwrite: true, contentType: nome.endsWith(".zip") ? "application/zip" : "application/json" });
+    await put(nome, Buffer.from(bytes), { access: "private", allowOverwrite: true, contentType: nome.endsWith(".zip") ? "application/zip" : nome.endsWith(".jpg") ? "image/jpeg" : "application/json" });
   },
   async apagar(nomes) { await del(nomes); },
 };

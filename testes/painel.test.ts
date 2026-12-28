@@ -57,7 +57,7 @@ describe.skipIf(!/_teste$/.test(url))("painel do dono", () => {
     expect((await listar({ situacao: "nova" }))[0]).toMatchObject({ id, nome: "Ana", anexos: 2 });
     expect((await listar({ situacao: "nova" }))[0].dias).toHaveLength(14);
     expect([(await listar({ situacao: "nova", tipo: "ideia" })).length, (await listar({ situacao: "nova", busca: "100% SUM" })).length, (await listar({ situacao: "nova", busca: "_" })).length]).toEqual([0, 1, 0]);
-    expect([(await printDe(id, "1"))?.length, await printDe(id, "2"), await printDe("1 or 1=1", "0")]).toEqual([4, null, null]);
+    expect([(await printDe(id, "1"))?.foto?.length, await printDe(id, "2"), await printDe("1 or 1=1", "0")]).toEqual([4, null, null]);
 
     expect(await responder(id, "  ", mandar)).toBeTruthy();
     expect(await responder(id, "x", async () => false)).toContain("não saiu");
