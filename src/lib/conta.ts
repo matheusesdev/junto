@@ -10,9 +10,11 @@ import { ehCor, type Cor } from "./cores";
 import { limparNome, problemaNoNome, type Problema } from "./validar";
 
 /** O que a própria pessoa manda na conta dela: termos, nome, os dados e o fim. */
-export async function aceitou(usuarioId: number): Promise<boolean> {
-  return (await banco().query("select 1 from usuarios where id = $1 and termos_versao = $2", [usuarioId, VERSAO])).rowCount === 1;
+/** A versão dos termos que a pessoa aceitou por último; nula, nenhuma. */
+export async function versaoAceita(usuarioId: number): Promise<string | null> {
+  return (await banco().query<{ v: string | null }>("select termos_versao as v from usuarios where id = $1", [usuarioId])).rows[0]?.v ?? null;
 }
+export const aceitou = async (usuarioId: number) => (await versaoAceita(usuarioId)) === VERSAO;
 export async function aceitar(usuarioId: number): Promise<void> {
   await banco().query("update usuarios set termos_versao = $2, termos_em = now() where id = $1 and termos_versao is distinct from $2", [usuarioId, VERSAO]);
 }

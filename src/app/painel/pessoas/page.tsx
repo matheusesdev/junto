@@ -1,5 +1,6 @@
 import { Heart, Radio, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
+import { Fatias } from "@/componentes/painel/Fatias";
 import { Numero, Topo } from "@/componentes/painel/Pecas";
 import { pessoas, resumo } from "@/lib/numeros";
 import { painelAberto } from "@/lib/painel";
@@ -24,10 +25,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
         <Numero icone={<Heart aria-hidden className="is-rosa" />} nome="Casais completos" valor={r.completos} un={`/ ${r.casais}`} />
         <Numero icone={<UserPlus aria-hidden className="is-roxo" />} nome="Contas novas" valor={r.novas}>em 7 dias</Numero>
       </section>
-      <nav className="pn-fatias" aria-label="Filtro">
-        <Link href={ir()} aria-current={f ? undefined : "page"}>Todas <span>{r.pessoas}</span></Link>
-        {(Object.keys(FILTROS) as (keyof typeof FILTROS)[]).map((x) => <Link key={x} href={ir(x)} aria-current={f === x ? "page" : undefined}>{FILTROS[x]} <span>{n[x]}</span></Link>)}
-      </nav>
+      <Fatias nome="Filtro" atual={f || "todas"} opcoes={[{ chave: "todas", para: ir(), texto: <>Todas <small>{r.pessoas}</small></> }, ...(Object.keys(FILTROS) as (keyof typeof FILTROS)[]).map((x) => ({ chave: x, para: ir(x), texto: <>{FILTROS[x]} <small>{n[x]}</small></> }))]} />
       <section className="pn-cartao">
         <table className="pn-tabela">
           <thead><tr><th>Pessoa</th><th>Casal</th><th>Conta desde</th><th>Último uso</th></tr></thead>

@@ -9,13 +9,13 @@ import { OutraConta } from "@/componentes/painel/OutraConta";
 import { Aviso } from "@/componentes/painel/Aviso";
 import { Abas, AoVivo, Buscar } from "@/componentes/painel/Moldura";
 import { Tracos } from "@/componentes/painel/Pecas";
+import { Sair } from "@/componentes/painel/Sair";
 import { contar } from "@/lib/mensagens";
 import { resumo, saude, tudoBem } from "@/lib/numeros";
 import { donoAtual } from "@/lib/painel";
 import { haQuanto, iniciais } from "@/lib/quando";
 import { usuarioAtual } from "@/lib/sessao";
 import { TIPOS_DE_MENSAGEM, type TipoDeMensagem } from "@/lib/validar";
-import { trancarPainel } from "./acoes";
 
 export const metadata: Metadata = { title: "Painel do dono" };
 export const viewport: Viewport = { themeColor: "#eceef0" };
@@ -40,6 +40,7 @@ export default async function Moldura({ children }: { children: ReactNode }) {
           <Link href="/painel" className="pn-marca"><Palavra /><small>Painel do dono</small></Link>
           <Buscar />
           <Abas novas={c.nova} agora={r.agora} alerta={Object.values(bem).some((b) => !b)} />
+          <Sair />
           <section>
             <h2>Esperando resposta</h2>
             <ul className="pn-mini">
@@ -62,7 +63,6 @@ export default async function Moldura({ children }: { children: ReactNode }) {
           <div className="pn-eu">
             <span className="pn-rosto">{iniciais(dono.nome)}</span>
             <p><b>{dono.nome}</b><small>Cuida do Juntô</small></p>
-            <form action={trancarPainel}><button type="submit">Trancar</button></form>
           </div>
         </aside>
         <main className="pn-meio">{children}</main>

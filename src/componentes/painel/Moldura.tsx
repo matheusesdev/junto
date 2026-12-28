@@ -1,9 +1,11 @@
 "use client";
 
 import { ChartColumn, ChevronDown, HeartPulse, House, Inbox, Search, Star, Users } from "lucide-react";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { Pastilha, useEscolha } from "./Fatias";
 
 const ABAS = [
   { para: "/painel", nome: "Caixa de entrada", curto: "Entrada", Icone: Inbox, cor: "azul" },
@@ -15,17 +17,19 @@ const ABAS = [
 
 export function Abas({ novas, agora, alerta }: { novas: number; agora: number; alerta: boolean }) {
   const aqui = usePathname();
+  const [escolha, escolher] = useEscolha(aqui);
   const ao: Record<string, number | string | null> = { "/painel": novas || null, "/painel/pessoas": agora || null, "/painel/saude": alerta ? "!" : null };
   return (
-    <nav className="pn-abas" aria-label="Painel">
+    <motion.nav layoutRoot className="pn-abas" aria-label="Painel">
       {ABAS.map(({ para, nome, curto, Icone, cor }) => (
-        <Link key={para} href={para} aria-current={aqui === para ? "page" : undefined}>
+        <Link key={para} href={para} onNavigate={() => escolher(para)} className={escolha === para ? "is-aqui" : undefined} aria-current={aqui === para ? "page" : undefined}>
+          {escolha === para && <Pastilha de="pn-aba" />}
           <Icone aria-hidden className={`is-${cor}`} /><span className="pn-largo">{nome}</span><span className="pn-curto">{curto}</span>
           {ao[para] && <em aria-label={para === "/painel" ? `${novas} novas` : para === "/painel/pessoas" ? `${agora} usando agora` : "Precisa de atenção"}>{ao[para]}</em>}
         </Link>
       ))}
-      <Link href="/" className="pn-sair"><House aria-hidden className="is-marrom" /><span className="pn-largo">Abrir o Juntô</span><span className="pn-curto">Juntô</span></Link>
-    </nav>
+      <Link href="/"><House aria-hidden className="is-marrom" /><span className="pn-largo">Abrir o Juntô</span><span className="pn-curto">Juntô</span></Link>
+    </motion.nav>
   );
 }
 

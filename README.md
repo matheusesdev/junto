@@ -133,6 +133,7 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 - **Avaliações:** nota média, do que mais gostam e o que precisa melhorar. O Juntô pergunta depois de uma semana de uso, e quem preferir pode avaliar em **Nós dois, Sua conta**.
 - Restrito às contas marcadas à mão no banco. Criar uma conta nunca dá acesso, e a entrada do painel não oferece cadastro. Mesmo na conta certa, ele pede a senha de novo.
 - Não mostra valores, metas, bilhetes nem fotos dos casais.
+- **Sair do painel** fecha o painel naquele aparelho e volta ao Juntô, sem sair da conta.
 
 ### No escuro e no computador
 
@@ -227,7 +228,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 186 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
+São 187 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

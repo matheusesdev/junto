@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { avisarChegada, avisarPar, avisarSaida, enviar, esquecerAparelho, guardarAparelho, lerInscricao } from "@/lib/avisos";
 import { criarCartela, definirMarca, definirMarcas } from "@/lib/cartelas";
-import { aceitar, apagarConta, mudarCor, mudarNome } from "@/lib/conta";
+import { aceitar, apagarConta, mudarCor, mudarNome, versaoAceita } from "@/lib/conta";
 import type { Cor } from "@/lib/cores";
 import { aceitarPeloEmail, avisarContaApagada, avisarEmailAntigo, avisarSenhaTrocada, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { autenticar, criarRecuperacao, mudarSenha, dadosDaConta, trocarSenha, type Resultado } from "@/lib/contas";
@@ -152,7 +152,8 @@ export async function trocarMinhaSenha(_: EstadoFormulario, dados: FormData): Pr
 
 export async function aceitarTermos(_: EstadoFormulario, dados: FormData): Promise<EstadoFormulario> {
   const eu = await exigirUsuario();
-  const problema = problemaNoAceite(campos(dados, "maior", "aceite"));
+  // Quem já aceitou uma versão antes confirmou a idade: na mudança de texto, o botão é o aceite.
+  const problema = (await versaoAceita(eu.id)) ? null : problemaNoAceite(campos(dados, "maior", "aceite"));
   if (problema) return { ...problema, campos: campos(dados, "maior", "aceite") };
   await aceitar(eu.id);
   revalidatePath("/", "layout");
