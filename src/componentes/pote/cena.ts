@@ -135,7 +135,7 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
       const { b, altura } = fila.shift()!;
       fisica.soltar(b, altura);
     }
-    const v = fisica.avancar(dt || 1 / 60);
+    const v = fisica.avancar(dt);
     desenhar();
     quietos = v < PARADA && !fila.length && Math.abs(velocidade) + Math.abs(alvo - fisica.inclinacao) < 0.004 ? quietos + 1 : 0;
     // Tudo parado: para de desenhar e poupa a bateria.

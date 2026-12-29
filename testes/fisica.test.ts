@@ -41,3 +41,12 @@ test("bolinha retirada sai pela boca do pote", () => {
   for (let i = 0; i < 90; i++) f.avancar(1 / 60);
   expect(f.corpos).toHaveLength(9);
 });
+
+test("um quadro curtíssimo, ou que começou antes do pote acordar, não joga a pilha para o alto", () => {
+  for (const dt of [0.0002, 0.001, 0, -0.01]) {
+    const f = encher(120);
+    const antes = topo(f);
+    f.avancar(dt);
+    for (let i = 0; i < 30; i++) { f.avancar(1 / 60); expect(topo(f)).toBeLessThan(antes + 0.1); }
+  }
+});
