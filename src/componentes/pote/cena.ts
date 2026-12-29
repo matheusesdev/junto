@@ -114,8 +114,8 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
     for (const c of fisica.corpos) {
       const m = malhas.get(c.dono === 3 ? "3-0" : `${c.dono}-${c.valor}`);
       if (!m) continue;
-      // João-bobo: balança enquanto rola e nunca fica de cabeça para baixo, para a carinha e o valor se lerem.
-      q.setFromEuler(e.set(Math.sin(Number(c.id) * 7) * 0.22, Math.sin(Number(c.id) * 13) * 0.4, Math.sin(c.giro) * 0.6, "XYZ"));
+      // João-bobo: balança enquanto rola e nunca fica de cabeça para baixo, para a carinha e o valor se lerem. O "+" quase não inclina, para não virar "×".
+      q.setFromEuler(e.set(Math.sin(Number(c.id) * 7) * 0.22, Math.sin(Number(c.id) * 13) * 0.4, Math.sin(c.giro) * (c.dono === 3 ? 0.15 : 0.6), "XYZ"));
       m.setMatrixAt(m.count++, m4.compose(pos.set(c.x, c.y, c.z), q, esc.setScalar(c.r)));
       m.instanceMatrix.needsUpdate = true;
     }
