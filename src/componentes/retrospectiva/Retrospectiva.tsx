@@ -3,6 +3,7 @@
 import { animate, motion, useReducedMotion } from "framer-motion";
 import { Download, Play, Share2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { LETRA, passarinho } from "@/lib/passarinho";
 import { mostrarPorcento, nomeDoMes, reais } from "@/lib/regras";
 import type { Retrospectiva as Dados } from "@/lib/retrospectiva";
 import { Carinha } from "../Carinha";
@@ -42,14 +43,22 @@ function Conta({ ate }: { ate: number }) {
   return <><span className="ct-oculto">{reais(ate)}</span><span ref={ref} aria-hidden>{reais(ate)}</span></>;
 }
 
+async function pintar(tela: HTMLCanvasElement, valor: number, dono: number) {
+  const css = getComputedStyle(tela);
+  await document.fonts.load(LETRA).catch(() => {});
+  const c = tela.getContext("2d")!;
+  c.setTransform(1, 0, 0, 1, 110, 116);
+  c.clearRect(-110, -116, 220, 220);
+  passarinho(c, valor, css.getPropertyValue(dono === 1 ? "--um" : "--dois").trim(), "#1f1c18");
+}
 function Chuva({ bolas }: { bolas: Dados["amostra"] }) {
   if (useReducedMotion()) return null;
   return (
     <div className="cf-retro-chuva" aria-hidden>
       {bolas.slice(0, 18).map(([valor, dono], i) => (
-        <motion.i key={i} className={`de${dono}`} style={{ left: `${(i * 37) % 92}%` }}
+        <motion.canvas key={i} width={220} height={220} style={{ left: `${(i * 37) % 92}%` }} ref={(tela) => { if (tela) pintar(tela, valor, dono); }}
           initial={{ y: "-20vh", rotate: 0 }} animate={{ y: "115vh", rotate: (i % 2 ? 1 : -1) * 300 }}
-          transition={{ duration: 2.6 + (i % 5) * 0.35, delay: (i * 0.17) % 2.4, ease: "easeIn", repeat: Infinity, repeatDelay: 0.4 }}>{valor}</motion.i>
+          transition={{ duration: 2.6 + (i % 5) * 0.35, delay: (i * 0.17) % 2.4, ease: "easeIn", repeat: Infinity, repeatDelay: 0.4 }} />
       ))}
     </div>
   );
@@ -108,7 +117,7 @@ function telasDe({ dados: r, objetivo }: Ano, nomes: [string, string], temPar: b
       <Chuva bolas={r.amostra} />
       <Sobe><h2>{temPar ? "Vocês guardaram" : "Você guardou"}</h2></Sobe>
       <p className="cf-retro-valor" style={cabe(reais(r.total), 92)}><Conta ate={r.total} /></p>
-      <Sobe quando={5}><p>Foram {plural(r.bolinhas, "bolinha", "bolinhas")} em {plural(r.dias, "dia", "dias")}{r.ate ? ", e o ano ainda não acabou" : ""}.</p></Sobe>
+      <Sobe quando={5}><p>Foram {plural(r.bolinhas, "passarinho", "passarinhos")} em {plural(r.dias, "dia", "dias")}{r.ate ? ", e o ano ainda não acabou" : ""}.</p></Sobe>
     </div>
   ));
   if (temPar) por("divisao", "creme", (
@@ -149,7 +158,7 @@ function telasDe({ dados: r, objetivo }: Ano, nomes: [string, string], temPar: b
         <span>{mesPorExtenso(r.ano, Number(r.melhorDia.dia.slice(5, 7)) - 1)}</span>
         <b>{Number(r.melhorDia.dia.slice(8))}</b>
       </motion.div>
-      <Sobe quando={4}><p>{reais(r.melhorDia.valor)} num dia só.{r.diaFavorito !== null && ` O dia da semana em que mais entrou bolinha foi ${SEMANA[r.diaFavorito]}.`}</p></Sobe>
+      <Sobe quando={4}><p>{reais(r.melhorDia.valor)} num dia só.{r.diaFavorito !== null && ` O dia da semana em que mais nasceu passarinho foi ${SEMANA[r.diaFavorito]}.`}</p></Sobe>
     </div>
   ));
   if (temPar && r.duelo) {

@@ -3,6 +3,7 @@
 import { useReducedMotion } from "framer-motion";
 import { RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { LETRA } from "@/lib/passarinho";
 import { reais } from "@/lib/regras";
 import { acabou, devendo, NOVO, noPote, OVINHOS, partes, RESPOSTAS, type Treino as Estado } from "@/lib/treino";
 import { AnimatedNumber } from "../easyui/AnimatedNumber";
@@ -23,7 +24,7 @@ export function Treino() {
   const ninho = useRef<HTMLDivElement>(null);
   const cena = useRef<Cena | null>(null);
   const lista = useRef(noPote(NOVO));
-  const vez = useRef(0); // recomeçar no meio de um voo não deixa a bolinha antiga cair no pote novo
+  const vez = useRef(0); // recomeçar no meio de um voo não deixa o filhote antigo cair no pote novo
   usePiscadas(ninho);
 
   const [eu, par] = partes(treino);
@@ -38,7 +39,7 @@ export function Treino() {
   useEffect(() => {
     let vivo = true, limpar = () => {};
     const abrir = async () => {
-      const [{ criarCena }] = await Promise.all([import("../pote/cena"), document.fonts.load('600 90px "IBM Plex Mono"').catch(() => {})]);
+      const [{ criarCena }] = await Promise.all([import("../pote/cena"), document.fonts.load(LETRA).catch(() => {})]);
       if (!vivo || !tela.current) return;
       const c = criarCena(tela.current, calmo);
       cena.current = c;
@@ -78,7 +79,7 @@ export function Treino() {
     if (!calmo) {
       el.animate([{ transform: "none" }, { transform: "rotate(-13deg) scale(1.08)" }, { transform: "rotate(11deg) scale(1.14)" }, { transform: "rotate(-5deg) scale(1.05)" }, { transform: "none" }], { duration: 460, easing: "ease-out" });
       const alvo = tela.current?.getBoundingClientRect();
-      if (alvo?.height) await voar(el.getBoundingClientRect(), alvo, OVINHOS[i]);
+      if (alvo?.height) await voar(el.getBoundingClientRect(), alvo, OVINHOS[i], 1);
     }
     if (nesta !== vez.current) return;
     setTreino((t) => {

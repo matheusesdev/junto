@@ -6,7 +6,7 @@
 
 Todo casal já combinou de juntar dinheiro. Difícil é continuar. Então a gente transformou em disputa.
 
-Cada pessoa tem uma cartela de ovinhos de R$ 5 a R$ 100. Guardou o valor, tocou no ovinho: ele choca, a bolinha voa para o pote dos dois, conta para a meta do casal e vale na disputa do mês.
+Cada pessoa tem uma cartela de ovinhos de R$ 5 a R$ 100. Guardou o valor, tocou no ovinho: ele choca, o passarinho voa para o pote dos dois já na cor de quem guardou, conta para a meta do casal e vale na disputa do mês.
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
@@ -45,7 +45,7 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 - **Rivais na cartela, parceiros no pote.** O placar é de cada um, mas o pote, a meta do casal e o caminho até ela são dos dois.
 - **Meio a meio é só uma opção.** O casal pode dividir a meta em 30/70 ou do jeito que fizer sentido, e a divisão só muda se os dois aceitarem.
 - **O número da tela tem que bater com o dinheiro de verdade.** Dá para conferir o saldo, anotar o que rendeu e registrar retiradas, sem mexer no placar.
-- **Guardar precisa ter graça.** O gesto principal é um toque, e ele tem resposta: a bolinha voa, o pote enche, o troféu se ergue.
+- **Guardar precisa ter graça.** O gesto principal é um toque, e ele tem resposta: o passarinho voa, o pote enche, o troféu se ergue.
 
 ## Funcionalidades
 
@@ -79,8 +79,8 @@ Quem abre o Juntô sem ter entrado vê o que ele é antes de criar a conta:
 
 - **Cartela de bolinhas:** ela já nasce do tamanho da parte da pessoa na meta do casal, sem perguntar outro valor (só quem ainda não tem meta, ou já completou a parte, escolhe). O site monta a cartela com valores de R$ 5, 10, 20, 50 e 100. Um toque marca, outro desfaz.
 - **A cartela é um ninho:** cada valor é um ovo. Guardou, nasce um filhote do mascote com o valor na barriga, e os filhotes piscam cada um no seu tempo.
-- **A cor de cada um:** sete cores, mais a padrão, pintam as bolinhas da pessoa no pote e o sistema inteiro para ela, com uma versão para o tema claro e outra para o escuro.
-- **Pote em 3D:** cada marcação vira uma bolinha com peso e colisão. Dá para ampliar o pote e inclinar arrastando o dedo.
+- **A cor de cada um:** sete cores, mais a padrão, pintam os passarinhos da pessoa no pote e o sistema inteiro para ela, com uma versão para o tema claro e outra para o escuro.
+- **Pote em 3D:** cada marcação vira um passarinho com peso e colisão, na cor de quem guardou e com o valor na barriga. O que o dinheiro rendeu entra como bolinha dourada. Dá para ampliar o pote e inclinar arrastando o dedo.
 - **Dinheiro extra:** entrou o 13º ou uma venda? A pessoa digita o valor e o site escolhe as bolinhas que somam exatamente aquilo.
 - **Quase em tempo real:** quando uma pessoa marca, a tela da outra se atualiza em poucos segundos.
 
@@ -175,7 +175,7 @@ flowchart LR
 | --- | --- | --- |
 | Telas e servidor | Next.js, React, TypeScript | As telas são montadas no servidor e as gravações usam Server Actions, sem uma API separada |
 | Dados | Postgres com SQL direto (`pg`) | As regras que não podem falhar ficam no banco, em restrições e transações |
-| 3D | Three.js e física própria | O pote carrega depois da página e para de desenhar quando as bolinhas param |
+| 3D | Three.js e física própria | O pote carrega depois da página e para de desenhar quando os passarinhos param |
 | Movimento | Framer Motion e animações do navegador | Respondem ao toque e respeitam a preferência por menos movimento |
 | Avisos | Web Push | Chegam sem aplicativo de loja |
 | Relatórios | React PDF e gerador próprio de `.xlsx` | PDF e planilha usam os mesmos números |

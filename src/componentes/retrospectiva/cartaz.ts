@@ -1,4 +1,5 @@
 import { PALAVRA } from "@/lib/marca";
+import { LETRA, passarinho } from "@/lib/passarinho";
 import { milhar, reais } from "@/lib/regras";
 import type { Retrospectiva } from "@/lib/retrospectiva";
 
@@ -15,7 +16,7 @@ function comoImagem(svg: string) {
 /** A imagem final, no formato dos stories. `carinha` é o SVG da carinha feliz. */
 export async function desenharCartaz(r: Retrospectiva, nomes: [string, string], carinha: string, comValores: boolean): Promise<Blob> {
   // Sem isto o primeiro desenho sai com a letra errada.
-  await Promise.all([`600 100px ${TITULO}`, `500 60px "${MONO}"`, `400 60px "${MONO}"`, `600 40px "${TEXTO}"`].map((f) => document.fonts.load(f)));
+  await Promise.all([`600 100px ${TITULO}`, `500 60px "${MONO}"`, `400 60px "${MONO}"`, `600 40px "${TEXTO}"`, LETRA].map((f) => document.fonts.load(f)));
   const tela = document.createElement("canvas");
   tela.width = LARGURA;
   tela.height = ALTURA;
@@ -42,13 +43,13 @@ export async function desenharCartaz(r: Retrospectiva, nomes: [string, string], 
   c.roundRect(80, 720, LARGURA - 160, 560, 56);
   c.fill();
   escrever(comValores ? "Juntamos" : "Marcamos", LARGURA / 2, 810, 44, `600 # "${TEXTO}"`, TINTA);
-  escrever(comValores ? reais(r.total) : `${milhar(r.bolinhas)} ${r.bolinhas === 1 ? "bolinha" : "bolinhas"}`, LARGURA / 2, 945, 132, `400 # "${MONO}"`, COBRE, 800);
+  escrever(comValores ? reais(r.total) : `${milhar(r.bolinhas)} ${r.bolinhas === 1 ? "passarinho" : "passarinhos"}`, LARGURA / 2, 945, 132, `400 # "${MONO}"`, COBRE, 800);
   c.fillStyle = "#d9c4a5";
   c.fillRect(140, 1000, LARGURA - 280, 3);
   const tacas = r.tacas[0].length + r.tacas[1].length;
   const fatos: [string, string][] = [
     [milhar(r.dias), r.dias === 1 ? "dia guardando" : "dias guardando"],
-    comValores ? [milhar(r.bolinhas), r.bolinhas === 1 ? "bolinha" : "bolinhas"] : [milhar(r.semanas), r.semanas === 1 ? "semana" : "semanas"],
+    comValores ? [milhar(r.bolinhas), r.bolinhas === 1 ? "passarinho" : "passarinhos"] : [milhar(r.semanas), r.semanas === 1 ? "semana" : "semanas"],
     [milhar(tacas), tacas === 1 ? "troféu" : "troféus"],
   ];
   fatos.forEach(([n, o], i) => {
@@ -57,29 +58,25 @@ export async function desenharCartaz(r: Retrospectiva, nomes: [string, string], 
     escrever(o, x, 1195, 34, `600 # "${TEXTO}"`, "#6b5a45", 270);
   });
 
-  // As bolinhas do ano, empilhadas no pé da imagem
+  // Os filhotes do ano, empilhados no pé da imagem
   const raio = 74, passo = raio * 2 + 6;
   let filas = 0;
   r.amostra.forEach(([valor, dono], i) => {
     let fila = 0, k = i;
     while (k >= (fila % 2 ? 6 : 7)) { k -= fila % 2 ? 6 : 7; fila++; }
-    // Do meio para os lados, para um ano com poucas bolinhas não pender
+    // Do meio para os lados, para um ano com poucos filhotes não pender
     const centro = fila % 2 ? 2 : 3;
     const x = (fila % 2 ? passo / 2 : 0) + LARGURA / 2 - 3 * passo + (k % 2 ? centro + (k + 1) / 2 : centro - k / 2) * passo;
     filas = fila;
-    const y = ALTURA - raio + 24 - fila * passo * 0.87;
+    const y = ALTURA - raio - 8 - fila * passo * 0.87;
     c.save();
     c.translate(x, y);
     c.rotate((((i * 47) % 60) - 30) * (Math.PI / 180));
-    c.fillStyle = dono === 1 ? "#f2b36a" : TINTA;
-    c.beginPath();
-    c.arc(0, 0, raio, 0, Math.PI * 2);
-    c.fill();
-    c.textBaseline = "middle";
-    escrever(String(valor), 0, 6, 54, `500 # "${MONO}"`, dono === 1 ? TINTA : CREME);
+    c.scale(raio / 100, raio / 100);
+    passarinho(c, valor, dono === 1 ? "#f2b36a" : TINTA, dono === 1 ? TINTA : CREME);
     c.restore();
   });
-  c.drawImage(await comoImagem(carinha), LARGURA / 2 - 190, Math.max(1230, ALTURA + 24 - raio * 2 - filas * passo * 0.87 - 310), 380, 380);
+  c.drawImage(await comoImagem(carinha), LARGURA / 2 - 190, Math.max(1230, ALTURA - 8 - raio * 2 - filas * passo * 0.87 - 310), 380, 380);
   // A marca no alto, com 210 de largura
   const escala = 210 / PALAVRA.caixa[2];
   c.save();
