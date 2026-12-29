@@ -31,7 +31,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
           <thead><tr><th>Pessoa</th><th>Casal</th><th>Conta desde</th><th>Último uso</th></tr></thead>
           <tbody>
             {lista.map((x) => (
-              <tr key={x.id}><td><span className="pn-rosto">{iniciais(x.nome)}</span><b>{x.nome}</b></td><td>{x.comPar ? "Com par" : "Sem par"}</td><td>{diaMes(x.desde)}</td>
+              <tr key={x.id}><td><Link href={`/painel/pessoas/${x.id}`}><span className="pn-rosto">{iniciais(x.nome)}</span><b>{x.nome}</b></Link></td><td>{x.comPar ? "Com par" : "Sem par"}</td><td>{diaMes(x.desde)}</td>
                 <td>{x.agora ? <span className="pn-pilula is-bem">Agora</span> : x.visto ? haQuanto(x.visto) : "Ainda não medido"}</td></tr>
             ))}
             {lista.length === 0 && <tr><td colSpan={4} className="pn-vazio">Ninguém aqui.</td></tr>}
@@ -39,7 +39,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
         </table>
       </section>
       {lista.length === 100 && <p className="pn-nota">Mostrando as 100 mais recentes. Use a busca para achar outras.</p>}
-      <p className="pn-nota">O painel não mostra valores, metas, bilhetes nem fotos dos casais.</p>
+      <p className="pn-nota">Toque numa pessoa para ajudar a entrar, convidar o par ou excluir. O painel não mostra valores, metas, bilhetes nem fotos dos casais.</p>
     </div>
   );
 }

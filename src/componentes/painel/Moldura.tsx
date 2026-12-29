@@ -16,7 +16,8 @@ const ABAS = [
 ] as const;
 
 export function Abas({ novas, agora, alerta }: { novas: number; agora: number; alerta: boolean }) {
-  const aqui = usePathname();
+  const rota = usePathname();
+  const aqui = ABAS.find((a) => rota.startsWith(`${a.para}/`) && a.para !== "/painel")?.para ?? rota; // a ficha de alguém fica dentro de Pessoas
   const [escolha, escolher] = useEscolha(aqui);
   const ao: Record<string, number | string | null> = { "/painel": novas || null, "/painel/pessoas": agora || null, "/painel/saude": alerta ? "!" : null };
   return (
@@ -36,7 +37,7 @@ export function Abas({ novas, agora, alerta }: { novas: number; agora: number; a
 export function Buscar() {
   const campo = useRef<HTMLInputElement>(null);
   const router = useRouter(), aqui = usePathname(), busca = useSearchParams();
-  const emPessoas = aqui === "/painel/pessoas";
+  const emPessoas = aqui.startsWith("/painel/pessoas");
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); campo.current?.focus(); }
@@ -51,7 +52,7 @@ export function Buscar() {
       const novo = new URLSearchParams(emPessoas || aqui === "/painel" ? busca : undefined);
       novo.delete("m");
       if (q) novo.set("q", q); else novo.delete("q");
-      router.push(`${emPessoas ? aqui : "/painel"}?${novo}`);
+      router.push(`${emPessoas ? "/painel/pessoas" : "/painel"}?${novo}`);
     }}>
       <Search aria-hidden />
       <input ref={campo} key={`${aqui}${busca.get("q")}`} type="search" name="q" defaultValue={busca.get("q") ?? ""} placeholder={emPessoas ? "Buscar pessoas" : "Buscar mensagens"} aria-label={emPessoas ? "Buscar pessoas" : "Buscar mensagens"} enterKeyHint="search" />

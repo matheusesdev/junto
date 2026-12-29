@@ -7,6 +7,7 @@ import { chegou } from "./divisao";
 import { mandar, type Carta } from "./email";
 import { podeEnviar, VARIOS } from "./envios";
 import { cabeMais, redeDe } from "./limites";
+import { SITE } from "./marca";
 import { VERSAO } from "./termos";
 import { limparEmail, limparNome, problemaNaSenha, problemaNoCadastro, problemaNoConvidado, problemaNoEmail, type DadosDoCadastro, type DadosDoConvidado, type Problema } from "./validar";
 
@@ -233,6 +234,27 @@ export const avisarSenhaTrocada = (para: string, enviar: Mandar = mandar) => env
   para, assunto: "A senha da sua conta do Juntô mudou",
   linhas: ["A senha da sua conta do Juntô acabou de ser trocada, e os outros aparelhos saíram da conta.", "Se não foi você, toque em \"Esqueci a senha\" na tela de entrada para criar outra e responda a esta mensagem."],
 });
+
+/** Quando quem exclui é o dono, pelo painel. O motivo vai escrito, como os Termos prometem. */
+export const avisarContaExcluida = (para: string, motivo: string, enviar: Mandar = mandar) => enviar({
+  para, assunto: "Sua conta do Juntô foi apagada",
+  linhas: ["Quem cuida do Juntô apagou a sua conta e tudo o que era seu.", `Motivo: ${motivo}`, "As cópias de segurança que ainda têm esses dados somem em até 30 dias.", "Se você tem alguma dúvida ou não concorda, responda a esta mensagem."],
+});
+
+/** O dono manda pelo painel. Não leva código nem link secreto: quem recebe pede o código dali, no aparelho que vai usar. */
+export async function ajudarAEntrar(usuarioId: number, enviar: Mandar = mandar): Promise<string | null> {
+  const { rows: [p] } = await banco().query<{ nome: string; email: string | null }>("select nome, email from usuarios where id = $1", [usuarioId]);
+  if (!p) return "Essa conta não existe mais.";
+  if (!p.email) return "Essa conta não tem e-mail.";
+  const limite = await podeEnviar(p.email, true);
+  if (limite) return limite;
+  const foi = await enviar({
+    para: p.email, assunto: "Como voltar a entrar no Juntô",
+    linhas: [`Oi, ${p.nome}! Para voltar a entrar no Juntô, toque no botão e digite este e-mail. Mandamos um código na hora, e com ele você cria uma senha nova.`, "O que você guardou continua lá.", "Se você não pediu ajuda, pode ignorar. Nada mudou na sua conta."],
+    botao: { texto: "Criar uma senha nova", url: `${SITE}/recuperar` },
+  });
+  return foi ? null : NAO_FOI;
+}
 
 export const avisarContaApagada = (para: string, enviar: Mandar = mandar) => enviar({
   para, assunto: "Sua conta do Juntô foi apagada",

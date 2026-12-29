@@ -58,7 +58,7 @@ export default async function Moldura({ children }: { children: ReactNode }) {
           <div className="pn-cota">
             <p>E-mails do dia <b>{s.emails} de {s.limite}</b></p>
             <Tracos de={24} cheios={Math.ceil((s.emails / s.limite) * 24)} />
-            <small>{bem.emails ? `Ainda cabem ${s.limite - s.emails}` : "Perto do limite do Gmail"}</small>
+            <small>{s.emailFalhou ? `Um não saiu ${haQuanto(s.emailFalhou)}` : bem.emails ? `Ainda cabem ${s.limite - s.emails}` : "Perto do limite do Gmail"}</small>
           </div>
           <div className="pn-eu">
             <span className="pn-rosto">{iniciais(dono.nome)}</span>

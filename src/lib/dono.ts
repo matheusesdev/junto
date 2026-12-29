@@ -18,8 +18,12 @@ export async function abrirPainel(token: string, senha: string): Promise<Resulta
   if (!dono) return { ok: false, erro: "Não deu para abrir." };
   const r = await conferirSenha(dono.id, senha);
   if (!r.ok) return r;
-  await banco().query("update sessoes set painel_ate = now() + make_interval(hours => $2) where token_hash = $1", [hashDoToken(token), HORAS]);
+  await abrirAoEntrar(token);
   return { ok: true, valor: null };
+}
+/** Quem acabou de entrar pela porta do painel já digitou a senha: não pede outra vez. Só chame logo depois de conferir a senha. */
+export async function abrirAoEntrar(token: string): Promise<void> {
+  await banco().query("update sessoes s set painel_ate = now() + make_interval(hours => $2) from usuarios u where s.token_hash = $1 and u.id = s.usuario_id and u.dono", [hashDoToken(token), HORAS]);
 }
 export async function fecharPainel(token: string): Promise<void> {
   await banco().query("update sessoes set painel_ate = null where token_hash = $1", [hashDoToken(token)]);

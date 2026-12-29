@@ -1,16 +1,19 @@
 import { readFile, readdir } from "node:fs/promises";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { strFromU8, unzipSync } from "fflate";
 import { banco } from "@/lib/banco";
 import { adiarAvaliacao, avaliacoes, avaliar, horaDeAvaliar, notas } from "@/lib/avaliacao";
-import { apagarConta, meusDados } from "@/lib/conta";
-import { abrirSessao } from "@/lib/contas";
+import { ajudarAEntrar } from "@/lib/cadastro";
+import { apagarConta, excluirPeloPainel, meusDados } from "@/lib/conta";
+import { abrirSessao, hashDoToken } from "@/lib/contas";
+import { convidarPeloPainel, entrarNoCasal } from "@/lib/convites";
 import { novidades, versao } from "@/lib/cartelas";
 import { montarCopia } from "@/lib/copias";
-import { abrirPainel, donoDaSessao, fecharPainel } from "@/lib/dono";
-import type { Carta } from "@/lib/email";
+import { abrirAoEntrar, abrirPainel, donoDaSessao, fecharPainel } from "@/lib/dono";
+import { mandar as enviarEmail, type Carta } from "@/lib/email";
+import { emailFalhou } from "@/lib/falhas";
 import { abrir, contar, guardarMensagem, listar, mudarSituacao, printDe, responder, videoDe, type Guardar } from "@/lib/mensagens";
-import { pessoas, resumo, saude, tudoBem, uso } from "@/lib/numeros";
+import { ficha, pessoas, resumo, saude, tudoBem, uso } from "@/lib/numeros";
 import { anotarErro, limparPainel, marcarPresenca } from "@/lib/presenca";
 import { duracao, haQuanto, iniciais } from "@/lib/quando";
 import { pessoa, SENHA } from "./pessoa";
@@ -198,8 +201,100 @@ describe.skipIf(!/_teste$/.test(url))("painel do dono", () => {
     expect(s.erros).toMatchObject([{ codigo: "123", rota: "/ranking", vezes: 2 }]);
     expect(tudoBem(s).erros).toBe(false);
     const agora = Date.now(), ha = (h: number) => new Date(agora - h * 3_600_000);
-    expect(tudoBem({ copia: ha(20), sinal: ha(5), errosNoDia: 0, emails: 10, limite: 450 }, agora)).toEqual({ copia: true, sinal: true, erros: true, emails: true });
-    expect(tudoBem({ copia: null, sinal: ha(10), errosNoDia: 0, emails: 400, limite: 450 }, agora)).toEqual({ copia: false, sinal: false, erros: true, emails: false });
+    expect(tudoBem({ copia: ha(20), sinal: ha(5), errosNoDia: 0, emails: 10, limite: 450, emailFalhou: null }, agora)).toEqual({ copia: true, sinal: true, erros: true, emails: true });
+    expect(tudoBem({ copia: null, sinal: ha(10), errosNoDia: 0, emails: 400, limite: 450, emailFalhou: null }, agora)).toEqual({ copia: false, sinal: false, erros: true, emails: false });
+  });
+
+  it("entrar pela porta do painel já abre; quem não é dono continua de fora", async () => {
+    const ana = await pessoa("Ana", null), beto = await pessoa("Beto", null);
+    await banco().query("update usuarios set dono = true where id = $1", [ana.id]);
+    const [a, b] = [(await abrirSessao(ana.id)).token, (await abrirSessao(beto.id)).token];
+    await abrirAoEntrar(a);
+    await abrirAoEntrar(b);
+    expect((await donoDaSessao(a))?.aberto).toBe(true);
+    expect(await donoDaSessao(b)).toBeNull();
+    expect((await banco().query("select count(*)::int as n from sessoes where painel_ate is not null")).rows[0].n).toBe(1);
+  });
+
+  it("excluir: o casal inteiro ou só uma pessoa, com o nome certo, e nunca quem cuida do Juntô", async () => {
+    const ana = await pessoa("Ána", null, { email: "ana@exemplo.com" }), beto = await pessoa("Beto", ana.casal, { email: "beto@exemplo.com" });
+    const caio = await pessoa("Caio", null, { email: "caio@exemplo.com" }), duda = await pessoa("Duda", caio.casal, { email: "duda@exemplo.com" }), eva = await pessoa("Eva", null);
+    for (const p of [ana, beto, caio, duda, eva]) {
+      const { rows: [c] } = await banco().query("insert into cartelas (usuario_id, numero, meta) values ($1, 1, 1000) returning id", [p.id]);
+      await banco().query("insert into bolinhas (cartela_id, posicao, valor, marcada_em) values ($1, 0, 5, now())", [c.id]);
+    }
+    await convidarPeloPainel(eva.id, "par@exemplo.com", mandar);
+    const vivos = async () => (await banco().query<{ nome: string }>("select nome from usuarios order by id")).rows.map((r) => r.nome);
+    const casais = async () => (await banco().query("select id from casais")).rowCount;
+
+    expect(await excluirPeloPainel(ana.id, true, "Beto")).toMatchObject({ ok: false });
+    expect(await excluirPeloPainel(999, true, "x")).toMatchObject({ ok: false });
+    await banco().query("update usuarios set dono = true where id = $1", [beto.id]);
+    expect(await excluirPeloPainel(ana.id, true, "Ána")).toMatchObject({ ok: false }); // o par é dono
+    expect(await excluirPeloPainel(beto.id, false, "Beto")).toMatchObject({ ok: false });
+    expect(await vivos()).toEqual(["Ána", "Beto", "Caio", "Duda", "Eva"]);
+    await banco().query("update usuarios set dono = false");
+
+    expect(await excluirPeloPainel(ana.id, true, "  ana ")).toEqual({ ok: true, valor: { casal: ana.casal, nome: "Ána", emails: ["ana@exemplo.com", "beto@exemplo.com"], par: null } });
+    expect([await vivos(), await casais()]).toEqual([["Caio", "Duda", "Eva"], 2]);
+    expect(await excluirPeloPainel(duda.id, false, "duda")).toMatchObject({ ok: true, valor: { emails: ["duda@exemplo.com"], par: caio.id } });
+    expect((await ficha(caio.id))?.par).toBeNull();
+    expect((await banco().query("select count(*)::int as n from cartelas where usuario_id = $1", [caio.id])).rows[0].n).toBe(1); // o que é do par fica
+    expect(await excluirPeloPainel(eva.id, true, "Eva")).toMatchObject({ ok: true, valor: { emails: [], par: null } });
+    expect([await vivos(), await casais(), (await banco().query("select 1 from convites")).rowCount]).toEqual([["Caio"], 1, 0]);
+  });
+
+  it("convidar o par: vai em nome da pessoa, só junta com o aceite, e não mexe em quem já tem par", async () => {
+    const ana = await pessoa("Ana", null, { email: "ana@exemplo.com" }), beto = await pessoa("Beto", null, { email: "beto@exemplo.com" });
+    const caio = await pessoa("Caio", null, { email: "caio@exemplo.com" });
+    await pessoa("Duda", caio.casal);
+    for (const [quem, para] of [[ana, "ana@exemplo.com"], [ana, "caio@exemplo.com"], [caio, "beto@exemplo.com"], [ana, "torto"]] as const) expect(await convidarPeloPainel(quem.id, para, mandar)).toBeTruthy();
+    expect(caixa).toHaveLength(0);
+    expect(await convidarPeloPainel(ana.id, " Beto@Exemplo.com ", mandar)).toBeNull();
+    expect(caixa[0]).toMatchObject({ para: "beto@exemplo.com", assunto: "Ana chamou você para o Juntô" });
+    expect(await ficha(ana.id)).toMatchObject({ nome: "Ana", email: "ana@exemplo.com", comPar: false, par: null, convite: { email: "beto@exemplo.com" } });
+    expect(await convidarPeloPainel(ana.id, "beto@exemplo.com", mandar)).toBeNull();
+    const links = caixa.map((c) => /convite\/([\w-]+)/.exec(c.botao!.url)![1]);
+    expect(links[0]).toBe(links[1]); // de novo é o mesmo link
+    expect((await entrarNoCasal(beto, links[0])).ok).toBe(true);
+    expect(await ficha(ana.id)).toMatchObject({ comPar: true, par: { id: beto.id, nome: "Beto", dono: false }, convite: null });
+    expect(await ficha(999)).toBeNull();
+  });
+
+  it("ajuda para entrar: leva à tela da senha, sem código nem link secreto", async () => {
+    const ana = await pessoa("Ana", null, { email: "ana@exemplo.com" }), beto = await pessoa("Beto", null);
+    expect(await ajudarAEntrar(ana.id, mandar)).toBeNull();
+    expect(caixa[0].codigo).toBeUndefined();
+    expect(caixa[0]).toMatchObject({ para: "ana@exemplo.com", botao: { url: expect.stringMatching(/\/recuperar$/) } });
+    expect(await ajudarAEntrar(beto.id, mandar)).toContain("não tem e-mail");
+    expect(await ajudarAEntrar(ana.id, async () => false)).toBeTruthy();
+    for (let i = 0; i < 3; i++) await ajudarAEntrar(ana.id, mandar);
+    expect(await ajudarAEntrar(ana.id, mandar)).toContain("Espere uma hora");
+  });
+
+  it("e-mail que não sai: acende a saúde e avisa o dono uma vez por hora", async () => {
+    const ana = await pessoa("Ana", null), { token } = await abrirSessao(ana.id);
+    await banco().query("update usuarios set dono = true where id = $1", [ana.id]);
+    await banco().query("insert into aparelhos (endpoint, sessao_hash, p256dh, auth) values ('https://a', $1, 'x', 'y')", [hashDoToken(token)]);
+    const avisos: [number, string | undefined][] = [];
+    const avisar = async (a: unknown[], t: { url?: string }) => { avisos.push([a.length, t.url]); return true; };
+    await emailFalhou("EAUTH 534", avisar);
+    await emailFalhou("EAUTH 534", avisar);
+    expect(avisos).toEqual([[1, "/painel/saude"]]);
+    const s = await saude();
+    expect(s.erros).toMatchObject([{ codigo: "EAUTH 534", rota: "E-mail", vezes: 2 }]);
+    expect(tudoBem(s)).toMatchObject({ erros: true, emails: false }); // o site não errou: o e-mail, sim
+    await banco().query("update erros set ultimo_em = now() - interval '25 hours'");
+    expect(tudoBem(await saude()).emails).toBe(true);
+  });
+
+  it("um servidor de e-mail fora do ar deixa a falha anotada", async () => {
+    vi.stubEnv("EMAIL_SERVIDOR", "smtp://127.0.0.1:1");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await enviarEmail({ para: "ana@exemplo.com", assunto: "x", linhas: ["x"] })).toBe(false);
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    expect((await saude()).erros).toMatchObject([{ rota: "E-mail", vezes: 1 }]);
   });
 });
 
