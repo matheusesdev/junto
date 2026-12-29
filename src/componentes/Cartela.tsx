@@ -10,6 +10,7 @@ import { UndoToast } from "./easyui/UndoToast";
 import { Extra } from "./Extra";
 import { usePiscadas } from "./piscadas";
 import { Separar } from "./Separar";
+import { motivo } from "./useEnvio";
 import type { Plano } from "@/lib/plano";
 import { avisarPote as avisarOPote, type Recado } from "./pote/avisos";
 
@@ -94,10 +95,11 @@ export function Cartela({ dados, minha, previsao, parte, pessoal, plano, lembrar
     if (!marcada) avisarPote({ tipo: "tirou", id: b.id });
     iniciar(async () => {
       mudar({ ids: [b.id], marcada });
-      const ok = await salvar([b.id], marcada).catch(() => false);
+      let falha = "Não foi salvo. Verifique a internet e toque de novo.";
+      const ok = await salvar([b.id], marcada).catch((e) => { falha = motivo(e, falha); return false; });
       if (!ok) {
         if (marcada) avisarPote({ tipo: "tirou", id: b.id });
-        avisar({ texto: "Não foi salvo. Verifique a internet e toque de novo.", falhou: true });
+        avisar({ texto: falha, falhou: true });
       }
       // A comemoração aparece no topo da página.
       else if (marcada && bolinhas.every((x) => x.marcada || x.id === b.id)) window.scrollTo({ top: 0 });
@@ -120,13 +122,14 @@ export function Cartela({ dados, minha, previsao, parte, pessoal, plano, lembrar
     if (!marcada) for (const id of ids) avisarPote({ tipo: "tirou", id });
     iniciar(async () => {
       mudar({ ids, marcada });
-      const ok = await salvar(ids, marcada).catch(() => false);
+      let falha = marcada ? "Não foi salvo. Nenhuma bolinha foi marcada; tente de novo." : "Não foi desfeito. Verifique a internet e tente de novo.";
+      const ok = await salvar(ids, marcada).catch((e) => { falha = motivo(e, falha); return false; });
       if (ok) {
         if (marcada && bolinhas.every((x) => x.marcada || ids.includes(x.id))) window.scrollTo({ top: 0 });
         return;
       }
       if (marcada) for (const id of ids) avisarPote({ tipo: "tirou", id });
-      avisar({ texto: marcada ? "Não foi salvo. Nenhuma bolinha foi marcada; tente de novo." : "Não foi desfeito. Verifique a internet e tente de novo.", falhou: true });
+      avisar({ texto: falha, falhou: true });
     });
   }
 

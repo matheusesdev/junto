@@ -4,6 +4,7 @@ import { LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { entrarNoPainel } from "@/app/painel/acoes";
+import { motivo } from "../useEnvio";
 
 export function Abrir({ nome }: { nome: string }) {
   const [erro, setErro] = useState<string | null>(null);
@@ -14,7 +15,7 @@ export function Abrir({ nome }: { nome: string }) {
       const senha = String(new FormData(e.currentTarget).get("senha") ?? "");
       if (!senha) return setErro("Digite a sua senha.");
       setIndo(true);
-      setErro(await entrarNoPainel(senha).catch(() => "Não foi. Verifique a internet e tente de novo."));
+      setErro(await entrarNoPainel(senha).catch((e) => motivo(e, "Não foi. Verifique a internet e tente de novo.")));
       setIndo(false);
     }}>
       <span className="pn-cadeado"><LockKeyhole aria-hidden /></span>

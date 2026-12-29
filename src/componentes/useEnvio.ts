@@ -1,11 +1,18 @@
+import { unstable_isUnrecognizedActionError } from "next/navigation";
 import { useState } from "react";
 import { confirmar } from "./Confirmacao";
 
 /** Em que pé está o envio, para o botão mostrar. */
 export type Fase = "indo" | "ok" | "erro" | undefined;
 
+/** A página ficou aberta enquanto uma versão nova entrava no ar, e o servidor não conhece mais o que ela pede. */
+export const ANTIGA = "O Juntô acabou de ser atualizado. Recarregue a página, ou feche e abra o Juntô, e tente de novo.";
+/** O texto certo para um envio que falhou: `outro`, a não ser que a página seja antiga. */
+export const motivo = (e: unknown, outro: string) => (unstable_isUnrecognizedActionError(e) ? ANTIGA : outro);
+
 /** A mensagem para quando o pedido nem saiu do aparelho. Outros erros (e a troca de página, que também chega assim) seguem o caminho deles. */
 export const semInternet = (e: unknown): string => {
+  if (unstable_isUnrecognizedActionError(e)) return ANTIGA;
   if (e instanceof TypeError) return "Não foi. Verifique a internet e tente de novo.";
   throw e;
 };
@@ -26,7 +33,7 @@ export function useEnvio() {
   async function enviar(acao: () => Promise<string | null>, aviso?: string | null): Promise<boolean> {
     setFase("indo");
     setErro(null);
-    const r = await acao().catch(() => "Não foi salvo. Verifique a internet e tente de novo.");
+    const r = await acao().catch((e) => motivo(e, "Não foi salvo. Verifique a internet e tente de novo."));
     if (r !== null) {
       setErro(r);
       setFase("erro");

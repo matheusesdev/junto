@@ -209,6 +209,7 @@ Preencha o `.env.local`:
 | `VAPID_PUBLICA` e `VAPID_PRIVADA` | Avisos no celular | Não |
 | `CRON_SECRET` | Protege a chamada de hora em hora | Para os lembretes, a cópia diária e o sinal de vida do banco |
 | `BLOB_READ_WRITE_TOKEN` | Cópia diária no Vercel Blob | Não |
+| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | Uma chave fixa (`openssl rand -base64 32`) para as páginas já abertas continuarem funcionando depois de cada publicação. Vale na hora de montar o site | Só no site publicado |
 
 Crie as tabelas, com o mesmo endereço do banco:
 

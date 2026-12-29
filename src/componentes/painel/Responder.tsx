@@ -6,6 +6,7 @@ import { useState } from "react";
 import { moverMensagem, responderMensagem } from "@/app/painel/acoes";
 import type { Situacao } from "@/lib/mensagens";
 import { avisar } from "./Aviso";
+import { motivo } from "../useEnvio";
 
 /** `para`: quem recebe, ou null quando não há e-mail. */
 export function Responder({ id, para, nome, situacao, conferido }: { id: string; para: string | null; nome: string; situacao: Situacao; conferido: boolean }) {
@@ -23,7 +24,7 @@ export function Responder({ id, para, nome, situacao, conferido }: { id: string;
   const fazer = async (qual: "resposta" | "mover", acao: () => Promise<string | null>, bom: string) => {
     setIndo(qual);
     setErro(null);
-    const erro = await acao().catch(() => "Não foi. Verifique a internet e tente de novo.");
+    const erro = await acao().catch((e) => motivo(e, "Não foi. Verifique a internet e tente de novo."));
     setIndo(null);
     setErro(erro);
     if (!erro) avisar(bom); // fora daqui, porque a mensagem pode sair da lista

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { desligarAvisos, ligarAvisos } from "@/app/acoes";
 import { PressButton } from "./easyui/PressButton";
-import { pausa, type Fase } from "./useEnvio";
+import { motivo, pausa, type Fase } from "./useEnvio";
 
 type Estado = "lendo" | "desligado" | "ligado" | "bloqueado" | "instalar" | "sem";
 
@@ -64,8 +64,8 @@ export function Avisos({ chave, par }: { chave: string; par: string }) {
         setRecado("Um aviso de teste está chegando.");
         await deuCerto("ligado");
       }
-    } catch {
-      setRecado("Não deu certo. Verifique a internet e tente de novo.");
+    } catch (e) {
+      setRecado(motivo(e, "Não deu certo. Verifique a internet e tente de novo."));
     } finally {
       setFase(undefined);
     }
