@@ -8,6 +8,12 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     "/copia/pdf": ["./src/pdf/letras/*.ttf"],
   },
+  // Quem não entrou vê a apresentação no endereço principal. "sessao" é o nome do cookie de quem entrou (src/lib/sessao.ts).
+  rewrites: async () => ({
+    beforeFiles: [{ source: "/", missing: [{ type: "cookie", key: "sessao" }], destination: "/conheca" }],
+    afterFiles: [],
+    fallback: [],
+  }),
   headers: async () => [
     {
       source: "/:path*",
