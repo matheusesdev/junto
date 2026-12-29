@@ -98,28 +98,33 @@ export function Treino() {
   }
 
   return (
-    <section className={`cv-treino${semPote ? " is-sem-pote" : ""}`} aria-label="Experimente o Juntô">
-      <div className="cv-pote">
-        <div>
-          <p>No pote de vocês</p>
+    <div className={`cv-mao${semPote ? " is-sem-pote" : ""}`} role="group" aria-label="Experimente o Juntô">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="cv-mao-foto" src="/conheca/mao.webp" alt="" width={1240} height={1400} fetchPriority="high" />
+      <div className="cv-aparelho">
+        <div className="cv-treino">
+          <div className="cv-ilha" aria-hidden />
+          <p className="cv-pote-nome">No pote de vocês</p>
           <div className="cv-total"><AnimatedNumber value={eu + par} prefix={"R$\u00a0"} /></div>
+          <canvas ref={tela} aria-hidden />
+          <div className="cv-disputa" style={{ "--eu": eu / (eu + par) } as CSSProperties}>
+            <p><b>Você</b> {reais(eu)}</p><p><b>Seu par</b> {reais(par)}</p>
+            <span aria-hidden><i /><i /></span>
+          </div>
+          <div className="cv-ninho" ref={ninho}>
+            {OVINHOS.map((valor, i) => (
+              <button key={i} type="button" className={`cf-bola cf-ovo${tocados.includes(i) ? " cheia" : ""}`} data-v={valor} aria-pressed={tocados.includes(i)} aria-label={`Guardar ${reais(valor)}`} onClick={(e) => guardar(i, e.currentTarget)}>{valor}</button>
+            ))}
+          </div>
+          <div className="cv-treino-pe">
+            {fim ? <><a className="cv-botao" href="/criar-conta">Criar conta grátis</a><button type="button" className="cf-link" onClick={recomecar}><RotateCcw size={16} aria-hidden /> De novo</button></>
+              : <p>É só um treino: nada aqui é salvo.</p>}
+          </div>
         </div>
-        <canvas ref={tela} aria-hidden />
       </div>
-      <div className="cv-disputa" style={{ "--eu": eu / (eu + par) } as CSSProperties}>
-        <p><b>Você</b> {reais(eu)}</p><p><b>Seu par</b> {reais(par)}</p>
-        <span aria-hidden><i /><i /></span>
-      </div>
-      <p className="cv-frase" aria-live="polite">{fim ? "Você venceu! Agora, valendo." : frase || "Toque num ovinho para guardar."}</p>
-      <div className="cv-ninho" ref={ninho}>
-        {OVINHOS.map((valor, i) => (
-          <button key={i} type="button" className={`cf-bola cf-ovo${tocados.includes(i) ? " cheia" : ""}`} data-v={valor} aria-pressed={tocados.includes(i)} aria-label={`Guardar ${reais(valor)}`} onClick={(e) => guardar(i, e.currentTarget)}>{valor}</button>
-        ))}
-      </div>
-      <div className="cv-treino-pe">
-        {fim ? <><a className="cv-botao" href="/criar-conta">Criar conta grátis</a><button type="button" className="cf-link" onClick={recomecar}><RotateCcw size={17} aria-hidden /> De novo</button></>
-          : <p>É só um treino: nada aqui é salvo.</p>}
-      </div>
-    </section>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="cv-mao-foto is-dedos" src="/conheca/dedos.webp" alt="" width={1240} height={1400} />
+      <p className="cv-frase" aria-live="polite" key={frase}>{fim ? "Você venceu! Agora, valendo." : frase || "Toque num ovinho para guardar."}</p>
+    </div>
   );
 }

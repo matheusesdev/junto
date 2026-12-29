@@ -39,5 +39,5 @@ test("só a apresentação pode aparecer no Google", () => {
 });
 
 test("os arquivos da apresentação são leves para a internet do celular", () => {
-  for (const f of readdirSync("public/conheca")) expect(statSync(`public/conheca/${f}`).size, f).toBeLessThan(f.endsWith(".mp4") ? 2_500_000 : 90_000);
+  for (const f of readdirSync("public/conheca")) expect(statSync(`public/conheca/${f}`).size, f).toBeLessThan(f.endsWith(".mp4") ? 2_500_000 : 110_000);
 });

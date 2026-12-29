@@ -53,9 +53,11 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 
 Quem abre o Juntô sem ter entrado vê o que ele é antes de criar a conta:
 
-- **Treino de verdade:** a pessoa toca nos ovinhos, eles chocam e caem no mesmo pote em 3D do aplicativo, enquanto um par de mentira responde. Nada é salvo.
+- **Celular na mão:** a abertura mostra uma mão segurando o Juntô contra a luz, com o nome enorme atrás. O celular funciona: a pessoa toca nos ovinhos, eles chocam e caem no mesmo pote em 3D do aplicativo, enquanto um par de mentira responde. Nada é salvo.
+- **Aparelhos em 3D:** ao rolar, um celular gira, mergulha na cartela, no pote, nas provocações e no ranking, e dá a volta. Depois um notebook se abre, e os dois se juntam a um tablet. Todos mostram telas de verdade e podem ser girados com o dedo ou o mouse.
+- **O placar justo, na prática:** duas réguas mostram por que quem ganha menos também vence.
 - **Vídeo de 36 segundos**, que só é baixado depois do toque.
-- **Como funciona, o placar justo, onde o dinheiro fica e as dúvidas mais comuns.**
+- **Onde o dinheiro fica, como começar e as dúvidas mais comuns.**
 
 É a única página que o Google pode mostrar. Ela também abre em `/conheca`, para quem já tem conta.
 
@@ -245,7 +247,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 219 testes: página de apresentação, cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, parte da semana, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
+São 225 testes: página de apresentação, palco em 3D, cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, parte da semana, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 
@@ -272,6 +274,7 @@ Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam 
 - Estilo visual a partir da skill [estilo-mongarde](https://github.com/xCONEx/estilo-mongarde), inspirada no trabalho de Matheus Mongarde (MIT)
 - Componentes [EasyUI](https://github.com/Surajmaurya1/easyui), de Suraj Maurya (MIT)
 - [Three.js](https://threejs.org) (MIT)
+- Foto da mão na página de apresentação: "Hand holding", de Samson Vowles, no [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hand_holding_(Unsplash).jpg) (CC0, domínio público), recortada e com a luz refeita
 - Fonte [Inter](https://rsms.me/inter/), no painel do dono (SIL Open Font License)
 - Vídeo feito em [Remotion](https://www.remotion.dev) com a skill [Cinetic](https://github.com/Leonxlnx/cinetic). Música: "Be Happy", de Michael Ramir C., e efeitos do [Mixkit](https://mixkit.co/license/) e da [Kenney](https://opengameart.org/content/interface-sounds)
 

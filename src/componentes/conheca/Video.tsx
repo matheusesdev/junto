@@ -1,22 +1,23 @@
 "use client";
 
-import { Play } from "lucide-react";
-import { useRef, useState } from "react";
+import { Play, X } from "lucide-react";
+import { useRef } from "react";
 
-/** O vídeo de 36 segundos. Nada dele é baixado antes do toque; até lá aparece só a capa. */
+/** O vídeo de 36 segundos abre por cima da página. Nada dele é baixado antes do toque. */
 export function Video() {
+  const caixa = useRef<HTMLDialogElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [aberto, setAberto] = useState(false);
   return (
-    <div className="cv-video">
-      <video ref={video} src="/conheca/juntar-a-dois.mp4" poster="/conheca/capa.webp" width={720} height={1280} preload="none" playsInline controls={aberto} tabIndex={aberto ? 0 : -1} aria-label="Vídeo de apresentação do Juntô, com 36 segundos" />
-      {!aberto && (
-        <button type="button" aria-label="Assistir ao vídeo, com som" onClick={() => {
-          setAberto(true);
-          video.current!.play().catch(() => {}); // se o aparelho não deixar, os controles já estão na tela
-          video.current!.focus({ preventScroll: true });
-        }}><Play aria-hidden /></button>
-      )}
-    </div>
+    <>
+      <button type="button" className="cv-assistir" onClick={() => {
+        caixa.current!.showModal();
+        video.current!.currentTime = 0;
+        video.current!.play().catch(() => {}); // se o aparelho não deixar, os controles já estão na tela
+      }}><span aria-hidden><Play /></span> Ver o vídeo</button>
+      <dialog ref={caixa} className="cv-video" aria-label="Vídeo de apresentação do Juntô" onClose={() => video.current!.pause()} onClick={(e) => { if (e.target === caixa.current) caixa.current.close(); }}>
+        <video ref={video} src="/conheca/juntar-a-dois.mp4" poster="/conheca/capa.webp" width={720} height={1280} preload="none" playsInline controls />
+        <button type="button" aria-label="Fechar o vídeo" onClick={() => caixa.current!.close()}><X aria-hidden /></button>
+      </dialog>
+    </>
   );
 }
