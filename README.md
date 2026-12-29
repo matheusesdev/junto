@@ -10,7 +10,7 @@ Cada pessoa tem uma cartela de ovinhos de R$ 5 a R$ 100. Guardou o valor, tocou 
 
 O Juntô só registra valores. Ele não se conecta a banco nem movimenta dinheiro.
 
-**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 204 testes automáticos**
+**Next.js 16 · React 19 · TypeScript · Postgres · Three.js · 219 testes automáticos**
 
 [![Trecho do vídeo de apresentação](docs/video/junto.gif)](docs/video/junto.mp4)
 
@@ -48,6 +48,16 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 - **Guardar precisa ter graça.** O gesto principal é um toque, e ele tem resposta: a bolinha voa, o pote enche, o troféu se ergue.
 
 ## Funcionalidades
+
+### Página de apresentação
+
+Quem abre o Juntô sem ter entrado vê o que ele é antes de criar a conta:
+
+- **Treino de verdade:** a pessoa toca nos ovinhos, eles chocam e caem no mesmo pote em 3D do aplicativo, enquanto um par de mentira responde. Nada é salvo.
+- **Vídeo de 36 segundos**, que só é baixado depois do toque.
+- **Como funciona, o placar justo, onde o dinheiro fica e as dúvidas mais comuns.**
+
+É a única página que o Google pode mostrar. Ela também abre em `/conheca`, para quem já tem conta.
 
 ### Primeiro acesso
 
@@ -235,7 +245,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 214 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, parte da semana, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
+São 219 testes: página de apresentação, cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, parte da semana, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

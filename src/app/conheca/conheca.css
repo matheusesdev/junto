@@ -1,0 +1,106 @@
+/* Página de apresentação: as faixas de cor das publicações do Juntô, com as peças de verdade do aplicativo dentro. */
+.cv { font-size: 17px; line-height: 1.5; }
+.cv-largura { width: 100%; max-width: 1160px; margin-inline: auto; padding-inline: 20px; }
+.cv h1, .cv h2 { margin: 0; font-family: var(--ct-texto); font-weight: 700; letter-spacing: -.045em; line-height: 1.03; text-wrap: balance; overflow-wrap: normal; }
+.cv h1 { font-size: clamp(46px, 13.4vw, 84px); }
+.cv h2 { font-size: clamp(36px, 9.6vw, 60px); }
+.cv-texto { max-width: 34em; margin: 18px 0 0; font-size: clamp(17px, 4.7vw, 20px); text-wrap: pretty; }
+.cv .cf-link { gap: 6px; font-size: 16px; }
+
+.cv-topo { display: flex; align-items: center; justify-content: space-between; padding-block: calc(14px + env(safe-area-inset-top)) 6px; }
+.cv-topo svg { width: 108px; height: 42px; }
+
+.cv-entradas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; margin-top: 26px; }
+.cv-botao { display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 28px; border-radius: 999px; background: var(--ct-acento); color: var(--ct-papel-2); font-weight: 700; text-decoration: none; transition: transform .14s cubic-bezier(.23, 1, .32, 1), filter .2s; }
+.cv-botao:active { transform: scale(.97); }
+@media (hover: hover) { .cv-botao:hover { filter: brightness(1.08); } }
+
+/* Abertura: a frase e o treino */
+.cv-abertura { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 24px 56px; }
+.cv-treino { --cor1: var(--ct-acento); --cor2: var(--ct-tinta); padding: 20px; border-radius: 28px; background: var(--ct-papel-2); box-shadow: var(--ct-sombra); }
+.cv-pote { display: grid; grid-template-columns: minmax(0, 1fr) 46%; align-items: center; min-height: 184px; }
+.cv-pote p { margin: 0; }
+.cv-total { font: 400 clamp(31px, 9vw, 46px)/1.2 var(--ct-mono); letter-spacing: -.04em; white-space: nowrap; }
+/* A cena deixa folga em volta do pote: a tela passa um pouco da caixa para ele aparecer maior */
+.cv-pote canvas { width: 124%; height: 236px; margin: -26px -12%; }
+.is-sem-pote .cv-pote { min-height: 0; grid-template-columns: 1fr; }
+.is-sem-pote canvas { display: none; }
+.cv-disputa { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; font-size: 15px; }
+.cv-disputa p { margin: 0; font-variant-numeric: tabular-nums; }
+.cv-disputa p + p { text-align: right; }
+.cv-disputa > span { grid-column: 1 / -1; display: flex; gap: 3px; height: 10px; margin-top: 6px; }
+.cv-disputa i { flex: 1 1 0; border-radius: 99px; background: var(--cor2); }
+.cv-disputa i:first-child { flex: none; width: calc(var(--eu) * 100%); background: var(--cor1); transition: width .6s cubic-bezier(.22, 1, .36, 1); }
+.cv-frase { margin: 14px 0 10px; min-height: 1.5em; font-weight: 700; font-size: clamp(13px, 4.3vw, 17px); }
+.cv-ninho { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; max-width: 420px; margin-inline: auto; }
+.cv-ninho .cf-bola.cf-ovo { font-size: 22px; }
+.cv-ninho .cf-bola.cf-ovo[data-v="100"] { font-size: 20px; }
+.cv-ninho .cf-ovo.cheia { cursor: default; }
+@media (hover: hover) { .cv-ninho .cf-ovo:not(.cheia):hover { transform: translateY(-3px) rotate(-5deg); } }
+.cv-treino-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 54px; margin-top: 12px; }
+.cv-treino-pe p { margin: 0; color: var(--ct-apagado); font-size: 15px; }
+
+/* Faixas */
+.cv-faixa { padding-block: 72px; }
+.cv .is-noite { background: #14100c; color: #fbf6ee; --ct-acento: #d99a55; --ct-papel-2: #14100c; }
+.cv .is-marrom { background: #a5662a; color: #fff8ee; }
+.cv .is-areia { background: #f1dcbf; color: #1f1c18; }
+[data-tema='escuro'] .cv .is-areia { background: #2b2117; color: #f1eee8; }
+
+.cv-cinema { display: grid; gap: 36px; }
+.cv-video { position: relative; width: min(100%, 330px); margin-inline: auto; aspect-ratio: 9 / 16; border-radius: 28px; overflow: hidden; background: #000; box-shadow: 0 0 0 1px rgb(255 255 255 / .16); }
+.cv-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cv-video button { position: absolute; inset: 0; display: grid; place-items: center; width: 100%; border: 0; background: none; cursor: pointer; }
+.cv-video button:focus-visible { outline-offset: -6px; }
+.cv-video button svg { box-sizing: content-box; width: 32px; height: 32px; padding: 24px 22px 24px 26px; border-radius: 50%; background: #a5662a; color: #fff8ee; fill: currentColor; box-shadow: 0 12px 34px rgb(0 0 0 / .5); transition: transform .2s cubic-bezier(.23, 1, .32, 1); }
+@media (hover: hover) { .cv-video button:hover svg { transform: scale(1.07); } }
+
+.cv-passos { display: grid; gap: 44px; margin: 32px 0 0; padding: 0; list-style: none; }
+.cv-print { display: grid; align-items: center; padding: 22px; border-radius: 28px; background: var(--ct-acento-suave); }
+.cv-print img, .cv-aposta img { display: block; width: 100%; height: auto; border-radius: 16px; }
+.cv-passos h3 { margin: 18px 0 0; font: 700 22px/1.2 var(--ct-texto); letter-spacing: -.025em; text-wrap: balance; }
+.cv-passos h3 span { color: var(--ct-acento); }
+.cv-passos p { margin: 6px 0 0; max-width: 32em; }
+
+.cv-justo { display: grid; gap: 44px; }
+.cv-barras { display: grid; gap: 22px; margin: 32px 0 0; }
+.cv-barras > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.cv-barras dt { font-weight: 700; font-size: 20px; }
+.cv-barras dd { margin: 0; grid-column: 1; }
+.cv-barras .cv-conta { grid-column: 2; grid-row: 1 / 3; font-weight: 700; font-size: 44px; line-height: 1; letter-spacing: -.04em; }
+.cv-barras i { grid-column: 1 / -1; height: 14px; margin-top: 10px; border-radius: 99px; background: currentColor; }
+.cv-barras > div:first-child i { background: var(--ct-acento); }
+.cv-aposta { max-width: 400px; width: 100%; justify-self: center; }
+.cv-aposta img { border-radius: 26px; box-shadow: 0 30px 60px -30px rgb(60 38 18 / .5); }
+.cv-aposta p { margin: 18px 0 0; text-align: center; text-wrap: balance; font-size: 18px; }
+
+.cv-perguntas > div { margin-top: 24px; }
+.cv-perguntas details { border-bottom: 1px solid var(--ct-linha); }
+.cv-perguntas summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; font-weight: 700; font-size: 19px; line-height: 1.3; letter-spacing: -.015em; list-style: none; cursor: pointer; }
+.cv-perguntas summary::-webkit-details-marker { display: none; }
+.cv-perguntas summary svg { flex: none; width: 22px; height: 22px; color: var(--ct-acento); transition: transform .2s; }
+.cv-perguntas [open] summary svg { transform: rotate(180deg); }
+.cv-perguntas details p { max-width: 36em; margin: 0; padding: 0 0 22px; }
+
+.cv-fim { text-align: center; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+.cv-fim .cv-entradas { justify-content: center; }
+.cv-fim .cv-largura > p { margin: 56px 0 6px; }
+
+@media (min-width: 760px) {
+  .cv-largura { padding-inline: clamp(28px, 4vw, 40px); }
+  .cv h1 { font-size: clamp(50px, 6.6vw, 84px); }
+  .cv h2 { font-size: clamp(38px, 5vw, 60px); }
+  .cv-topo { padding-top: 22px; }
+  .cv-abertura { grid-template-columns: minmax(0, 1fr) minmax(0, 420px); align-items: center; gap: clamp(28px, 5vw, 72px); padding-block: 36px 88px; }
+  .cv-treino { padding: 24px 28px; }
+  .cv-faixa { padding-block: 112px; }
+  .cv-cinema { grid-template-columns: minmax(0, 1fr) 330px; align-items: center; gap: clamp(28px, 5vw, 72px); }
+  .cv-passos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 2.6vw, 32px); margin-top: 48px; }
+  .cv-print { aspect-ratio: 1.12; padding: clamp(12px, 1.7vw, 22px); }
+  .cv-justo { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); align-items: center; gap: clamp(32px, 6vw, 88px); }
+  .cv-dinheiro { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: clamp(28px, 5vw, 72px); }
+  .cv-dinheiro .cv-texto { margin: 0; }
+  .cv-perguntas { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); }
+  .cv-perguntas > div { margin-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cv *, .cv *::before { transition: none !important; } }
