@@ -4,8 +4,10 @@ import { ChevronDown } from "lucide-react";
 import { Documentos } from "@/componentes/Documento";
 import { Palavra } from "@/componentes/Marca";
 import { Abertura } from "@/componentes/conheca/Abertura";
+import { Anota } from "@/componentes/conheca/Anota";
 import { Justo } from "@/componentes/conheca/Justo";
 import { Palco } from "@/componentes/conheca/Palco";
+import { Topo } from "@/componentes/conheca/Topo";
 import { Treino } from "@/componentes/conheca/Treino";
 import { Video } from "@/componentes/conheca/Video";
 import { SITE } from "@/lib/marca";
@@ -69,13 +71,7 @@ export default function Conheca() {
     <div className="cv">
       <script dangerouslySetInnerHTML={{ __html: INSTALADO }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(DADOS) }} />
-      <header className="cv-topo">
-        <Palavra />
-        <nav aria-label="Conta">
-          <a href="/entrar">Entrar</a>
-          <a className="cv-topo-criar" href="/criar-conta">Criar conta</a>
-        </nav>
-      </header>
+      <Topo />
       <main>
         <Abertura>
           <div className="cv-luz" aria-hidden />
@@ -117,7 +113,8 @@ export default function Conheca() {
         <section className="cv-dinheiro">
           <div className="cv-largura">
             <h2>O dinheiro fica na conta de vocês.</h2>
-            <p className="cv-texto">O Juntô não é banco, não recebe dinheiro e nunca pede senha de banco, cartão ou Pix. Vocês guardam onde quiserem e marcam aqui.</p>
+            <p className="cv-texto">O Juntô não se conecta a nenhum banco. Vocês guardam onde quiserem e anotam aqui, à mão. Ele nunca pede senha de banco, cartão ou Pix.</p>
+            <Anota />
           </div>
         </section>
 

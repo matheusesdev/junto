@@ -37,7 +37,7 @@ O "u" de Juntô é o pote, com uma bolinha de cada pessoa dentro. Sozinho, ele �
 
 Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a marca e a frase "Juntar dinheiro virou disputa". O link de convite tem o seu próprio texto, sem o nome de ninguém.
 
-![O cartão que aparece ao mandar o link](public/cartao.jpg)
+![O cartão que aparece ao mandar o link](public/cartao-2.jpg)
 
 ## As ideias por trás
 
@@ -54,10 +54,11 @@ Quem manda o link do Juntô no WhatsApp ou no Instagram vê um cartão com a mar
 Quem abre o Juntô sem ter entrado vê o que ele é antes de criar a conta:
 
 - **Celular na mão:** a abertura mostra uma mão segurando o Juntô contra a luz, com o nome enorme atrás. O celular funciona: a pessoa toca nos ovinhos, eles chocam e caem no mesmo pote em 3D do aplicativo, enquanto um par de mentira responde. Nada é salvo.
-- **Aparelhos em 3D:** ao rolar, um celular gira, mergulha na cartela, no pote, nas provocações e no ranking, e dá a volta. Depois um notebook se abre, e os dois se juntam a um tablet. Todos mostram telas de verdade e podem ser girados com o dedo ou o mouse.
+- **Aparelhos em 3D:** ao rolar, um celular gira, mergulha na cartela, no pote, nas provocações e no ranking, e dá a volta, com um troféu dourado e papel picado atrás. Depois um notebook se abre, e os dois se juntam a um tablet. Todos mostram telas de verdade e podem ser girados com o dedo ou o mouse.
 - **O placar justo, na prática:** duas réguas mostram por que quem ganha menos também vence.
 - **Vídeo de 36 segundos**, que só é baixado depois do toque.
-- **Onde o dinheiro fica, como começar e as dúvidas mais comuns.**
+- **O dinheiro fica na conta de vocês:** uma demonstração mostra o banco de um lado, o Juntô do outro e o fio solto no meio. Guardar e anotar são dois gestos, feitos à mão, e quem visita pode repetir.
+- **Como começar e as dúvidas mais comuns.**
 
 É a única página que o Google pode mostrar. Ela também abre em `/conheca`, para quem já tem conta.
 
@@ -247,7 +248,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 225 testes: página de apresentação, palco em 3D, cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, parte da semana, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
+São 229 testes: página de apresentação, palco em 3D, cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, parte da semana, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

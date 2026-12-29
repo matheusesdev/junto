@@ -1,11 +1,12 @@
 import {
-  ACESFilmicToneMapping, AdditiveBlending, BackSide, BoxGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, ExtrudeGeometry, Group, LinearFilter, LinearMipmapLinearFilter, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, Shape, ShapeGeometry, SRGBColorSpace, TextureLoader, Vector2, WebGLRenderer, type Texture,
+  ACESFilmicToneMapping, AdditiveBlending, BackSide, BoxGeometry, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DirectionalLight, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, ShaderMaterial, Shape, ShapeGeometry, SRGBColorSpace, TextureLoader, Vector2, Vector3, WebGLRenderer, type Texture,
 } from "three";
 import { PALAVRA } from "@/lib/marca";
-import { aberturaEm, CENAS, poseEm, telaEm, TELAS, type Pose } from "@/lib/palco";
+import { aberturaEm, festaEm, poseEm, telaEm, TELAS, type Pose } from "@/lib/palco";
+import { corpoDaTaca, estrela } from "../trofeu/taca";
 
-/** O palco da apresentação: um celular, um notebook e um tablet em 3D, com telas de verdade do Juntô. A rolagem da página move tudo. */
+/** O palco da apresentação: um celular, um notebook, um tablet e a taça do mês em 3D, com telas de verdade do Juntô. A rolagem da página move tudo. */
 
 function retangulo(l: number, a: number, r: number) {
   const s = new Shape(), x = -l / 2, y = -a / 2;
@@ -57,6 +58,28 @@ const teclado = () => pintar(1400, 520, (c) => {
   });
   let x = 14;
   for (const w of [98, 98, 98, 120, 560, 120, 98, 60, 60, 60]) { c.beginPath(); c.roundRect(x + 5, 419, w - 10, 86, 12); c.fill(); x += w; }
+});
+
+/** Raios de luz saindo de trás da taça. */
+const clarao = () => pintar(1024, 1024, (c) => {
+  c.translate(512, 512);
+  for (let i = 0; i < 22; i++) {
+    const g = c.createRadialGradient(0, 0, 60, 0, 0, 512), forte = i % 3 ? 0.34 : 0.6;
+    g.addColorStop(0, `rgb(255 214 140 / ${forte})`);
+    g.addColorStop(1, "rgb(255 190 100 / 0)");
+    const a = (i / 22) * Math.PI * 2, l = i % 3 ? 0.05 : 0.09;
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 512, a - l, a + l); c.fill();
+  }
+});
+/** A coroa do placar, gravada na medalha da taça. */
+const coroa = () => pintar(256, 256, (c) => {
+  c.fillStyle = "#8a5606"; c.fillRect(0, 0, 256, 256);
+  c.strokeStyle = "#f6b92f"; c.lineWidth = 8;
+  c.beginPath(); c.arc(128, 128, 112, 0, 7); c.stroke();
+  c.translate(62, 60); c.scale(5.5, 5.5);
+  c.strokeStyle = "#fff3cf"; c.lineWidth = 2; c.lineCap = c.lineJoin = "round";
+  c.stroke(new Path2D("M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294zM5 21h14"));
 });
 
 /** Uma tela acesa, que passa de uma imagem para a outra e mostra a onda do toque. */
@@ -167,7 +190,44 @@ export async function criarPalco(tela: HTMLCanvasElement, calmo: boolean, aoAnda
   por(tab, face(1.48, 1.4 * T + 0.08, 0.09), preto, 0, 0, 0.0445);
   por(tab, face(1.4, 1.4 * T, 0.05), telaTab, 0, 0, 0.047);
   por(tab, face(1.48, 1.4 * T + 0.08, 0.09), reflexo, 0, 0, 0.05);
-  cena.add(cel, note, tab);
+  // A taça do mês, com a luz e o papel picado
+  const taca = new Group();
+  const ouro = new MeshStandardMaterial({ color: "#ffd25e", metalness: 0.92, roughness: 0.3, side: DoubleSide, emissive: "#8a5200", emissiveIntensity: 0.55 });
+  const corpo = corpoDaTaca(ouro, new MeshStandardMaterial({ color: "#2b1b10", roughness: 0.35, metalness: 0.1 }), true);
+  const medalha = new MeshStandardMaterial({ map: coroa(), metalness: 0.1, roughness: 0.6 });
+  const disco = new Mesh(new CylinderGeometry(0.36, 0.36, 0.07, 48), [ouro, medalha, medalha]);
+  disco.rotation.set(Math.PI / 2, Math.PI / 2, 0);
+  disco.position.set(0, 1.67, 0.7);
+  const enfeite = new Mesh(estrela(), ouro);
+  enfeite.position.y = 2.5;
+  corpo.add(disco, enfeite);
+  corpo.position.y = -1.3;
+  taca.add(corpo);
+  const raios = new Mesh(new PlaneGeometry(9, 9), new MeshBasicMaterial({ map: clarao(), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const PEDACOS = 90, papel = new InstancedMesh(new PlaneGeometry(0.075, 0.12), new MeshBasicMaterial({ side: DoubleSide, toneMapped: false }), PEDACOS);
+  papel.frustumCulled = false;
+  const caminhos = Array.from({ length: PEDACOS }, (_, i) => {
+    papel.setColorAt(i, new Color(["#f6b92f", "#fff3cf", "#f2992e", "#fff6ea", "#e46a4a"][i % 5]));
+    return { x: Math.random() * 2 - 1, y: Math.random(), z: Math.random() * 3.4 - 2.6, cai: 0.09 + Math.random() * 0.1, gira: 1 + Math.random() * 3, eixo: new Vector3().randomDirection() };
+  });
+  const lugar = new Matrix4(), onde = new Vector3(), volta = new Quaternion(), tamanho = new Vector3();
+  function festejar(t: number) {
+    const f = festaEm(p), largo = emPe ? 1.15 : 2.3;
+    taca.visible = raios.visible = papel.visible = f > 0.001;
+    if (!f) return;
+    colocar(taca, poseEm("taca", p, emPe), giro + (calmo ? 0 : Math.sin(t * 0.8) * 0.3), calmo ? 0 : Math.sin(t * 1.2) * 0.04);
+    taca.scale.setScalar(emPe ? 0.94 : 1.4);
+    raios.position.set(taca.position.x, emPe ? 0.9 : 0.2, -2.6);
+    raios.rotation.z = t * 0.06;
+    raios.material.opacity = f * 0.8;
+    caminhos.forEach((c, i) => {
+      const y = 1 - ((c.y + t * c.cai) % 1);
+      onde.set((emPe ? 0 : 1.9) + c.x * largo + Math.sin(t * c.gira * 0.5 + i) * 0.12, y * 5.4 - 2.7, c.z);
+      papel.setMatrixAt(i, lugar.compose(onde, volta.setFromAxisAngle(c.eixo, t * c.gira + i), tamanho.setScalar(f)));
+    });
+    papel.instanceMatrix.needsUpdate = true;
+  }
+  cena.add(cel, note, tab, taca, raios, papel);
 
   // As telas. A primeira segura a abertura do palco; as outras chegam enquanto a pessoa rola.
   const carregador = new TextureLoader();
@@ -189,7 +249,7 @@ export async function criarPalco(tela: HTMLCanvasElement, calmo: boolean, aoAnda
   telaNote.uniforms.a.value = telaNote.uniforms.b.value = telaTab.uniforms.a.value = telaTab.uniforms.b.value = primeira;
 
   let emPe = false, folga = 1, alvo = -1, p = -1, quadro = 0, ultimo = 0, visivel = false, morto = false;
-  let giro = 0, impulso = 0, segura = false, toque = 0;
+  let giro = 0, impulso = 0, segura = false, toque = 0, chegou = false;
   const mouse = new Vector2(), leve = new Vector2();
 
   const colocar = (g: Group, q: Pose, bx: number, by: number) => {
@@ -207,6 +267,7 @@ export async function criarPalco(tela: HTMLCanvasElement, calmo: boolean, aoAnda
     colocar(cel, poseEm("cel", p, emPe), giro + Math.sin(t * 0.7) * 0.035 * bom, Math.sin(t * 1.1) * 0.025 * bom);
     colocar(note, poseEm("note", p, emPe), giro, Math.sin(t * 0.9) * 0.012 * bom);
     colocar(tab, poseEm("tab", p, emPe), giro + Math.sin(t * 0.8 + 1) * 0.03 * bom, Math.sin(t + 2) * 0.02 * bom);
+    festejar(calmo ? 0 : t);
     // Em pé, a tela é estreita: os aparelhos grandes encolhem, e o celular também quando os três ficam juntos.
     note.scale.setScalar(emPe ? 0.49 * folga : 1);
     tab.scale.setScalar(emPe ? 0.52 * folga : 1);
@@ -264,8 +325,11 @@ export async function criarPalco(tela: HTMLCanvasElement, calmo: boolean, aoAnda
   addEventListener("pointercancel", solta);
 
   return {
-    cenas: CENAS,
-    irPara(v: number) { alvo = v; acordar(); },
+    irPara(v: number) {
+      if (!chegou) { chegou = true; p = v; } // a página pode abrir já no meio do palco
+      alvo = v;
+      acordar();
+    },
     mostrar(v: boolean) { visivel = v; if (v) acordar(); },
     redimensionar() {
       const { clientWidth: l, clientHeight: a } = tela;

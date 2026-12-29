@@ -1,10 +1,10 @@
 import {
-  CanvasTexture, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight, DoubleSide, DynamicDrawUsage, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry,
-  Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, OctahedronGeometry, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
-  Quaternion, Scene, Shape, SplineCurve, SRGBColorSpace, TubeGeometry, Vector2, Vector3, WebGLRenderer, type BufferGeometry, type Material, type Texture,
+  CanvasTexture, Color, CylinderGeometry, DirectionalLight, DoubleSide, DynamicDrawUsage, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  OctahedronGeometry, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Quaternion, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type BufferGeometry, type Material, type Texture,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Nivel } from "@/lib/trofeus";
+import { corpoDaTaca, estrela } from "./taca";
 
 const METAL: Record<Nivel, { cor: string; fundo: string; tinta: string; aspero: number }> = {
   bronze: { cor: "#c0713a", fundo: "#7c3f1b", tinta: "#ffe3c9", aspero: 0.3 },
@@ -55,18 +55,6 @@ const placa = (nome: string, m: (typeof METAL)[Nivel]) =>
     c.fillText(t, 256, 57);
   });
 
-function estrela() {
-  const s = new Shape();
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 ? 0.1 : 0.23, a = (i * Math.PI) / 5 + Math.PI / 2;
-    s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
-  }
-  s.closePath();
-  const g = new ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 3 });
-  g.translate(0, 0, -0.025);
-  return g;
-}
-
 type Opcoes = { pe: number;  nivel: Nivel; icone: string; nome: string; calmo: boolean; erguida: boolean };
 
 /** Uma taça que começa no escuro, ganha luz com a força do dedo e, erguida, gira para onde for puxada. */
@@ -91,36 +79,12 @@ export async function criarTaca(tela: HTMLCanvasElement, { nivel, icone, nome, c
 
   const lixo: { dispose(): void }[] = [renderer, ambiente, desenho];
   const guardar = <T extends BufferGeometry | Material | Texture>(x: T) => (lixo.push(x), x);
-  const taca = new Group();
-  const por = (g: BufferGeometry, m: Material | Material[]) => {
-    const malha = new Mesh(guardar(g), m);
-    taca.add(malha);
-    return malha;
-  };
-
   const brilho = guardar(new MeshPhysicalMaterial({
     color: metal.cor, metalness: nivel === "diamante" ? 0.85 : 1, roughness: metal.aspero, side: DoubleSide,
     ...(nivel === "diamante" && { iridescence: 1, iridescenceIOR: 1.6, clearcoat: 1 }),
   }));
   const madeira = guardar(new MeshStandardMaterial({ color: "#2b1b10", roughness: 0.35, metalness: 0.1 }));
-  const bojo = new SplineCurve([[0.15, 1.02], [0.4, 1.12], [0.6, 1.4], [0.69, 1.75], [0.73, 2.06]].map(([x, y]) => new Vector2(x, y))).getPoints(22);
-  const dentro = new SplineCurve([[0.7, 2.13], [0.64, 1.75], [0.54, 1.42], [0.34, 1.2], [0, 1.13]].map(([x, y]) => new Vector2(x, y))).getPoints(18);
-  por(new LatheGeometry([
-    ...[[0, 0.36], [0.47, 0.36], [0.48, 0.38], [0.48, 0.44], [0.46, 0.46], [0.3, 0.5], [0.16, 0.6], [0.1, 0.74], [0.11, 0.82], [0.19, 0.86], [0.19, 0.9], [0.11, 0.95]].map(([x, y]) => new Vector2(x, y)),
-    ...bojo, new Vector2(0.78, 2.1), new Vector2(0.78, 2.14), ...dentro,
-  ], 72), brilho);
-  por(new CylinderGeometry(0.56, 0.64, 0.36, 72), madeira).position.y = 0.18;
-  por(new CylinderGeometry(0.66, 0.66, 0.05, 72), brilho).position.y = 0.0;
-
-  if (nivel !== "bronze") {
-    const curva = new CatmullRomCurve3([[0.68, 1.93], [0.95, 2.02], [1.09, 1.8], [0.95, 1.5], [0.5, 1.27]].map(([x, y]) => new Vector3(x, y, 0)));
-    const alca = guardar(new TubeGeometry(curva, 40, 0.055, 12));
-    for (const giro of [0, Math.PI]) {
-      const m = new Mesh(alca, brilho);
-      m.rotation.y = giro;
-      taca.add(m);
-    }
-  }
+  const taca = corpoDaTaca(brilho, madeira, nivel !== "bronze", guardar);
   // Medalha dos dois lados, para o desenho aparecer enquanto gira.
   const face = guardar(new MeshStandardMaterial({ map: desenho, metalness: 0.35, roughness: 0.4, emissive: "#ffffff", emissiveMap: desenho, emissiveIntensity: 0 }));
   const disco = guardar(new CylinderGeometry(0.36, 0.36, 0.07, 48));
@@ -134,9 +98,10 @@ export async function criarTaca(tela: HTMLCanvasElement, { nivel, icone, nome, c
     taca.add(eixo);
   }
   const gravacao = guardar(placa(nome, metal));
-  const chapa = por(new PlaneGeometry(0.82, 0.167), guardar(new MeshStandardMaterial({ map: gravacao, color: "#b3aca4", metalness: 0.15, roughness: 0.55 })));
+  const chapa = new Mesh(guardar(new PlaneGeometry(0.82, 0.167)), guardar(new MeshStandardMaterial({ map: gravacao, color: "#b3aca4", metalness: 0.15, roughness: 0.55 })));
   chapa.position.set(0, 0.18, 0.612);
   chapa.rotation.x = -0.22;
+  taca.add(chapa);
 
   const enfeite = new Group();
   enfeite.position.y = nivel === "diamante" ? 2.48 : 2.5;

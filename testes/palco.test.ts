@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { describe, expect, test } from "vitest";
-import { aberturaEm, CENAS, fundoEm, poseEm, TELAS, telaEm, type Aparelho } from "@/lib/palco";
+import { aberturaEm, CENAS, festaEm, fundoEm, poseEm, TELAS, telaEm, VENCEDOR, type Aparelho } from "@/lib/palco";
 
-const APARELHOS: Aparelho[] = ["cel", "note", "tab"];
+const APARELHOS: Aparelho[] = ["cel", "note", "tab", "taca"];
 const claridade = (cor: string) => {
   const [r, g, b] = cor.match(/\d+/g)!.map((v) => { const c = Number(v) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -34,6 +34,11 @@ describe("palco da apresentação", () => {
   test("o notebook chega fechado e se abre antes da cena dele", () => {
     expect(aberturaEm(4.2)).toBe(0);
     expect(aberturaEm(5)).toBe(1);
+  });
+
+  test("a taça e a festa só aparecem na cena do vencedor", () => {
+    expect(telaEm(VENCEDOR).para).toBe("rank");
+    for (let i = 0; i < CENAS; i++) expect(festaEm(i)).toBe(i === VENCEDOR ? 1 : 0);
   });
 
   test("toda tela mostrada tem imagem, e cada cena mostra a sua", () => {
