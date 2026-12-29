@@ -10,6 +10,8 @@ export const PARADA = 0.2;
 const GRAVIDADE = 13;
 const PASSOS = 3;
 const TOPO = POTE.altura + 3;
+/** Velocidade é distância sobre tempo: num passo de quase zero, qualquer encosto viraria um salto. */
+const PASSO_MINIMO = 1 / 240;
 
 export type Corpo = {
   id: string;
@@ -64,6 +66,7 @@ export class Fisica {
 
   /** Avança o tempo e devolve a maior velocidade, para saber quando tudo parou. */
   avancar(dt: number): number {
+    dt = Math.max(dt, PASSO_MINIMO);
     const base = raioBase(this.corpos, Math.max(this.total, this.corpos.length));
     const h = dt / PASSOS;
     const gx = -Math.sin(this.inclinacao) * GRAVIDADE;
