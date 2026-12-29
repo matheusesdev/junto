@@ -29,7 +29,7 @@ const INSTALADO = `if(matchMedia("(display-mode: standalone)").matches||navigato
 const CENAS = [
   { titulo: <>Começar a juntar é fácil.<br /><i>Difícil é continuar</i> <i>depois do segundo mês.</i></>, texto: "Por isso o Juntô põe os dois na mesma meta e um contra o outro no placar.", tela: "inicio" },
   { titulo: "Guardou, marcou.", texto: "Você guarda no seu banco e toca no valor aqui. O ovinho choca na sua cartela, e a parte da semana já vem calculada.", tela: "cartela2" },
-  { titulo: "O pote é dos dois.", texto: "Cada valor vira uma bolinha: uma cor para cada um. Dá até para sacudir o pote com o dedo.", tela: "pote" },
+  { titulo: "O pote é dos dois.", texto: "Cada ovinho vira um passarinho na cor de quem guardou. Dá até para sacudir o pote com o dedo.", tela: "pote" },
   { titulo: "Quem ficou para trás escuta.", texto: "São cinco provocações por dia, prontas ou escritas por você. O aviso chega no celular; a surpresa, só dentro do Juntô.", tela: "provocar" },
   { titulo: "O mês tem um vencedor.", texto: "São quatro disputas, um ponto cada. Quem perder paga a aposta que vocês combinaram.", tela: "rank" },
   { titulo: "No computador, cabe mais.", texto: "O pote, a cartela e a disputa lado a lado. Os registros saem em PDF ou planilha.", tela: "pc" },
