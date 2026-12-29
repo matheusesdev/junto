@@ -132,8 +132,10 @@ O ano do casal contado em histórias de tela cheia, a partir de 15 de dezembro. 
 ### Painel do dono
 
 - Em `/painel`, só para quem cuida do Juntô: caixa de entrada com os problemas e as ideias, resposta por e-mail, quem está usando agora, contas novas, uso por dia e a saúde do sistema.
+- Tocando numa pessoa, dá para mandar ajuda para entrar, convidar o par em nome dela (o par ainda precisa aceitar) e excluir a pessoa ou o casal inteiro, com um motivo que vai por e-mail.
+- Se um e-mail do Juntô não sai, a Saúde mostra e o celular de quem cuida recebe um aviso.
 - **Avaliações:** nota média, do que mais gostam e o que precisa melhorar. O Juntô pergunta depois de uma semana de uso, e quem preferir pode avaliar em **Nós dois, Sua conta**.
-- Restrito às contas marcadas à mão no banco. Criar uma conta nunca dá acesso, e a entrada do painel não oferece cadastro. Mesmo na conta certa, ele pede a senha de novo.
+- Restrito às contas marcadas à mão no banco. Criar uma conta nunca dá acesso, e a entrada do painel não oferece cadastro. Quem já estava dentro do Juntô confirma a senha; quem entra direto pelo painel digita uma vez só.
 - Não mostra valores, metas, bilhetes nem fotos dos casais.
 - **Sair do painel** fecha o painel naquele aparelho e volta ao Juntô, sem sair da conta.
 
@@ -233,7 +235,7 @@ Para publicar uma cópia sua, troque também o `SITE` em `src/lib/marca.ts`. Ele
 DATABASE_URL_TESTE="postgres://.../cofrinho_teste" npm test
 ```
 
-São 204 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, parte da semana, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
+São 214 testes: cadastro, convites, divisão da meta, meta pessoal, passeio guiado, cores, deslize entre telas, termos, contar um problema, painel do dono, avaliação, apagar a conta, montagem da cartela, placar, ritmo, parte da semana, troféus, desafios, dinheiro extra, física do pote, relatórios, retrospectiva, filtro dos registros e banco.
 
 Os testes de banco **apagam tudo** no banco indicado. Por segurança, só rodam se o nome dele terminar em `_teste`. Sem a variável, são pulados.
 

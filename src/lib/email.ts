@@ -5,11 +5,19 @@ export type Carta = { para: string; assunto: string; linhas: string[]; codigo?: 
 
 const escapar = (t: string) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Carregado só aqui: quase nunca é preciso. E se o banco também estiver fora do ar, o envio falha do mesmo jeito, sem quebrar a tela. */
+async function contarFalha(codigo: string): Promise<void> {
+  try {
+    await (await import("./falhas")).emailFalhou(codigo);
+  } catch (e) { console.error("Falha de e-mail não anotada", (e as Error).message); }
+}
+
 /** Envia pela conta do Gmail do Juntô. `EMAIL_SERVIDOR` troca o Gmail por outro servidor, nos testes. */
 export async function mandar({ para, assunto, linhas, codigo, botao, responder, anexos }: Carta): Promise<boolean> {
   const { EMAIL_USUARIO: user, EMAIL_SENHA: pass, EMAIL_SERVIDOR: url } = process.env;
   if (!url && !(user && pass)) {
     console.error("E-mail não enviado: faltam EMAIL_USUARIO e EMAIL_SENHA");
+    await contarFalha("sem senha");
     return false;
   }
   const tempo = { connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 12_000 };
@@ -29,7 +37,10 @@ export async function mandar({ para, assunto, linhas, codigo, botao, responder, 
     return true;
   } catch (erro) {
     // Sem o endereço de quem ia receber: o registro da hospedagem não é lugar de dado pessoal.
-    console.error("E-mail não enviado", (erro as { code?: string }).code, (erro as { responseCode?: number }).responseCode ?? "");
+    const { code, responseCode, response } = erro as { code?: string; responseCode?: number; response?: string };
+    console.error("E-mail não enviado", code, responseCode ?? "");
+    // 5.1.x é endereço que não existe: problema de quem digitou, e não do Juntô.
+    if (!/\b5\.1\.\d/.test(response ?? "")) await contarFalha([code, responseCode].filter(Boolean).join(" ") || "sem código");
     return false;
   }
 }

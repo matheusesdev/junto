@@ -15,6 +15,7 @@ export const pareceConvite = (t: unknown): t is string => typeof t === "string" 
 const JUNTOS = "Seu par já está com você no Juntô.";
 const resumo = (prova: string) => createHash("sha256").update(prova).digest("hex");
 const VENCIDO = "Esse convite não vale mais. Peça outro link ao seu par.";
+const COM_PAR = "exists (select 1 from usuarios p where p.casal_id = u.casal_id and p.id <> u.id)";
 const SOZINHO = "(select count(*) from usuarios where casal_id = $1) = 1";
 
 /** `email` é para quem o convite foi enviado, se foi por e-mail. Só quem convidou vê. */
@@ -68,6 +69,21 @@ export async function convidarPorEmail(eu: Eu, digitado: string, enviar: (c: Car
     ],
     botao: { texto: "Aceitar o convite", url: `${SITE}/convite/${rows[0].token}?c=${prova}` },
   }) };
+}
+
+/** O dono manda o convite pelo painel, em nome de quem está sem par. Quem recebe ainda precisa aceitar. */
+export async function convidarPeloPainel(usuarioId: number, digitado: string, enviar: (c: Carta) => Promise<boolean> = mandar): Promise<string | null> {
+  const { rows: [quem] } = await banco().query<Eu & { email: string | null; comPar: boolean }>(
+    `select u.id, u.casal_id as casal, u.email, ${COM_PAR} as "comPar" from usuarios u where u.id = $1`, [usuarioId]);
+  if (!quem) return "Essa conta não existe mais.";
+  if (quem.comPar) return "Essa pessoa já tem par no Juntô.";
+  const email = limparEmail(digitado);
+  if (email === quem.email) return "Esse é o e-mail da própria pessoa. Coloque o do par.";
+  const { rows: [par] } = await banco().query(`select 1 from usuarios u where u.email = $1 and ${COM_PAR}`, [email]);
+  if (par) return "Quem usa esse e-mail já tem par no Juntô.";
+  const r = await convidarPorEmail(quem, email, enviar);
+  if (!r.ok) return r.erro;
+  return (await r.entregar!()) ? null : "O convite ficou pronto, mas o e-mail não saiu. Tente de novo daqui a pouco.";
 }
 
 export async function cancelarConvite(casal: number): Promise<void> {

@@ -2,6 +2,12 @@
 
 import { notFound, redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { avisarSaida } from "@/lib/avisos";
+import { ajudarAEntrar, avisarContaExcluida } from "@/lib/cadastro";
+import { excluirPeloPainel } from "@/lib/conta";
+import { convidarPeloPainel } from "@/lib/convites";
+import { devolverTrofeus } from "@/lib/jogo";
 import { abrirPainel, donoDaSessao, fecharPainel } from "@/lib/dono";
 import { mudarSituacao, responder, type Situacao } from "@/lib/mensagens";
 import { encerrarSessao, tokenAtual } from "@/lib/sessao";
@@ -43,6 +49,36 @@ export async function responderMensagem(id: string, texto: string): Promise<stri
 export async function moverMensagem(id: string, para: Situacao): Promise<string | null> {
   await exigirPainel();
   if (!(await mudarSituacao(String(id), para))) return "Essa mensagem não existe mais.";
+  revalidatePath("/painel", "layout");
+  return null;
+}
+
+const ehId = (id: unknown): id is number => Number.isSafeInteger(id) && (id as number) > 0;
+export async function mandarAjuda(id: number): Promise<string | null> {
+  await exigirPainel();
+  return ehId(id) ? ajudarAEntrar(id) : "Essa conta não existe mais.";
+}
+export async function convidarParDe(id: number, email: string): Promise<string | null> {
+  await exigirPainel();
+  if (!ehId(id) || typeof email !== "string") return "Confira o e-mail.";
+  const erro = await convidarPeloPainel(id, email);
+  revalidatePath("/painel", "layout"); // mesmo sem o e-mail sair, o convite pode ter mudado
+  return erro;
+}
+/** `osDois`: o casal inteiro. O motivo vai no e-mail de cada um que sai. */
+export async function excluirPessoa(id: number, d: { osDois: boolean; nome: string; motivo: string }): Promise<string | null> {
+  await exigirPainel();
+  if (!ehId(id) || typeof d?.nome !== "string" || typeof d.motivo !== "string") return "Confira os campos.";
+  const motivo = d.motivo.trim().slice(0, 300);
+  if (!motivo) return "Escreva o motivo. Ele vai no e-mail para a pessoa.";
+  const r = await excluirPeloPainel(id, d.osDois === true, d.nome);
+  if (!r.ok) return r.erro;
+  const { casal, nome, emails, par } = r.valor;
+  for (const e of emails) after(() => avisarContaExcluida(e, motivo));
+  if (par) {
+    await devolverTrofeus(casal);
+    after(() => avisarSaida(par, nome).catch((e) => console.error("Aviso da saída falhou", e)));
+  }
   revalidatePath("/painel", "layout");
   return null;
 }

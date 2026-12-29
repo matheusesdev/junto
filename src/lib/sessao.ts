@@ -26,7 +26,7 @@ export const casal = cache(async () => {
   return { eu, par, pessoas };
 });
 
-export async function iniciarSessao(usuarioId: number): Promise<void> {
+export async function iniciarSessao(usuarioId: number): Promise<string> {
   const { token, expiraEm } = await abrirSessao(usuarioId);
   (await cookies()).set(NOME, token, {
     httpOnly: true,
@@ -35,6 +35,7 @@ export async function iniciarSessao(usuarioId: number): Promise<void> {
     path: "/",
     expires: expiraEm,
   });
+  return token;
 }
 
 export async function encerrarSessao(): Promise<void> {

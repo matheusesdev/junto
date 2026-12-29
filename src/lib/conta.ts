@@ -111,30 +111,69 @@ async function acertarBase(c: PoolClient, casal: number, antes: number): Promise
   await c.query("update usuarios set marco_visto = $2 where id = $1", [u.id, deQual === undefined ? ordemDo(novas.get(o.base)!, 0) : ordemDo(deQual, visto % 1000)]);
 }
 
+type Saida = { email: string | null; par: number | null };
+/** Tira a pessoa e o que é dela. Quem chama já segurou o casal. */
+async function tirar(c: PoolClient, casal: number, id: number): Promise<Saida | null> {
+  const { rows: pessoas } = await c.query<{ id: number; email: string | null }>("select id, email from usuarios where casal_id = $1", [casal]);
+  const quem = pessoas.find((p) => p.id === id);
+  if (!quem) return null;
+  const { rows: [{ total }] } = await c.query<{ total: number }>(`select ${PARA_OBJETIVO} as total`, [casal]);
+  if (quem.email) await c.query("delete from confirmacoes where email = $1", [quem.email]);
+  await c.query("delete from cartelas where usuario_id = $1", [id]);
+  await c.query("delete from usuarios where id = $1", [id]);
+  const par = pessoas.find((p) => p.id !== id)?.id ?? null;
+  if (par === null) await c.query("delete from casais where id = $1", [casal]);
+  else {
+    await acertarBase(c, casal, total);
+    // A divisão era um acordo dos dois. Se outra pessoa entrar, combinam de novo.
+    await c.query("update objetivo set parte1 = 50, proposta = null, proposta_de = null where casal_id = $1", [casal]);
+    await acertarRegua(c, casal);
+  }
+  return { email: quem.email, par };
+}
+
 /**
  * Apaga a pessoa e tudo o que é dela, na hora. O par, se houver, continua com o que é dele e com o objetivo dos dois.
  * As cópias de segurança perdem a pessoa sozinhas, em até 30 dias (copias.ts).
  */
-export async function apagarConta(eu: Eu, senha: string): Promise<Resultado<{ email: string | null; par: number | null }>> {
+export async function apagarConta(eu: Eu, senha: string): Promise<Resultado<Saida>> {
   const conferida = await conferirSenha(eu.id, senha);
   if (!conferida.ok) return conferida;
-  return transacao(async (c): Promise<Resultado<{ email: string | null; par: number | null }>> => {
-    await travarCasal(c, conferida.valor.casal);
-    const { rows: pessoas } = await c.query<{ id: number; email: string | null }>("select id, email from usuarios where casal_id = $1", [conferida.valor.casal]);
-    const quem = pessoas.find((p) => p.id === eu.id);
-    if (!quem) return { ok: false, erro: "Não deu para apagar agora. Tente de novo." };
-    const { rows: [{ total }] } = await c.query<{ total: number }>(`select ${PARA_OBJETIVO} as total`, [conferida.valor.casal]);
-    if (quem.email) await c.query("delete from confirmacoes where email = $1", [quem.email]);
-    await c.query("delete from cartelas where usuario_id = $1", [eu.id]);
-    await c.query("delete from usuarios where id = $1", [eu.id]);
-    const par = pessoas.find((p) => p.id !== eu.id)?.id ?? null;
-    if (par === null) await c.query("delete from casais where id = $1", [conferida.valor.casal]);
-    else {
-      await acertarBase(c, conferida.valor.casal, total);
-      // A divisão era um acordo dos dois. Se outra pessoa entrar, combinam de novo.
-      await c.query("update objetivo set parte1 = 50, proposta = null, proposta_de = null where casal_id = $1", [conferida.valor.casal]);
-      await acertarRegua(c, conferida.valor.casal);
+  const { casal } = conferida.valor;
+  return transacao(async (c): Promise<Resultado<Saida>> => {
+    await travarCasal(c, casal);
+    const saida = await tirar(c, casal, eu.id);
+    return saida ? { ok: true, valor: saida } : { ok: false, erro: "Não deu para apagar agora. Tente de novo." };
+  });
+}
+
+/** Para comparar o nome digitado sem ligar para acento, maiúscula ou espaço a mais. */
+const simples = (n: string) => limparNome(n).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+export type Excluida = { casal: number; nome: string; emails: string[]; par: number | null };
+/**
+ * O dono exclui pelo painel: a pessoa ou, com `osDois`, o casal inteiro de uma vez. Quem cuida do Juntô, e o par, não saem por aqui.
+ * `nome` é o que ele digitou para confirmar. Quem chama já conferiu que é o dono, com o painel aberto.
+ */
+export async function excluirPeloPainel(id: number, osDois: boolean, nome: string): Promise<Resultado<Excluida>> {
+  const SUMIU = { ok: false, erro: "Essa conta não existe mais." } as const;
+  const casal = (await banco().query<{ c: number }>("select casal_id as c from usuarios where id = $1", [id])).rows[0]?.c;
+  if (casal === undefined) return SUMIU;
+  return transacao(async (c): Promise<Resultado<Excluida>> => {
+    await travarCasal(c, casal);
+    const { rows } = await c.query<{ id: number; nome: string; primeiro: string; dono: boolean }>(
+      "select id, concat_ws(' ', nome, sobrenome) as nome, nome as primeiro, dono from usuarios where casal_id = $1 order by id = $2 desc", [casal, id]);
+    if (rows[0]?.id !== id) return SUMIU;
+    if (rows.some((p) => p.dono)) return { ok: false, erro: "Quem cuida do Juntô, e o par, não podem ser excluídos pelo painel." };
+    const saem = osDois ? rows : rows.slice(0, 1);
+    if (simples(nome) !== simples(rows[0].nome)) return { ok: false, erro: `Digite o nome como está na conta: ${rows[0].nome}.` };
+    const emails: string[] = [];
+    let par: number | null = null;
+    for (const p of saem) {
+      const saida = (await tirar(c, casal, p.id))!;
+      if (saida.email) emails.push(saida.email);
+      par = saida.par;
     }
-    return { ok: true, valor: { email: quem.email, par } };
+    return { ok: true, valor: { casal, nome: rows[0].primeiro, emails, par } };
   });
 }

@@ -11,6 +11,7 @@ import type { Cor } from "@/lib/cores";
 import { aceitarPeloEmail, avisarContaApagada, avisarEmailAntigo, avisarSenhaTrocada, confirmar, esquecerPedido, pedirConta, pedirSenha, pedirTrocaDeEmail, reenviar } from "@/lib/cadastro";
 import { autenticar, criarRecuperacao, mudarSenha, dadosDaConta, trocarSenha, type Resultado } from "@/lib/contas";
 import { cancelarConvite, convidarPorEmail, criarConvite, entrarNoCasal, pareceConvite } from "@/lib/convites";
+import { abrirAoEntrar } from "@/lib/dono";
 import { marcarPasseio } from "@/lib/passeio";
 import { esconderPassos } from "@/lib/passos";
 import { apostar, avisarAposta, avisarProvocacao, definirLembrete, definirObjetivo, devolverTrofeus, erguerTrofeus, objetivoAtual, provocar, verMes, verProvocacao } from "@/lib/jogo";
@@ -43,9 +44,10 @@ export async function entrar(_: EstadoFormulario, dados: FormData): Promise<Esta
   if (!(await redeDentroDoLimite("entrada"))) return { erro: DEMAIS, campos: { login } };
   const r = await autenticar(login, texto(dados, "senha"), await redeAtual());
   if (!r.ok) return { erro: r.erro, campos: { login } };
-  await iniciarSessao(r.valor.id);
-  const convite = texto(dados, "convite");
-  redirect(pareceConvite(convite) ? `/convite/${convite}` : texto(dados, "ir") === "painel" ? "/painel" : "/");
+  const token = await iniciarSessao(r.valor.id);
+  const convite = texto(dados, "convite"), painel = texto(dados, "ir") === "painel";
+  if (painel) await abrirAoEntrar(token);
+  redirect(pareceConvite(convite) ? `/convite/${convite}` : painel ? "/painel" : "/");
 }
 
 /** Os campos que voltam preenchidos se der erro. As senhas nunca voltam. */

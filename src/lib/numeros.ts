@@ -1,5 +1,6 @@
 import { banco } from "./banco";
 import { LIMITE_DO_DIA } from "./envios";
+import { TELA_DO_EMAIL } from "./falhas";
 
 /** Os números do painel do dono. Nada aqui lê valores, metas, bilhetes ou fotos dos casais: só quem usa, quando e quantos. */
 const HOJE = "(now() at time zone 'America/Sao_Paulo')::date";
@@ -15,6 +16,18 @@ export async function pessoas({ busca, filtro, limite = 100 }: { busca?: string;
        from usuarios u where ${filtro ? so[filtro] : "true"} and ($2::text is null or position(lower($2) in lower(concat_ws(' ', u.nome, u.sobrenome))) > 0)
       order by u.visto_em desc nulls last, u.id desc limit $1`, [limite, busca?.trim() || null]);
   return rows;
+}
+
+/** Uma pessoa, para o dono ajudar. `convite`: o que está aberto; sem e-mail, foi por link. */
+export type Ficha = Pessoa & { email: string | null; dono: boolean; par: { id: number; nome: string; dono: boolean } | null; convite: { email: string | null; ate: Date } | null };
+export async function ficha(id: number): Promise<Ficha | null> {
+  const { rows } = await banco().query<Omit<Ficha, "convite" | "par" | "comPar"> & { parId: number | null; parNome: string; parDono: boolean; ate: Date | null; conviteEmail: string | null }>(
+    `select u.id, concat_ws(' ', u.nome, u.sobrenome) as nome, u.email, u.dono, u.criado_em as desde, u.visto_em as visto, coalesce(${AGORA}, false) as agora,
+            p.id as "parId", concat_ws(' ', p.nome, p.sobrenome) as "parNome", p.dono as "parDono", v.expira_em as ate, v.email as "conviteEmail"
+       from usuarios u left join usuarios p on p.casal_id = u.casal_id and p.id <> u.id left join convites v on v.casal_id = u.casal_id and v.expira_em > now() where u.id = $1`, [id]);
+  if (!rows[0]) return null;
+  const { parId, parNome, parDono, ate, conviteEmail, ...r } = rows[0];
+  return { ...r, comPar: parId !== null, par: parId === null ? null : { id: parId, nome: parNome, dono: parDono }, convite: ate && parId === null ? { email: conviteEmail, ate } : null };
 }
 
 export type Resumo = { agora: number; hoje: number; pessoas: number; casais: number; completos: number; novas: number; sozinhas: number };
@@ -53,19 +66,20 @@ export async function uso(): Promise<Uso> {
   return { dias: dias.rows, ...volta.rows[0], funcoes: f.rows as unknown as Uso["funcoes"], total };
 }
 
-export type Saude = { copia: Date | null; copiaBytes: number | null; sinal: Date | null; emails: number; limite: number; banco: number; erros: { codigo: string; rota: string; vezes: number; em: Date }[]; errosNoDia: number };
+export type Saude = { copia: Date | null; copiaBytes: number | null; sinal: Date | null; emails: number; limite: number; /** O último envio que falhou, nas últimas 24 horas. */ emailFalhou: Date | null; banco: number; erros: { codigo: string; rota: string; vezes: number; em: Date }[]; errosNoDia: number };
 export async function saude(): Promise<Saude> {
   const [{ rows: [r] }, { rows: erros }] = await Promise.all([
     banco().query(
       `select (select feita_em from copias order by feita_em desc limit 1) as copia, (select bytes from copias order by feita_em desc limit 1) as "copiaBytes", (select em from sinal_de_vida limit 1) as sinal,
               (select count(*)::int from envios where de_verdade and em > now() - interval '1 day') as emails, pg_database_size(current_database())::float as banco,
-              (select count(*)::int from erros where ultimo_em > now() - interval '1 day') as "errosNoDia"`),
+              (select count(*)::int from erros where ultimo_em > now() - interval '1 day' and rota <> $1) as "errosNoDia",
+              (select max(ultimo_em) from erros where ultimo_em > now() - interval '1 day' and rota = $1) as "emailFalhou"`, [TELA_DO_EMAIL]),
     banco().query<Saude["erros"][number]>("select codigo, rota, vezes, ultimo_em as em from erros order by ultimo_em desc limit 20"),
   ]);
   return { ...r, limite: LIMITE_DO_DIA, erros };
 }
 /** A cópia sai uma vez por dia e o sinal, a cada 4 horas. Com folga, para não assustar à toa. */
-export const tudoBem = (s: Pick<Saude, "copia" | "sinal" | "errosNoDia" | "emails" | "limite">, agora = Date.now()) => {
+export const tudoBem = (s: Pick<Saude, "copia" | "sinal" | "errosNoDia" | "emails" | "limite" | "emailFalhou">, agora = Date.now()) => {
   const horas = (d: Date | null) => (d ? (agora - d.getTime()) / 3_600_000 : Infinity);
-  return { copia: horas(s.copia) < 30, sinal: horas(s.sinal) < 9, erros: s.errosNoDia === 0, emails: s.emails < s.limite * 0.8 };
+  return { copia: horas(s.copia) < 30, sinal: horas(s.sinal) < 9, erros: s.errosNoDia === 0, emails: !s.emailFalhou && s.emails < s.limite * 0.8 };
 };
