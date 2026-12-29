@@ -122,7 +122,7 @@ export default async function Dentro({ children }: { children: ReactNode }) {
             frase: marcas.length > 0 ? fraseDaPrevisao(prever(marcas, objetivo.valor - guardadoParaEle!, hoje), hoje, "vocês chegam lá") : null,
           }} />
           {juntos === 0 ? (
-            <p className="ct-sub">Marque a primeira bolinha: ela cai no pote.</p>
+            <p className="ct-sub">Marque o primeiro ovinho: nasce um passarinho e ele cai no pote.</p>
           ) : (
             <>
             {retirado + rendido > 0 && <p className="ct-sub">Vocês já guardaram {reais(juntos)}{retirado > 0 && `${rendido ? "," : " e"} usaram ${reais(retirado)}`}{rendido > 0 && ` e o dinheiro rendeu ${reais(rendido)}`}.</p>}

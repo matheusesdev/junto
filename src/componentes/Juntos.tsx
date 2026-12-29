@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { LETRA } from "@/lib/passarinho";
 import { reais } from "@/lib/regras";
 import { AnimatedNumber } from "./easyui/AnimatedNumber";
 import { ouvirPote, voar } from "./pote/avisos";
@@ -12,10 +13,10 @@ const PREFIXO = "R$\u00a0";
 const SEGURA = 8000; // tempo para o servidor confirmar uma bolinha recém-marcada
 
 type Props = {
-  /** O estilo das cores do casal: quando muda, o pote pinta as bolinhas de novo. */
+  /** O estilo das cores do casal: quando muda, o pote pinta os filhotes de novo. */
   cores: string; eu: number; nomes: [string, string]; partes: [number, number]; saldo: number; retirado: number; rendeu: number; emDupla: boolean; bolinhas: NoPote[]; quantas: number; children: ReactNode };
 
-/** Cartão do total: o pote com as bolinhas dos dois, o valor somado e as novidades do par. */
+/** Cartão do total: o pote com os filhotes dos dois, o valor somado e as novidades do par. */
 export function Juntos({ cores, eu, nomes, partes, saldo: total, retirado, rendeu, emDupla, bolinhas, quantas, children }: Props) {
   const par = eu === 1 ? 2 : 1;
   const calmo = useReducedMotion() ?? false;
@@ -58,7 +59,7 @@ export function Juntos({ cores, eu, nomes, partes, saldo: total, retirado, rende
     let vivo = true;
     let limpar = () => {};
     (async () => {
-      const [{ criarCena }] = await Promise.all([import("./pote/cena"), document.fonts.load('600 90px "IBM Plex Mono"').catch(() => {})]);
+      const [{ criarCena }] = await Promise.all([import("./pote/cena"), document.fonts.load(LETRA).catch(() => {})]);
       if (!vivo || !tela.current) return;
       const c = criarCena(tela.current, calmo);
       cena.current = c;
@@ -82,11 +83,11 @@ export function Juntos({ cores, eu, nomes, partes, saldo: total, retirado, rende
     const b = { id: r.id, valor: r.valor, dono: eu };
     const voo = { b, ate: Date.now() + SEGURA, voando: true };
     pendentes.current.set(r.id, voo);
-    // No computador o pote é grande: com um pedaço dele à vista, a bolinha ainda cai nele, logo abaixo do cabeçalho.
+    // No computador o pote é grande: com um pedaço dele à vista, o filhote ainda cai nele, logo abaixo do cabeçalho.
     const pote = matchMedia("(min-width: 1080px)").matches && caixa.current?.getBoundingClientRect();
     const alvo = pote && pote.top <= -8 && pote.bottom > 160 ? new DOMRect(pote.left, 80, pote.width, 1) : [caixa.current, pilula.current].map((e) => e?.getBoundingClientRect()).find((a) => a && a.width > 0 && a.top > -8 && a.top < innerHeight)
       ?? new DOMRect(innerWidth / 2, 20, 1, 1);
-    if (!calmo) await voar(r.de, alvo, r.valor);
+    if (!calmo) await voar(r.de, alvo, r.valor, eu);
     // Se foi desfeita durante o voo, não entra.
     if (pendentes.current.get(r.id) !== voo) return;
     pendentes.current.set(r.id, { b, ate: Date.now() + SEGURA });

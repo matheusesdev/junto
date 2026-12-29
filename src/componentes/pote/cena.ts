@@ -3,24 +3,36 @@ import {
   MeshStandardMaterial, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from "three";
 import { Fisica, MAXIMO, PARADA, POTE } from "@/lib/fisica";
+import { carinha } from "@/lib/passarinho";
 import { VALORES } from "@/lib/regras";
 
 export type NoPote = { id: string; valor: number; dono: number };
 const FOLGA = 0.05; // o vidro fica um pouco para fora da parede da física
 
-/** Desenha o número dos dois lados da bolinha. */
-function rotulo(valor: number | string, fundo: string, tinta: string) {
+/** A pele da bola: a carinha do filhote na frente e atrás. O que rendeu não é de ninguém e continua uma bolinha dourada. */
+function pele(valor: number | "+", cor: string, papel: string) {
   const t = document.createElement("canvas");
-  t.width = 512;
-  t.height = 256;
+  t.width = 768;
+  t.height = 384;
   const c = t.getContext("2d")!;
-  c.fillStyle = fundo;
-  c.fillRect(0, 0, 512, 256);
-  c.fillStyle = tinta;
-  c.font = `600 ${valor === "+" ? 150 : Number(valor) > 99 ? 82 : 104}px "IBM Plex Mono", monospace`;
-  c.textAlign = "center";
-  c.textBaseline = "middle";
-  for (const x of [128, 384]) c.fillText(String(valor), x, 134);
+  c.fillStyle = cor;
+  c.fillRect(0, 0, 768, 384);
+  for (const x of [192, 576]) {
+    c.save();
+    c.translate(x, 192);
+    if (valor === "+") {
+      c.fillStyle = papel;
+      c.font = '600 225px "Plus Jakarta Sans Variable", sans-serif';
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText("+", 0, 8);
+    } else {
+      // A volta da esfera estica para os lados e achata em cima: 122 é meio quarto de volta.
+      c.scale(1.3, 1.3);
+      carinha(c, valor, cor, papel);
+    }
+    c.restore();
+  }
   const textura = new CanvasTexture(t);
   textura.colorSpace = SRGBColorSpace;
   textura.anisotropy = 4;
@@ -74,7 +86,7 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
   cena.add(eixo);
 
   const esfera = new SphereGeometry(1, 28, 20);
-  // Uma malha por tipo de bolinha (valor e dono): poucas chamadas de desenho.
+  // Uma malha por tipo de filhote (valor e dono): poucas chamadas de desenho.
   const malhas = new Map<string, InstancedMesh<SphereGeometry, MeshStandardMaterial>>();
   for (const dono of [1, 2])
     for (const valor of VALORES) {
@@ -102,8 +114,8 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
     for (const c of fisica.corpos) {
       const m = malhas.get(c.dono === 3 ? "3-0" : `${c.dono}-${c.valor}`);
       if (!m) continue;
-      // Gira só no plano da tela: o número continua legível enquanto rola.
-      q.setFromEuler(e.set(Math.sin(Number(c.id) * 7) * 0.35, Math.sin(Number(c.id) * 13) * 0.45, c.giro, "XYZ"));
+      // João-bobo: balança enquanto rola e nunca fica de cabeça para baixo, para a carinha e o valor se lerem. O "+" quase não inclina, para não virar "×".
+      q.setFromEuler(e.set(Math.sin(Number(c.id) * 7) * 0.22, Math.sin(Number(c.id) * 13) * 0.4, Math.sin(c.giro) * (c.dono === 3 ? 0.15 : 0.6), "XYZ"));
       m.setMatrixAt(m.count++, m4.compose(pos.set(c.x, c.y, c.z), q, esc.setScalar(c.r)));
       m.instanceMatrix.needsUpdate = true;
     }
@@ -123,7 +135,7 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
       const { b, altura } = fila.shift()!;
       fisica.soltar(b, altura);
     }
-    const v = fisica.avancar(dt || 1 / 60);
+    const v = fisica.avancar(dt);
     desenhar();
     quietos = v < PARADA && !fila.length && Math.abs(velocidade) + Math.abs(alvo - fisica.inclinacao) < 0.004 ? quietos + 1 : 0;
     // Tudo parado: para de desenhar e poupa a bateria.
@@ -147,7 +159,7 @@ export function criarCena(tela: HTMLCanvasElement, calmo: boolean) {
       for (const [chave, m] of malhas) {
         const [dono, valor] = chave.split("-");
         m.material.map?.dispose();
-        m.material.map = dono === "3" ? rotulo("+", "#f0b429", "#4a2f00") : rotulo(Number(valor), cor(dono === "1" ? "--cor1" : "--cor2"), papel);
+        m.material.map = dono === "3" ? pele("+", "#f0b429", "#4a2f00") : pele(Number(valor), cor(dono === "1" ? "--cor1" : "--cor2"), papel);
         m.material.needsUpdate = true;
       }
       parede.material.uniforms.cor.value.set(cor("--ct-tinta"));
